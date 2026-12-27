@@ -63,6 +63,57 @@
 		var lastPosition = -1;
 		var positionSince = 0;
 		var stuckReported = false;
+		// Where the mouse pointer was last seen over the video, if ever.
+		/** @type {?{x: number, y: number}} */
+		var pointer = null;
+
+		// The timer that hides the controls.
+		/** @type {?number} */
+		var idleTimer = null;
+
+		video.onmousemove = function (event) {
+			// Browsers also send mousemove when only the page under the
+			// pointer changed, so the position has to differ.
+			if (pointer && (pointer.x !== event.screenX || pointer.y !== event.screenY)) {
+				showControls();
+			}
+			pointer = { x: event.screenX, y: event.screenY };
+		};
+		// In the capture phase, so the controls are back in time to handle
+		// the same key press.
+		document.addEventListener('keydown', showControls, true);
+		document.addEventListener('fullscreenchange', showControls);
+		document.addEventListener('webkitfullscreenchange', showControls);
+
+		/**
+		 * Shows the browser's controls and the pointer, and hides them again
+		 * after a while without input. Browsers do that themselves, but not
+		 * reliably: Samsung's TV browser leaves them showing when playback
+		 * moves on to the next source, and Chrome while the video has focus.
+		 */
+		function showControls() {
+			stopIdleTimer();
+			if (!video.controls) {
+				video.controls = true;
+			}
+			video.classList.remove('player-video-idle');
+			idleTimer = window.setTimeout(hideControls, controlsIdleMs);
+		}
+
+		function hideControls() {
+			idleTimer = null;
+			if (!video.paused && isFullscreen(video)) {
+				video.controls = false;
+				video.classList.add('player-video-idle');
+			}
+		}
+
+		function stopIdleTimer() {
+			if (idleTimer !== null) {
+				window.clearTimeout(idleTimer);
+				idleTimer = null;
+			}
+		}
 
 		video.onended = function () {
 			// Some TVs (Samsung Tizen) fire `ended` when playback fails. Moving
@@ -97,6 +148,7 @@
 		};
 		video.onplaying = function (event) {
 			noteVideoEvent(event);
+			showControls();
 			if (failed && recoveries > 0) {
 				BS.logError(
 					'Recovered from video error.',
@@ -110,7 +162,10 @@
 			}
 			failed = false;
 		};
-		video.onpause = noteVideoEvent;
+		video.onpause = function (event) {
+			noteVideoEvent(event);
+			showControls();
+		};
 		video.onwaiting = noteVideoEvent;
 		video.onseeking = noteVideoEvent;
 		video.onstalled = noteVideoEvent;
@@ -310,6 +365,11 @@
 			},
 
 			destroy: function () {
+				document.removeEventListener('keydown', showControls, true);
+				document.removeEventListener('fullscreenchange', showControls);
+				document.removeEventListener('webkitfullscreenchange', showControls);
+				stopIdleTimer();
+				video.onmousemove = null;
 				video.onended = null;
 				video.onerror = null;
 				video.onplaying = null;
@@ -328,6 +388,8 @@
 	var endedEarlySeconds = 10;
 	// Playback stuck at one position this long is reported.
 	var stuckReportMs = 10000;
+	// How long the controls stay in fullscreen without input.
+	var controlsIdleMs = 4000;
 
 	/**
 	 * Whether the video says it ended while its position is still well
@@ -461,16 +523,24 @@
 
 	/**
 	 * @param {HTMLVideoElement} video
+	 * @returns {boolean}
+	 */
+	function isFullscreen(video) {
+		var doc = /** @type {Document & PrefixedFullscreenDocument} */ (document);
+		return (
+			(doc.fullscreenElement ||
+				doc.webkitFullscreenElement ||
+				doc.webkitCurrentFullScreenElement) === video
+		);
+	}
+
+	/**
+	 * @param {HTMLVideoElement} video
 	 */
 	function requestFullscreen(video) {
 		var element = /** @type {HTMLVideoElement & PrefixedFullscreenElement} */ (video);
-		var doc = /** @type {Document & PrefixedFullscreenDocument} */ (document);
 		var request;
-		if (
-			(doc.fullscreenElement ||
-				doc.webkitFullscreenElement ||
-				doc.webkitCurrentFullScreenElement) === element
-		) {
+		if (isFullscreen(video)) {
 			return;
 		}
 		request =

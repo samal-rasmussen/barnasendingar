@@ -96,6 +96,57 @@ test('loads a new source into the same video element', async ({ page }) => {
 	);
 });
 
+test('hides the controls and pointer in fullscreen when idle, also for the next source', async ({
+	page
+}) => {
+	const video = page.locator('video');
+	const send = (type: string, screenX = 0) =>
+		video.evaluate(
+			(video, [type, screenX]) =>
+				video.dispatchEvent(new MouseEvent(type as string, { screenX: screenX as number })),
+			[type, screenX]
+		);
+	const expectHidden = async (hidden: boolean) => {
+		await expect(video).toHaveJSProperty('controls', !hidden);
+		await expect(video).toHaveCSS('cursor', hidden ? 'none' : 'auto');
+	};
+	await fakeVideo(page, { paused: false });
+	await page.evaluate(() => window.testPlayer.focus());
+
+	await load(page, 'https://video.test/a/master.m3u8');
+	await send('playing');
+	await page.clock.runFor(5000);
+	await expectHidden(false);
+
+	await page.evaluate(() =>
+		Object.defineProperty(document, 'fullscreenElement', {
+			value: document.querySelector('video')
+		})
+	);
+	for (const name of ['a', 'b']) {
+		await load(page, `https://video.test/${name}/master.m3u8`);
+		await send('playing');
+		await page.clock.runFor(5000);
+		await expectHidden(true);
+	}
+	await expect(video).toBeFocused();
+
+	await send('mousemove', 10);
+	await send('mousemove', 10);
+	await expectHidden(true);
+	await send('mousemove', 20);
+	await expectHidden(false);
+	await page.clock.runFor(5000);
+	await expectHidden(true);
+	await page.keyboard.press('ArrowUp');
+	await expectHidden(false);
+
+	await fakeVideo(page, { paused: true });
+	await send('pause');
+	await page.clock.runFor(5000);
+	await expectHidden(false);
+});
+
 test('reports when the video ends', async ({ page }) => {
 	await load(page, 'https://video.test/a/master.m3u8');
 	await endVideo(page);

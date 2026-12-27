@@ -14,6 +14,11 @@
 		background: #000000;
 	}
 
+	/* Playing in fullscreen without input: the controls are off as well. */
+	.player-video-idle {
+		cursor: none;
+	}
+
 	.player-video:focus {
 		outline: 4px auto -webkit-focus-ring-color;
 	}
@@ -25,12 +30,14 @@
 	}
 </style>
 
+<!-- The tabindex keeps the video focused while the player turns its controls off. -->
 <template id="player">
 	<div class="player">
 		<video
 			class="player-video"
 			data-ref="video"
 			controls
+			tabindex="0"
 			autoplay
 			preload="metadata"
 			playsinline
