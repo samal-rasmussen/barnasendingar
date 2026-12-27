@@ -7,6 +7,7 @@ test('browse from the front page to an episode and back with the remote', async 
 		'Søgur / Ævintýr á Øy',
 		'Einki video'
 	]);
+	await expect(page.locator('.tile-length:visible')).toHaveCount(0);
 
 	// The first tile has focus, and the remote selects with Enter/OK.
 	await expect(page.getByRole('button', { name: 'Alfa og Beta' })).toBeFocused();
@@ -15,6 +16,7 @@ test('browse from the front page to an episode and back with the remote', async 
 	await expect(page.locator('h1')).toHaveText('Alfa og Beta');
 	await expect(page).toHaveTitle('Alfa og Beta - Barnasendingar');
 	await expect(tileTitles(page)).toHaveText(['Partur 1', 'Partur 2', 'Partur 3']);
+	await expect(page.locator('.tile-length')).toHaveText(['7 min', '10 min', '6 min']);
 
 	await page.getByRole('button', { name: 'Partur 2' }).click();
 	await expect(page).toHaveTitle('Partur 2 - Alfa og Beta - Barnasendingar');
@@ -29,38 +31,9 @@ test('browse from the front page to an episode and back with the remote', async 
 
 	await page.getByRole('button', { name: 'Aftur' }).click();
 	await expect(tileTitles(page)).toHaveText(['Partur 1', 'Partur 2', 'Partur 3']);
-});
-
-test('episode tiles say how long each episode is', async ({ page }) => {
-	await page.goto('/');
-	await expect(tileTitles(page)).toHaveCount(3);
-	await expect(page.locator('.tile-length:visible')).toHaveCount(0);
-
-	await page.goto('/#/sending/Alfa%20og%20Beta');
-	await expect(page.locator('.tile-length')).toHaveText(['7 min', '10 min', '6 min']);
-});
-
-test('the show page back button leads to the front page', async ({ page }) => {
-	await page.goto('/');
-	await page.getByRole('button', { name: 'Alfa og Beta' }).click();
-	await expect(tileTitles(page)).toHaveText(['Partur 1', 'Partur 2', 'Partur 3']);
-
 	await page.getByRole('button', { name: 'Aftur' }).click();
 	await expect(page.locator('h1')).toHaveText('Barnasendingar');
 	await expect(tileTitles(page)).toHaveCount(3);
-});
-
-test('back from a show after watching an episode leads to the front page', async ({ page }) => {
-	await withoutFullscreen(page);
-	await page.goto('/');
-	await page.getByRole('button', { name: 'Alfa og Beta' }).click();
-	await page.getByRole('button', { name: 'Partur 2' }).click();
-	await expect(qualityOptions(page)).toHaveCount(3);
-
-	await page.getByRole('button', { name: 'Aftur' }).click();
-	await expect(tileTitles(page)).toHaveText(['Partur 1', 'Partur 2', 'Partur 3']);
-	await page.getByRole('button', { name: 'Aftur' }).click();
-	await expect(page.locator('h1')).toHaveText('Barnasendingar');
 });
 
 test('back buttons stay in the app after opening an episode by its address', async ({ page }) => {

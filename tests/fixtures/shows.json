@@ -11,7 +11,7 @@
 				"durationSec": 420,
 				"img": "https://kvf.fo/test/alfa-1.jpg",
 				"date": "2024-01-01T10:00:00+00:00",
-				"id": "alfa-1",
+				"id": "episode-alfa-1",
 				"showTitle": "Alfa og Beta",
 				"url": "https://kvf.fo/test/alfa-1"
 			},
@@ -22,7 +22,7 @@
 				"durationSec": 615,
 				"img": "https://kvf.fo/test/alfa-2.jpg",
 				"date": "2024-01-02T10:00:00+00:00",
-				"id": "alfa-2",
+				"id": "episode-alfa-2",
 				"showTitle": "Alfa og Beta",
 				"url": "https://kvf.fo/test/alfa-2"
 			},
@@ -33,7 +33,7 @@
 				"durationSec": 340,
 				"img": "https://kvf.fo/test/alfa-3.jpg",
 				"date": "2024-01-03T10:00:00+00:00",
-				"id": "alfa-3",
+				"id": "episode-alfa-3",
 				"showTitle": "Alfa og Beta",
 				"url": "https://kvf.fo/test/alfa-3"
 			}
@@ -51,7 +51,7 @@
 				"durationSec": 765,
 				"img": "https://kvf.fo/test/sogur-1.jpg",
 				"date": "2024-02-01T10:00:00+00:00",
-				"id": "sogur-1",
+				"id": "episode-sogur-1",
 				"showTitle": "Søgur / Ævintýr á Øy",
 				"url": "https://kvf.fo/test/sogur-1"
 			},
@@ -61,7 +61,7 @@
 				"mediaId": "sogur-2",
 				"img": "https://kvf.fo/test/sogur-2.jpg",
 				"date": "2024-02-02T10:00:00+00:00",
-				"id": "sogur-2",
+				"id": "episode-sogur-2",
 				"showTitle": "Søgur / Ævintýr á Øy",
 				"url": "https://kvf.fo/test/sogur-2"
 			}

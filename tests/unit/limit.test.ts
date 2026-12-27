@@ -83,6 +83,8 @@ function countTrip(settings: object, durationSec: number, playedSec = durationSe
 	const planned = limit.plan({ title: 'Alfa', episodes: [first] }, first).total;
 	let played = 0;
 	do {
+		// The longest trip in these cases has 12 episodes. Fail if the limit never kicks in.
+		assert.ok(played < 12, 'trip continued beyond 12 episodes');
 		playWhole(durationSec, playedSec);
 		played += 1;
 	} while (limit.mayStart(ep(durationSec)));
@@ -414,8 +416,9 @@ test('each trip gets a random scene, never the same twice in a row', () => {
 	};
 	const seen = new Set<string>();
 	let last = '';
-	for (let i = 0; i < 60; i += 1) {
-		const scene = next([0, 0.3, 0.5, 0.7, 0.999][(i * i) % 5]);
+	// Exercise each possible transition, including repeated low and high draws.
+	for (const random of [0, 0, 0, 0.999, 0.7, 0.5, 0.3]) {
+		const scene = next(random);
 		assert.notEqual(scene, last);
 		assert.equal(stored().lastScene, scene);
 		seen.add(scene);

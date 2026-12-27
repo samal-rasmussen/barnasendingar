@@ -18,41 +18,31 @@ const changes = (page: Page) => page.evaluate(() => window.testChanges);
 const setLevels = (page: Page, levels: object[]) =>
 	page.evaluate((levels) => window.testQuality.setLevels(levels), levels);
 
-test('starts disabled with only Auto', async ({ page }) => {
+test('labels available levels and returns to disabled Auto when cleared', async ({ page }) => {
 	await expect(select(page)).toBeDisabled();
 	await expect(select(page).locator('option')).toHaveText(['Auto']);
-});
 
-test('labels levels by height, then bitrate, then position', async ({ page }) => {
 	await setLevels(page, [{ height: 720, bitrate: 2000000 }, { bitrate: 800000 }, {}]);
 
 	await expect(select(page)).toBeEnabled();
 	await expect(select(page).locator('option')).toHaveText(['Auto', '720p', '800 kbps', 'Góðska 3']);
 	await expect(select(page)).toHaveValue('-1');
+
+	await select(page).selectOption({ label: '720p' });
+	await setLevels(page, []);
+	await expect(select(page)).toBeDisabled();
+	await expect(select(page)).toHaveValue('-1');
+	await expect(select(page).locator('option')).toHaveText(['Auto']);
 });
 
-test('reports the chosen level, with -1 for Auto', async ({ page }) => {
+test('reports the chosen level and Auto until destroyed', async ({ page }) => {
 	await setLevels(page, [{ height: 360 }, { height: 720 }]);
 
 	await select(page).selectOption({ label: '720p' });
 	await select(page).selectOption({ label: 'Auto' });
 	expect(await changes(page)).toEqual([1, -1]);
-});
 
-test('resets to Auto and disabled when the levels are cleared', async ({ page }) => {
-	await setLevels(page, [{ height: 360 }, { height: 720 }]);
-	await select(page).selectOption({ label: '720p' });
-
-	await setLevels(page, []);
-	await expect(select(page)).toBeDisabled();
-	await expect(select(page)).toHaveValue('-1');
-	await expect(select(page).locator('option')).toHaveCount(1);
-});
-
-test('stops reporting changes after destroy', async ({ page }) => {
-	await setLevels(page, [{ height: 360 }]);
 	await page.evaluate(() => window.testQuality.destroy());
-
 	await select(page).selectOption({ label: '360p' });
-	expect(await changes(page)).toEqual([]);
+	expect(await changes(page)).toEqual([1, -1]);
 });

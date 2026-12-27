@@ -59,13 +59,6 @@ const fakeVideo = (page: Page, properties: Record<string, unknown>) =>
 		}
 	}, properties);
 
-test('reports no levels when loading, then the stream levels', async ({ page }) => {
-	await load(page, 'https://video.test/a/master.m3u8');
-
-	await expect.poll(() => levels(page)).toEqual([[], [360, 720]]);
-	expect(playlistRequests).toEqual(['https://video.test/a/master.m3u8']);
-});
-
 test('keeps the buffer small enough for Samsung TVs', async ({ page }) => {
 	await page.evaluate(() => {
 		const loadSource = window.Hls.prototype.loadSource;
@@ -81,16 +74,17 @@ test('keeps the buffer small enough for Samsung TVs', async ({ page }) => {
 	expect(config.maxBufferSize).toBeLessThanOrEqual(20 * 1000 * 1000);
 });
 
-test('loads a new source into the same video element', async ({ page }) => {
+test('clears and reports levels for each source in the same video element', async ({ page }) => {
 	await load(page, 'https://video.test/a/master.m3u8');
-	await expect.poll(() => levels(page)).toHaveLength(2);
+	await expect.poll(() => levels(page)).toEqual([[], [360, 720]]);
+	expect(playlistRequests).toEqual(['https://video.test/a/master.m3u8']);
 	await page.evaluate(() => {
 		window.testFirstVideo = document.querySelector('video');
 	});
 
 	await load(page, 'https://video.test/b/master.m3u8');
 
-	await expect.poll(() => levels(page)).toHaveLength(4);
+	await expect.poll(() => levels(page)).toEqual([[], [360, 720], [], [360, 720]]);
 	expect(playlistRequests).toEqual([
 		'https://video.test/a/master.m3u8',
 		'https://video.test/b/master.m3u8'
@@ -330,12 +324,6 @@ test('waits for play() when loaded with autoplay: false', async ({ page }) => {
 	await expect.poll(plays).toBe(3);
 });
 
-test('reports when the video ends', async ({ page }) => {
-	await load(page, 'https://video.test/a/master.m3u8');
-	await endVideo(page);
-	expect(await page.evaluate(() => window.testEnded)).toBe(1);
-});
-
 test('reports the position and duration as the video plays, until destroyed', async ({ page }) => {
 	const video = page.locator('video');
 	const timeUpdate = () => video.evaluate((video) => video.dispatchEvent(new Event('timeupdate')));
@@ -408,14 +396,18 @@ test('shows a message in place of the video until the next load', async ({ page 
 	await expect(page.locator('video')).toBeFocused();
 });
 
-test('stops everything on destroy', async ({ page }) => {
+test('reports video endings until destroy stops playback and removes the handlers', async ({
+	page
+}) => {
 	await load(page, 'https://video.test/a/master.m3u8');
 	await expect.poll(() => levels(page)).toHaveLength(2);
 
+	await endVideo(page);
+	expect(await page.evaluate(() => window.testEnded)).toBe(1);
 	await page.evaluate(() => window.testPlayer.destroy());
 	await endVideo(page);
 
-	expect(await page.evaluate(() => window.testEnded)).toBe(0);
+	expect(await page.evaluate(() => window.testEnded)).toBe(1);
 	await expect(page.locator('video')).not.toHaveAttribute('src');
 	expect(await page.locator('video').evaluate((video: HTMLVideoElement) => video.paused)).toBe(
 		true

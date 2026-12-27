@@ -49,8 +49,10 @@ test('has a button for every limit, with the current one lit', async ({ page }) 
 test('a press reports the limit and leaves it to the page to light it', async ({ page }) => {
 	await mount(page, 'none', 0);
 	await option(page, '12').click();
+	await expect(lit(page)).toHaveText(['Einki mark']);
 	await option(page, '150').focus();
 	await page.keyboard.press('Enter');
+	await expect(lit(page)).toHaveText(['Einki mark']);
 	await option(page, 'Einki mark').click();
 	expect(await page.evaluate(() => window.testChanges)).toEqual([
 		{ unit: 'episodes', amount: 12 },

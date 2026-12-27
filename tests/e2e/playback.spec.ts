@@ -10,21 +10,15 @@ import {
 
 const show = 'Alfa og Beta';
 
-test('plays the episode from its mediaId', async ({ page, playlistRequests }) => {
-	await page.goto('/' + episodeHash(show, 'Partur 1'));
-
-	await expect(qualityOptions(page)).toHaveText(['Auto', '360p', '720p']);
-	expect(playlistRequests).toEqual([
-		'https://vod.kringvarp.fo/redirect/video/_definst_/smil:smil/video/alfa-1.smil?type=m3u8'
-	]);
-});
-
-test('moves on to the next episode in the same player when one ends', async ({
+test('loads the playlist by mediaId and advances in the same player', async ({
 	page,
 	playlistRequests
 }) => {
 	await page.goto('/' + episodeHash(show, 'Partur 1'));
-	await expect(qualityOptions(page)).toHaveCount(3);
+	await expect(qualityOptions(page)).toHaveText(['Auto', '360p', '720p']);
+	expect(playlistRequests).toEqual([
+		'https://vod.kringvarp.fo/redirect/video/_definst_/smil:smil/video/alfa-1.smil?type=m3u8'
+	]);
 	await page.evaluate(() => {
 		window.testFirstVideo = document.querySelector('video');
 	});
@@ -60,6 +54,7 @@ test('explains when an episode has no video', async ({ page }) => {
 	await expect(page.locator('.player-message')).toHaveText('Hesin parturin hevur einki video.');
 	await expect(page.locator('video')).toHaveCount(0);
 	await expect(page.locator('#quality-selector')).toBeDisabled();
+	await expect(page.getByRole('button', { name: 'Aftur' })).toBeFocused();
 });
 
 test('only the fullscreen request at render may be refused without a report', async ({ page }) => {

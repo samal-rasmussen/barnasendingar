@@ -275,16 +275,16 @@ test('the start screen asks once per trip and remembers the answer', async ({ pa
 
 test('the start screen does not ask again when the answer cannot be saved', async ({ page }) => {
 	await withoutFullscreen(page);
-	await setLimit(page, { unit: 'episodes', amount: 1, askAtStart: true });
-	await page.addInitScript(() => {
-		Storage.prototype.setItem = () => {
-			throw new Error('full');
-		};
-	});
+	await setLimit(page, { unit: 'episodes', amount: 1, askAtStart: true }, { failWrites: true });
 	await page.goto('/' + showHash(show));
 	await partur1(page).click();
-	await button(page, '1').click();
+	await button(page, '2').click();
 	await expect(episodeTitle(page)).toHaveText('Partur 1');
+	expect(await page.evaluate(() => window.testFailedLimits[0])).toMatchObject({
+		unit: 'episodes',
+		amount: 2
+	});
+	expect(await storedLimit(page)).toMatchObject({ unit: 'episodes', amount: 1 });
 });
 
 test('the start screen does not ask before an episode without video', async ({ page }) => {

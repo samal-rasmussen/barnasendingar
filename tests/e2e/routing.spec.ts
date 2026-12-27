@@ -21,6 +21,7 @@ test('unknown addresses show the not-found page, which leads home', async ({ pag
 	for (const hash of ['#/onki-her', showHash('Finst ikki'), episodeHash(show, 'Finst ikki')]) {
 		await page.goto('/' + hash);
 		await expect(page.locator('h1')).toHaveText('Ikki funnið');
+		await expect(page.getByRole('button', { name: 'Aftur til forsíðuna' })).toBeFocused();
 	}
 
 	await page.getByRole('button', { name: 'Aftur til forsíðuna' }).click();

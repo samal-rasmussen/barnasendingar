@@ -1,5 +1,5 @@
 import type { Page } from '@playwright/test';
-import { test, expect, showHash, episodeHash, endVideo, withoutFullscreen } from './app.ts';
+import { test, expect, showHash, endVideo, withoutFullscreen } from './app.ts';
 
 const show = 'Alfa og Beta';
 const button = (page: Page, name: string) => page.getByRole('button', { name, exact: true });
@@ -33,13 +33,14 @@ test('the show page focuses the first unwatched episode, or the one you came bac
 test('after moving on to the next episode, the show page focuses it', async ({ page }) => {
 	await withoutFullscreen(page);
 	await page.goto('/' + showHash(show));
-	await episode(page, 'Partur 1').click();
+	// Leave Partur 1 unwatched so the default focus would be different.
+	await episode(page, 'Partur 2').click();
 	await expect(page.locator('video')).toBeFocused();
 
 	await endVideo(page);
-	await expect(page).toHaveTitle(`Partur 2 - ${show} - Barnasendingar`);
+	await expect(page).toHaveTitle(`Partur 3 - ${show} - Barnasendingar`);
 	await button(page, 'Aftur').click();
-	await expect(episode(page, 'Partur 2')).toBeFocused();
+	await expect(episode(page, 'Partur 3')).toBeFocused();
 });
 
 test('the lock button on the front page leads to the parents page and back', async ({ page }) => {
@@ -48,14 +49,4 @@ test('the lock button on the front page leads to the parents page and back', asy
 	await expect(button(page, '1')).toBeFocused();
 	await button(page, 'Aftur').click();
 	await expect(button(page, show)).toBeFocused();
-});
-
-test('an episode without video focuses the back button', async ({ page }) => {
-	await page.goto('/' + episodeHash('Einki video', 'Tómur partur'));
-	await expect(button(page, 'Aftur')).toBeFocused();
-});
-
-test('the not-found page focuses the way back home', async ({ page }) => {
-	await page.goto('/#/onki-her');
-	await expect(button(page, 'Aftur til forsíðuna')).toBeFocused();
 });

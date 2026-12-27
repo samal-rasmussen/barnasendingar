@@ -33,6 +33,8 @@ test('is a button named by its title, with a decorative image', async ({ page })
 	await expect(page.getByRole('button', { name: 'Alfa og Beta' })).toBeVisible();
 	await expect(page.locator('img')).toHaveAttribute('src', '/favicon.png');
 	await expect(page.locator('img')).toHaveAttribute('alt', '');
+	await expect(marker(page)).toBeHidden();
+	await expect(page.locator('.tile-length')).toBeHidden();
 });
 
 test('shows the "Sæð" marker when watched, and setWatched toggles it', async ({ page }) => {
@@ -46,16 +48,7 @@ test('shows the "Sæð" marker when watched, and setWatched toggles it', async (
 	await expect(marker(page)).toBeVisible();
 });
 
-test('starts without the marker when not watched', async ({ page }) => {
-	await mountTile(page, false);
-	await expect(marker(page)).toBeHidden();
-});
-
 test('shows its length in minutes, when it has one', async ({ page }) => {
-	await mountTile(page, false);
-	await expect(page.locator('.tile-length')).toBeHidden();
-
-	await page.evaluate(() => window.testTile.element.remove());
 	await mountTile(page, false, 7);
 	await expect(page.locator('.tile-length')).toBeVisible();
 	await expect(page.locator('.tile-length')).toHaveText('7 min');

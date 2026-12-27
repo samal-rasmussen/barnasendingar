@@ -106,14 +106,24 @@ export const sleepText = (page: Page, scene: keyof typeof sleepTexts = 'puffin')
 export const storedLimit = (page: Page) =>
 	page.evaluate(() => JSON.parse(localStorage.getItem('limit') || '{}'));
 
-/** Puts a limit in localStorage before the app loads, once per test. */
-export const setLimit = (page: Page, limit: object) =>
-	page.addInitScript((limit) => {
-		if (!sessionStorage.getItem('seeded')) {
-			sessionStorage.setItem('seeded', '1');
-			localStorage.setItem('limit', JSON.stringify(limit));
-		}
-	}, limit);
+/** Seed the limit once, before simulating full storage if requested. */
+export const setLimit = (page: Page, limit: object, { failWrites = false } = {}) =>
+	page.addInitScript(
+		({ limit, failWrites }) => {
+			if (!sessionStorage.getItem('seeded')) {
+				sessionStorage.setItem('seeded', '1');
+				localStorage.setItem('limit', JSON.stringify(limit));
+			}
+			if (failWrites) {
+				window.testFailedLimits = [];
+				Storage.prototype.setItem = (key, value) => {
+					if (key === 'limit') window.testFailedLimits.push(JSON.parse(value));
+					throw new Error('full');
+				};
+			}
+		},
+		{ limit, failWrites }
+	);
 
 /** A limit of one episode, with the trip over and the app asleep. */
 export const sleepingTrip = () => ({

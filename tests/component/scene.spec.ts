@@ -170,14 +170,6 @@ test('falls asleep at home, and a key press opens one eye for a moment', async (
 	expect(await isAsleep(page)).toBe(false);
 });
 
-test('is asleep from the start with every step done', async ({ page }) => {
-	await mount(page, 3, 3);
-	expect(await isAsleep(page)).toBe(true);
-	await expect(caption(page)).toHaveText('Lundin svevur. Sov væl!');
-	await expect(taken(page)).toHaveCount(3);
-	await expect(left(page)).toHaveCount(0);
-});
-
 test('fits its container, also when that changes size', async ({ page }) => {
 	const picture = page.locator('.scene-stage');
 	await mount(page, 3, 0);
@@ -216,6 +208,10 @@ test('the puffin delivers its catch to the chick before sleeping', async ({ page
 	await expect(fish).toHaveCSS('opacity', '0');
 	await mount(page, 3, 3);
 	await expect(fish).toHaveCSS('opacity', '0');
+	expect(await isAsleep(page)).toBe(true);
+	await expect(caption(page)).toHaveText('Lundin svevur. Sov væl!');
+	await expect(taken(page)).toHaveCount(3);
+	await expect(left(page)).toHaveCount(0);
 });
 
 test('calls nobody back after destroy', async ({ page }) => {
@@ -238,20 +234,9 @@ test('an unknown scene shows the puffin', async ({ page }) => {
 
 test.describe('the fish', () => {
 	const fishes = (page: Page) => page.locator('.scene-animal ~ .scene-layer .scene-fish svg');
+	const fishBoxes = (page: Page) =>
+		fishes(page).evaluateAll((fish) => fish.map((item) => item.getBoundingClientRect()));
 	const belly = (page: Page) => page.locator('.scene-eater [data-ref="body"] svg');
-
-	test('the foreground flowers stay below both rows of fish', async ({ page }) => {
-		await mount(page, 12, 0, 'fish');
-		const flowers = page.locator('.scene-breeze-right use');
-		const top = await flowers.evaluateAll((heads) =>
-			Math.min(...heads.map((head) => head.getBoundingClientRect().top))
-		);
-		const bottom = await fishes(page).evaluateAll((row) =>
-			Math.max(...row.map((fish) => fish.getBoundingClientRect().bottom))
-		);
-		expect(Number.isFinite(top)).toBe(true);
-		expect(top).toBeGreaterThan(bottom);
-	});
 
 	test('the puffin eats one per step, and its belly grows', async ({ page }) => {
 		await mount(page, 3, 0, 'fish');
@@ -273,11 +258,11 @@ test.describe('the fish', () => {
 	}) => {
 		for (const total of [1, 2, 6, 7, 12]) {
 			await mount(page, total, 0, 'fish');
-			await expect(fishes(page)).toHaveCount(total);
+			const boxes = await fishBoxes(page);
+			expect(boxes).toHaveLength(total);
 			const puffin = await box(page.locator('.scene-bill'));
 			const rows = new Map<number, { left: number; right: number }[]>();
-			for (const fish of await fishes(page).all()) {
-				const { x, y, width, height } = await box(fish);
+			for (const { x, y, width, height } of boxes) {
 				expect(x, `${total} fish`).toBeGreaterThan(puffin.x + puffin.width);
 				expect(x + width).toBeLessThanOrEqual(stage.width);
 				expect(y + height).toBeLessThanOrEqual(stage.height);
@@ -292,14 +277,25 @@ test.describe('the fish', () => {
 			}
 			const [a, b] = [...rows.keys()].sort((a, b) => a - b);
 			if (b !== undefined) {
-				expect(b - a).toBeGreaterThan((await box(fishes(page).first())).height);
+				expect(b - a).toBeGreaterThan(boxes[0].height);
+			}
+
+			if (total === 12) {
+				// The foreground flowers must clear even two full rows.
+				const top = await page
+					.locator('.scene-breeze-right use')
+					.evaluateAll((heads) =>
+						Math.min(...heads.map((head) => head.getBoundingClientRect().top))
+					);
+				expect(Number.isFinite(top)).toBe(true);
+				expect(top).toBeGreaterThan(Math.max(...boxes.map((fish) => fish.bottom)));
 			}
 		}
 	});
 
 	test('with more than twelve left, one slides in for each that is eaten', async ({ page }) => {
 		const inside = async () => {
-			const boxes = await Promise.all((await fishes(page).all()).map(box));
+			const boxes = await fishBoxes(page);
 			return boxes.filter(({ x, width }) => x + width <= stage.width).length;
 		};
 		await mount(page, 14, 0, 'fish');
@@ -311,18 +307,28 @@ test.describe('the fish', () => {
 	});
 
 	test('they land one at a time on arrival', async ({ page }) => {
+		await pauseClock(page);
+		await setSpeed(page, 1);
 		await mount(page, 3, 0, 'fish');
 		const rest = (await box(fishes(page).first())).y;
-		await setSpeed(page, 0.01);
 		await page.evaluate(() => window.testScene.arrive());
-		for (const fish of await fishes(page).all()) {
-			const { y, height } = await box(fish);
-			expect(y + height).toBeLessThanOrEqual(0);
+		for (const fish of await fishBoxes(page)) {
+			expect(fish.bottom).toBeLessThanOrEqual(0);
 		}
-		await setSpeed(page, 100);
-		await run(page, 'arrive');
-		for (const fish of await fishes(page).all()) {
-			expect((await box(fish)).y).toBeCloseTo(rest, 0);
+
+		// Halfway through the drop sequence, the middle fish is still falling.
+		await page.clock.runFor(1700);
+		const [first, middle, last] = (await fishBoxes(page)).sort((a, b) => a.x - b.x);
+		expect(first.y).toBeCloseTo(rest, 0);
+		expect(middle.y).toBeGreaterThan(0);
+		expect(middle.y).toBeLessThan(rest);
+		expect(last.bottom).toBeLessThanOrEqual(0);
+
+		await page.clock.runFor(1500);
+		const landed = await fishBoxes(page);
+		expect(landed).toHaveLength(3);
+		for (const fish of landed) {
+			expect(fish.y).toBeCloseTo(rest, 0);
 		}
 	});
 });
@@ -441,8 +447,6 @@ test.describe('asleep for a while', () => {
 		dark(page).evaluate((layer) => Number(getComputedStyle(layer).opacity));
 	/** What the scene has asked BS.sleepSound for. */
 	const calls = (page: Page) => page.evaluate(() => window.testSound as string[]);
-	const breaths = async (page: Page) =>
-		(await calls(page)).filter((call) => call === 'breathe').length;
 	const setDimAfter = (page: Page, ms: number) =>
 		page.evaluate((ms) => (window.BS.components.scene.dimAfterMs = ms), ms);
 	const stir = (page: Page) => page.evaluate(() => window.testScene.stir());
@@ -494,9 +498,22 @@ test.describe('asleep for a while', () => {
 			await run(page, 'step');
 			await stir(page);
 			expect(await calls(page)).toEqual([]);
+			await page.locator('.scene-breath').evaluate((body) => {
+				window.testBreaths = 0;
+				const count = (event: Event) => {
+					if (event.target === body) window.testBreaths += 1;
+				};
+				body.addEventListener('animationstart', count);
+				body.addEventListener('animationiteration', count);
+			});
 			await run(page, 'fallAsleep');
-			await expect.poll(() => breaths(page)).toBeGreaterThan(2);
-			expect(new Set(await calls(page))).toEqual(new Set([`start ${night}`, 'breathe']));
+			await page.waitForFunction(() => window.testBreaths >= 3);
+			// Read both together so another breath cannot start between reads.
+			const { breaths, sound } = await page.evaluate(() => ({
+				breaths: window.testBreaths,
+				sound: window.testSound
+			}));
+			expect(sound).toEqual([`start ${night}`, ...Array(breaths).fill('breathe')]);
 			expect(await opacity(page)).toBe(0);
 			await page.evaluate(() => window.testScene.destroy());
 		}

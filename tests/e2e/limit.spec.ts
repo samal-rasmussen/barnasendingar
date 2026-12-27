@@ -94,14 +94,13 @@ test('a trip of two episodes plays two and ends asleep in fullscreen, then on th
 	expect(await storedTrip(page)).toMatchObject({ episodes: 2, asleep: true });
 });
 
-test('a trip with another scene ends on it, and the sleep page shows the same', async ({
-	page
-}) => {
+test('ending a trip on the last episode keeps the lamb scene through reload', async ({ page }) => {
 	const asleep = sleepText(page, 'lamb');
 	await setScene(page, 'lamb');
 	await setLimit(page, { unit: 'episodes', amount: 1 });
 	await page.goto('/' + showHash(show));
-	await page.getByRole('button', { name: 'Partur 1' }).click();
+	await page.getByRole('button', { name: 'Partur 3' }).click();
+	await expect(qualityOptions(page)).toHaveCount(3);
 	await endVideo(page);
 	await expect(asleep).toBeVisible();
 	await expect(page.locator('.player .scene-lamb')).toHaveCount(1);
@@ -229,7 +228,13 @@ test('every address shows the sleep page while asleep, except the parents page',
 	page
 }) => {
 	await setLimit(page, sleepingTrip());
-	for (const hash of ['#/', showHash(show), episodeHash(show, 'Partur 1'), '#/einki/her']) {
+	for (const hash of [
+		'#/',
+		showHash(show),
+		episodeHash(show, 'Partur 1'),
+		'#/demo',
+		'#/einki/her'
+	]) {
 		await page.goto('/' + hash);
 		await page.reload();
 		await expect(sleepText(page)).toBeVisible();
@@ -281,7 +286,7 @@ test('the page is back at once when the tab is shown after the rest', async ({ p
 	await expect(tileTitles(page)).toHaveCount(3);
 });
 
-test('with a limit in minutes, stops before an episode that would end too late', async ({
+test('a limit in minutes ignores seeks and allows finishing within the grace period', async ({
 	page
 }) => {
 	await setLimit(page, { unit: 'minutes', amount: 15 });
@@ -353,27 +358,21 @@ test('an episode counts once, when it ends or is left after more than half', asy
 	expect(await counted()).toBe(2);
 });
 
-test('the trip also ends after the last episode of a show', async ({ page }) => {
-	await setLimit(page, { unit: 'episodes', amount: 1 });
-	await page.goto('/' + episodeHash(show, 'Partur 3'));
-	await expect(qualityOptions(page)).toHaveCount(3);
-	await endVideo(page);
-	await expect(sleepText(page)).toBeVisible();
-});
-
 test('plays on as without a limit when the end of the trip cannot be saved', async ({ page }) => {
-	await setLimit(page, {
-		unit: 'episodes',
-		amount: 1,
-		trip: { scene: 'puffin', episodes: 1, lastPlayedAt: Date.now() }
-	});
-	await page.addInitScript(() => {
-		Storage.prototype.setItem = () => {
-			throw new Error('full');
-		};
-	});
+	await setLimit(
+		page,
+		{
+			unit: 'episodes',
+			amount: 1,
+			trip: { scene: 'puffin', episodes: 1, lastPlayedAt: Date.now() }
+		},
+		{ failWrites: true }
+	);
 	await page.goto('/' + episodeHash(show, 'Partur 1'));
 	await expect(heading(page)).toHaveText('Partur 1');
+	expect(await page.evaluate(() => window.testFailedLimits)).toContainEqual(
+		expect.objectContaining({ trip: expect.objectContaining({ asleep: true }) })
+	);
 	await endVideo(page);
 	await expect(heading(page)).toHaveText('Partur 2');
 	await expect(qualityOptions(page)).toHaveCount(3);
