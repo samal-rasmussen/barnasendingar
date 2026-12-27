@@ -155,7 +155,7 @@ The tools run with plain `node`, which only strips types. Use only TypeScript sy
 There is no build, bundler, dev server with hot reload, or watch mode. The files in `public/` are the site.
 
 - Start a static server with `node --run serve` and open http://localhost:4387. Edit or add a file under `public/` and reload the page to see the change. There is no live reload, but the server never needs a restart: `--dev` makes sirv read files from disk on every request and send `Cache-Control: no-store`. Without `--dev`, files created after startup return 404.
-- Run long-lived servers in the background and stop them when you're done, so they don't hold the port.
+- Run long-lived servers in the background and stop them when you're done, so they don't hold the port. Stop a server by the process id of the one you started, never by name (`pkill -f sirv`, `killall node`): that also kills the user's own server on port 4387, and other agents' servers.
 - The local site uses the real `public/assets/shows.json`, real KVF poster images and real video from `vod.kringvarp.fo`. Playback needs internet access, but no keys or accounts.
 - Any page can be opened directly through its hash route, for example `http://localhost:4387/#/sending/<showTitle>` with the title URL-encoded. An unknown route shows the not-found page.
 - Watch history is in `localStorage` under `watched`. Clear it in devtools, or with the page's `Nulstilla "Sæð"` button, to reset state between tests. The time limit, the code and the trip are under `limit`. Remove that key to turn the limit off, forget the code and wake a sleeping app.
@@ -185,6 +185,7 @@ Before handing off a runtime change:
 3. Add or update tests for the change in the right tier (see [Tests](#tests)).
 4. Run the site and go through every affected page in a browser (see below). Watch the console for errors.
 5. If possible, check the change on the TV itself (see below).
+6. In the report to the user, say how to see the change: where to go and what has to be set first, for example that a limit must be chosen before any scene shows. For anything whose looks matter, such as a drawing or a layout, show the user screenshots before they commit, not only after they have seen it on the TV.
 
 `node --run check` also type-checks `scripts/`.
 
@@ -208,7 +209,7 @@ There are three tiers. Put each test in the lowest tier that can show the behavi
 - **Unit tests** load the runtime scripts into a sandbox with `loadRuntime()` from `tests/unit/runtime.ts`, the way `<script>` tags would, with fakes for browser globals such as `localStorage`. Objects from the sandbox come from another realm, so copy them with `plain()` before comparing with `assert.deepEqual`.
 - **Component tests** call `loadComponents(page, ['<component>'])` from `tests/component/mount.ts`, which serves a blank page with hls.js, core and those components, then build the component with `page.evaluate()` and append it to `#root`.
 - **E2E tests** import `test` and `expect` from `tests/e2e/app.ts` instead of `@playwright/test`. That fixture serves `tests/fixtures/shows.json` in place of the real catalogue, fakes the HLS master playlist (two quality levels, no real video, from `tests/fixtures/hls.ts`, which the player's component test shares), blocks every other outside request, records requested playlist URLs in `playlistRequests`, makes the scenes 100 times faster (`setSceneSpeed` changes that), and pins the random scene to the puffin's flight (`setScene` changes that; a second trip in a row still gets another). The fixture catalogue includes awkward titles (`/`, `#`, `?`, `&` and Faroese letters) and an episode without video.
-- Playwright starts its own `sirv` server on port 4388. Test hooks set on `window` from tests are named `test*` (typed in `tests/globals.d.ts`).
+- Playwright starts its own `sirv` server on port 4388, and fails if the port is taken. To run the browser tests while another run is going, for example when several agents work at once, give each run its own port: `PLAYWRIGHT_PORT=4389 node --run test`. Test hooks set on `window` from tests are named `test*` (typed in `tests/globals.d.ts`).
 - The Chrome 38 scan is a safety net of simple patterns, not proof of compatibility. When it flags a false positive, adjust its pattern in `chrome38-scan.ts` rather than working around it in runtime code, and keep `chrome38-checks.test.ts` passing.
 - A forgotten `<script>` in `index.html` throws as soon as the code is used, and a missing `.html` file shows the load-error screen at startup, so neither has a guard test. The Chrome 38 scan checks `<style>` elements in `.html` files against the CSS rules, as well as `.css` files.
 - All tests run in modern headless Chromium, so they check behaviour, not that the code runs on the TV.
@@ -219,7 +220,7 @@ The real target is the LG TV, which acts like Chrome 38. To test there, the user
 
 Errors on the TV reach PostHog's error tracking (https://eu.posthog.com/project/331417) when it uses a Vercel deployment. Add `?debug` before the `#` to see them on the TV's screen as well.
 
-Agents can read those reports themselves. The git-ignored `.env` in the repo root holds `POSTHOG_READ_KEY`, a personal API key that can only read. Look there before asking the user for access, and never print the key or put it in a file that is committed. Query the reports with HogQL through PostHog's query API:
+Agents can read those reports themselves, and should do so before asking the user what happened on the TV: after the user has tested there, look at the reports first, and ask only for what they can't show, such as how something looked or sounded. The git-ignored `.env` in the repo root holds `POSTHOG_READ_KEY`, a personal API key that can only read. Look there before asking the user for access, and never print the key or put it in a file that is committed. Query the reports with HogQL through PostHog's query API:
 
 ```sh
 set -a && . ./.env && set +a
@@ -230,6 +231,14 @@ curl -s -X POST https://eu.posthog.com/api/projects/331417/query/ \
 ```
 
 Each row is one report. In `properties`, the message is in `$exception_values`, the address in `$current_url`, the TV in `$raw_user_agent`, and what led up to the error in `breadcrumbs`, with the `player` and `limit` context next to them. The row's timestamp is UTC; the times in the breadcrumbs are the TV's local time.
+
+The household also has a **Samsung TV** (Tizen 5.5, a browser built on Chrome 94, 1920 by 1080), and so far most testing on a real TV has been done on it. It runs modern code, so it says nothing about Chrome 38 compatibility, but it has quirks of its own that the code works around:
+
+- A sound played while an episode is loaded and waiting leaves that episode's position stuck at 0, and playback stops. Nothing may make sound while an episode loads (see the sleep sounds under [Runtime Architecture](#runtime-architecture)).
+- It refuses the fullscreen request the episode page makes when it renders, every time, and grants the player's request once the stream is ready.
+- It fires `ended` when playback fails, runs out of buffer space with hls.js's default buffer sizes, and leaves the native controls showing after moving on to the next source. The player handles all three.
+- Its remote has no number keys, and OK with the pointer showing is a click, not a key press. Everything must be reachable with the on-screen buttons.
+- It shows a pointer, which stays visible over anything that doesn't set `cursor: none`.
 
 ### Common Tasks
 
@@ -251,6 +260,8 @@ Git belongs to the user. The user alone maintains the repository, the index and 
 ## Documentation
 
 All project documentation lives in [`docs/`](docs/). Add new docs there and link them here.
+
+Before a plan for a new feature is implemented, read it through once as the person who will use the feature, step by step, and look for what they would need that the plan doesn't give them. The time limit plan let parents set a limit in episodes but showed no episode lengths anywhere, which only came up when the limit was used.
 
 | Document                                                                   | What it covers                                                                                                                                                                                                           |
 | -------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |

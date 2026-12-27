@@ -1,6 +1,11 @@
 import { defineConfig, devices } from '@playwright/test';
 
-const port = 4388;
+// PLAYWRIGHT_PORT lets a second run go on beside this one, each with its
+// own server.
+const port = Number(process.env.PLAYWRIGHT_PORT || 4388);
+if (!Number.isInteger(port) || port < 1 || port > 65535) {
+	throw new Error(`PLAYWRIGHT_PORT is not a port: ${process.env.PLAYWRIGHT_PORT}`);
+}
 
 export default defineConfig({
 	fullyParallel: true,
