@@ -4,6 +4,7 @@
 
 	// The global namespace is built up across many files and has no type.
 	var BS = /** @type {any} */ (window).BS || {};
+	// Window has no declaration for the BS property we set here.
 	/** @type {any} */ (window).BS = BS;
 
 	/**

@@ -108,7 +108,7 @@
 	}
 
 	/**
-	 * @param {any} stored anything, such as a parsed value from storage
+	 * @param {any} stored unvalidated JSON from localStorage
 	 * @returns {Settings} no limit where the stored one makes no sense
 	 */
 	function toSettings(stored) {
@@ -122,7 +122,7 @@
 	}
 
 	/**
-	 * @param {any} stored
+	 * @param {any} stored unvalidated trip data from localStorage
 	 * @returns {Trip|undefined}
 	 */
 	function toTrip(stored) {
@@ -146,7 +146,7 @@
 	}
 
 	/**
-	 * @returns {any} the parsed value in storage, or an empty object
+	 * @returns {any} unvalidated JSON from localStorage, or an empty object
 	 */
 	function readStored() {
 		var string;

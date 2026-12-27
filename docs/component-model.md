@@ -123,6 +123,7 @@ A factory is a function on `BS.components` that takes an options object and retu
 (function (window) {
 	'use strict';
 
+	// The global namespace is built up across many files and has no type.
 	var BS = /** @type {any} */ (window).BS;
 
 	BS.load('tile.html');
@@ -217,6 +218,12 @@ BS.pages.show = {
 - **Add a component:** create `public/components/<name>/` with `<name>.html` and `<name>.js` (starting with `BS.load('<name>.html')`), and add its `<script>` to `index.html` after core and before the pages. A factory component gets a component test.
 - **Add a page:** create `public/pages/<name>/` the same way, with `BS.pages.<name>` in the `.js`. Add its `<script>` after the components, and a route in `core/routes.js`, wrapped in `unlessAsleep` so that the sleep page can take its place.
 - **Remove either:** delete the folder and its `<script>` line, and any route.
+
+## Automatic checks
+
+- [ESLint](../eslint.config.js) checks direct references to `BS.data`, `BS.watched`, `BS.limit`, `BS.router` and `BS.pages` in components. In components and pages it also flags writes to `document.title`, `innerHTML` and `outerHTML`, and use of `insertAdjacentHTML`. It does not follow aliases or dynamic property names.
+- In templates, ESLint checks the folder prefix on IDs, nonempty and unique `data-ref` names **within each template**, icon labels and sprite markup. It rejects scripts, inline handlers and simulated buttons or selects identified by ARIA role. Check focus and actual keyboard behaviour in the browser.
+- [Component model tests](../tests/unit/component-model.test.ts) check the script list and layer order, run each component and page script to check its `BS.load` call, and check global template IDs and icon references. [CSS tests](../tests/unit/css-prefix.test.ts) check selector ownership.
 
 ## Testing
 

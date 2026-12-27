@@ -102,7 +102,15 @@ Run package scripts with `node --run <script>`, not `npm run`. Setup is `npm ins
 | `scrape`                                          | Refreshes the catalogue from kvf.fo.                                        |
 | `download-show`                                   | Saves a show locally. Interactive, and needs `yt-dlp`.                      |
 
+`node --run lint` caches Prettier and ESLint results by file content in `node_modules/.cache/`. Changes to local ESLint rules invalidate the ESLint cache automatically.
+
 Format only the files you changed, with `npx prettier --write <files>`. `node --run format` rewrites the whole repo.
+
+### What the tools check
+
+- ESLint checks runtime JS and HTML. [The config](eslint.config.js) scopes the [project rules](scripts/eslint-rules.js) and the exceptions for logging and storage. It catches direct access across component boundaries, markup built with HTML setters, title assignments, prototype extensions, type suppression comments and missing explanations for JSDoc `any`. TypeScript files are outside ESLint's scope.
+- The [component model](docs/component-model.md#automatic-checks) lists template and registration checks. Unit tests also check Chrome 38 compatibility, CSS scope, animation pairs, the documentation index and local Markdown links.
+- Review the meaning of types and comments, Faroese wording, focus, remote navigation, cleanup and animation quality yourself. Passing the checks can't establish those.
 
 ### Changing the site
 

@@ -30,6 +30,14 @@ type Probe = {
 /** Valid code for the TV, shaped like the probes. No tool may flag it. */
 const controls: Probe[] = [
 	{
+		feature: 'separate fullscreen rules and matching keyframes with different spacing',
+		extension: '.css',
+		code: `.a:-webkit-full-screen { left: 0; } .a:fullscreen { left: 0; }
+			@-webkit-keyframes a { to { -webkit-transform: scale(1); } }
+			@keyframes a{to{transform:scale(1)}}`,
+		caughtBy: []
+	},
+	{
 		feature: 'ES5',
 		extension: '.js',
 		code: "var list = [1, 2].map(function (n) { return n * 2; });\nconsole.log(list.indexOf(2), 'ab'.indexOf('a'), Object.keys({}), new Map(), Promise.resolve(1));",
@@ -438,6 +446,30 @@ const probes: Probe[] = [
 		feature: '@keyframes without @-webkit-keyframes in a <style> in HTML',
 		extension: '.html',
 		code: '<style>\n\t@keyframes b { to { opacity: 0; } }\n</style>',
+		caughtBy: ['scan']
+	},
+	{
+		feature: 'prefixed keyframes without standard keyframes',
+		extension: '.css',
+		code: '@-webkit-keyframes a { to { opacity: 0; } }',
+		caughtBy: ['scan']
+	},
+	{
+		feature: 'keyframes move differently on the two TVs',
+		extension: '.html',
+		code: '<style>@-webkit-keyframes a{to{opacity:1}} @keyframes a{to{opacity:0}}</style>',
+		caughtBy: ['scan']
+	},
+	{
+		feature: 'keyframes animate layout',
+		extension: '.css',
+		code: '@-webkit-keyframes a { to { opacity: 0; left: 0; } } @keyframes a { to { opacity: 0; left: 0; } }',
+		caughtBy: ['scan']
+	},
+	{
+		feature: 'mixed fullscreen selector list',
+		extension: '.html',
+		code: '<style>.a:fullscreen,\n.a:-webkit-full-screen { width: 100%; }</style>',
 		caughtBy: ['scan']
 	},
 	{

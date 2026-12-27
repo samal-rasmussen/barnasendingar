@@ -1,10 +1,11 @@
 // The Chrome 38 scan: patterns for features the TV's Chrome 38-era browser
 // lacks and that ESLint's ES5 parser can't see: built-in methods, DOM APIs,
-// CSS and HTML. See docs/chrome38-features.md. It is a safety net of simple
-// patterns, not a full compatibility check. In HTML files, the contents of
-// <style> elements are also checked against the CSS rules. chrome38.test.ts runs it over the
-// runtime code, and chrome38-checks.test.ts checks that it, ESLint and tsc
-// together catch every unsupported feature the doc lists.
+// CSS and HTML. See docs/chrome38-features.md. chrome38.test.ts runs the
+// patterns and CSS Tree checks over the runtime, including <style> elements.
+// chrome38-checks.test.ts checks that the scan, ESLint and tsc together
+// catch every unsupported feature the doc lists.
+
+import { generate, parse, walk, type CssNode } from 'css-tree';
 
 export type Extension = '.js' | '.css' | '.html';
 
@@ -109,34 +110,65 @@ function styleContents(html: string): string {
 	return result + blank(html.slice(last));
 }
 
-/**
- * Animations without their -webkit- twin, which Chrome 38 needs: a @keyframes
- * with no @-webkit-keyframes of the same name in the file, and an animation
- * property with no -webkit- version in the same block. Returns the same
- * entries as scanWith.
- */
-function scanAnimations(css: string): string[] {
+// Use CSS Tree for checks that need the boundaries of selectors, keyframes
+// and declaration blocks. Positions still refer to the original HTML or CSS.
+function scanCssBlocks(css: string): string[] {
 	const problems: string[] = [];
-	const report = (index: number, reason: string) => {
-		const line = css.slice(0, index).split('\n').length;
-		problems.push(`${line}: ${reason}: ${css.split('\n')[line - 1].trim()}`);
-	};
-	const prefixed = new Set(
-		[...css.matchAll(/@-webkit-keyframes\s+([\w-]+)/g)].map((match) => match[1])
-	);
-	for (const match of css.matchAll(/@keyframes\s+([\w-]+)/g)) {
-		if (!prefixed.has(match[1])) {
-			report(match.index, '@keyframes without its @-webkit-keyframes');
-		}
+	const lines = css.split('\n');
+	function report(node: CssNode, reason: string) {
+		const line = node.loc?.start.line ?? 1;
+		problems.push(`${line}: ${reason}: ${lines[line - 1].trim()}`);
 	}
-	for (const block of css.matchAll(/\{[^{}]*\}/g)) {
-		const properties = new Set(
-			[...block[0].matchAll(/[{;\s]([\w-]+)\s*:/g)].map((match) => match[1])
-		);
-		for (const match of block[0].matchAll(/(?<=[{;\s])animation(-[\w-]+)?(?=\s*:)/g)) {
-			if (!properties.has(`-webkit-${match[0]}`)) {
-				report(block.index + match.index, `${match[0]} without -webkit-${match[0]}`);
+
+	const frames = new Map<string, { standard?: string; webkit?: string; node: CssNode }>();
+	walk(parse(css, { positions: true }), function (node) {
+		if (
+			node.type === 'Rule' &&
+			node.prelude.type === 'SelectorList' &&
+			node.prelude.children.size > 1
+		) {
+			// An unknown pseudo-class invalidates the entire list on the LG.
+			const selectors = generate(node.prelude);
+			if (selectors.includes(':-webkit-full-screen') && selectors.includes(':fullscreen')) {
+				report(node, 'put :-webkit-full-screen and :fullscreen in separate rules');
 			}
+		}
+
+		if (
+			node.type === 'Atrule' &&
+			node.prelude &&
+			node.block &&
+			(node.name === 'keyframes' || node.name === '-webkit-keyframes')
+		) {
+			const name = generate(node.prelude);
+			const pair = frames.get(name) ?? { node };
+			const version = node.name === 'keyframes' ? 'standard' : 'webkit';
+			// generate removes comments and normalizes formatting.
+			pair[version] = generate(node.block).replaceAll('-webkit-transform:', 'transform:');
+			frames.set(name, pair);
+		}
+
+		if (node.type !== 'Declaration') return;
+		if (
+			(this.atrule?.name === 'keyframes' || this.atrule?.name === '-webkit-keyframes') &&
+			!['transform', '-webkit-transform', 'opacity'].includes(node.property)
+		) {
+			report(node, `animate transform and opacity only, found ${node.property}`);
+		}
+		if (
+			/^animation($|-)/.test(node.property) &&
+			!this.block?.children.some(
+				(other) => other.type === 'Declaration' && other.property === '-webkit-' + node.property
+			)
+		) {
+			report(node, `${node.property} without -webkit-${node.property}`);
+		}
+	});
+	for (const [name, pair] of frames) {
+		if (!pair.webkit || !pair.standard) {
+			report(pair.node, `${name} needs both @keyframes and @-webkit-keyframes`);
+		} else if (pair.standard !== pair.webkit) {
+			report(pair.node, `@keyframes ${name} differs from @-webkit-keyframes ${name}`);
 		}
 	}
 	return problems;
@@ -160,11 +192,11 @@ export function scan(source: string, extension: Extension): string[] {
 	const stripped = stripComments(source, extension);
 	const problems = scanWith(stripped, rulesByExtension[extension]);
 	if (extension === '.css') {
-		problems.push(...scanAnimations(stripped));
+		problems.push(...scanCssBlocks(stripped));
 	}
 	if (extension === '.html') {
 		const css = stripComments(styleContents(stripped), '.css');
-		problems.push(...scanWith(css, cssRules), ...scanAnimations(css));
+		problems.push(...scanWith(css, cssRules), ...scanCssBlocks(css));
 	}
 	return problems;
 }

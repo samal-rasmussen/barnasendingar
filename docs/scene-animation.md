@@ -27,7 +27,7 @@ For a new location, look at photographs of the Faroese landscape from the intend
 - [scene.html](../public/components/scene/scene.html) holds the hand-drawn SVG and repeating CSS motion. Use nested layers with pivots at joints. Give scripted movement and CSS loops separate elements so one transform cannot overwrite the other.
 - In [scene.js](../public/components/scene/scene.js), use the existing 960 × 540 stage. Compute poses from elapsed progress so a missed frame cannot change the outcome. Use `part` for a time window, `pulse` for an action that returns and `ease` where the motion should slow at both ends.
 - Check where one movement hands off to the next. The end of `step` should agree with `place(done + 1)`. A fresh scene created asleep should match the end of `settle`. Check both paths if you touch lights, props or camera position.
-- Animate transform and opacity only. Follow [Chrome 38 support](chrome38-features.md) for prefixes. Keep interludes silent while video loads. See [TV quirks](tvs.md) before changing sound or playback.
+- Animate transform and opacity only. The [Chrome 38 scan](chrome38-features.md#how-this-is-checked) checks CSS keyframe properties and compares the prefixed and standard versions. Review scripted motion yourself. Keep interludes silent while video loads. See [TV quirks](tvs.md) before changing sound or playback.
 
 ## Review, adjust, replay
 

@@ -580,7 +580,7 @@
 	 *   levels are known
 	 * @param {(level: number) => void} onLevelSwitched called with the index
 	 *   of each quality level hls.js switches to
-	 * @returns {any} the hls.js instance
+	 * @returns {any} the hls.js instance, which has no types
 	 */
 	function attachHls(Hls, video, src, onReady, onLevelSwitched) {
 		var hls = new Hls({

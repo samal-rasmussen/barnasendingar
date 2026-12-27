@@ -5,6 +5,7 @@
 	// The global namespace is built up across many files and has no type.
 	// boot/boot.js has already created it.
 	var BS = /** @type {any} */ (window).BS || {};
+	// Window has no declaration for the BS property we set here.
 	/** @type {any} */ (window).BS = BS;
 
 	// Filled by the component and page scripts, one entry per folder.
