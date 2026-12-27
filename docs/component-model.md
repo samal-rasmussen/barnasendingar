@@ -80,10 +80,10 @@ Styles and other content are added in the order the files were registered, which
 
 Ask one question: does it have behaviour or data of its own?
 
-| Kind         | When                                                                          | Examples                                  | What its folder holds                                 |
-| ------------ | ----------------------------------------------------------------------------- | ----------------------------------------- | ----------------------------------------------------- |
-| **CSS only** | It only looks a certain way. A native element plus classes is enough.         | `button`, `icon`, `select`                | `<style>` (and the sprite, for icons), one-line `.js` |
-| **Factory**  | It builds DOM from data, keeps state that changes, or owns outside resources. | `tile`, `grid`, `qualitySelect`, `player` | `<style>`, `<template>`s and a factory function       |
+| Kind         | When                                                                          | Examples                                | What its folder holds                                 |
+| ------------ | ----------------------------------------------------------------------------- | --------------------------------------- | ----------------------------------------------------- |
+| **CSS only** | It only looks a certain way. A native element plus classes is enough.         | `button`, `icon`, `select`              | `<style>` (and the sprite, for icons), one-line `.js` |
+| **Factory**  | It builds DOM from data, keeps state that changes, or owns outside resources. | `tile`, `grid`, `limitSelect`, `player` | `<style>`, `<template>`s and a factory function       |
 
 Only make a component for UI that is actually reused, or that is complex enough to need its own folder (like the player).
 

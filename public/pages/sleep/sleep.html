@@ -1,0 +1,32 @@
+<style>
+	.sleep {
+		box-sizing: border-box;
+		width: 100%;
+		max-width: 960px;
+		margin-top: 6rem;
+	}
+
+	.sleep-toolbar {
+		display: flex;
+		justify-content: center;
+	}
+</style>
+
+<template id="sleep-page">
+	<div class="sleep">
+		<h1>Nú er liðugt. Vit síggjast aftur seinni.</h1>
+		<div class="sleep-toolbar">
+			<button
+				type="button"
+				class="button button-icon"
+				data-ref="parents"
+				aria-label="Foreldur"
+				title="Foreldur"
+			>
+				<svg class="icon" aria-hidden="true" focusable="false">
+					<use xlink:href="#icon-lock"></use>
+				</svg>
+			</button>
+		</div>
+	</div>
+</template>

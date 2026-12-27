@@ -40,6 +40,14 @@ test('after moving on to the next episode, the show page focuses it', async ({ p
 	await expect(button(page, 'Partur 2')).toBeFocused();
 });
 
+test('the lock button on the front page leads to the parents page and back', async ({ page }) => {
+	await page.goto('/');
+	await button(page, 'Foreldur').click();
+	await expect(button(page, '1')).toBeFocused();
+	await button(page, 'Aftur').click();
+	await expect(button(page, show)).toBeFocused();
+});
+
 test('an episode without video focuses the back button', async ({ page }) => {
 	await page.goto('/' + episodeHash('Einki video', 'Tómur partur'));
 	await expect(button(page, 'Aftur')).toBeFocused();

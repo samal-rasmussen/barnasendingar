@@ -64,6 +64,7 @@
 	/** @type {?number} */
 	var pendingAt = null;
 	var lastSavedAt = 0;
+	var saveFailed = false;
 	// Failures already logged. played() would repeat them all the time.
 	/** @type {Object<string, boolean>} */
 	var logged = {};
@@ -157,8 +158,10 @@
 			window.localStorage.setItem(storageKey, JSON.stringify(state));
 		} catch (error) {
 			logOnce('Could not save the limit.', error);
+			saveFailed = true;
 			return;
 		}
+		saveFailed = false;
 		pendingSeconds = 0;
 		pendingAt = null;
 		if (event) {
@@ -364,11 +367,22 @@
 	};
 
 	/**
-	 * @returns {boolean} whether to ask for the limit before the next episode
+	 * Whether to ask for the limit before the next episode. Not when the last
+	 * save failed: the answer and the trip couldn't be saved either, so the
+	 * question would come back every time and nothing could play.
+	 *
+	 * @returns {boolean}
 	 */
 	BS.limit.needsStart = function () {
 		var state = load();
-		return state.askAtStart && !state.trip;
+		return state.askAtStart && !state.trip && !saveFailed;
+	};
+
+	/**
+	 * @returns {boolean} whether there is a trip, running or asleep
+	 */
+	BS.limit.hasTrip = function () {
+		return !!load().trip;
 	};
 
 	/**

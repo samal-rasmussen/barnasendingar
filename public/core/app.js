@@ -94,11 +94,7 @@
 				BS.router = BS.createRouter({
 					root: app,
 					routes: BS.routes,
-					/** @param {HTMLElement} root */
-					notFound: function (root) {
-						BS.logEvent('Page: not found');
-						return BS.pages.notFound.render(root);
-					}
+					notFound: BS.renderNotFound
 				});
 				BS.router.start();
 			}

@@ -1,0 +1,55 @@
+<style>
+	.limit-select-question {
+		margin: 0 0 1rem 0;
+		font-size: 1.6rem;
+		line-height: 1.2;
+	}
+
+	.limit-select-row {
+		display: flex;
+		align-items: baseline;
+		margin-bottom: 0.5rem;
+	}
+
+	.limit-select-label {
+		width: 6rem;
+		flex-shrink: 0;
+	}
+
+	.limit-select-options {
+		display: flex;
+		flex-wrap: wrap;
+	}
+
+	.limit-select-option {
+		min-width: 3.5rem;
+		margin: 0 0.5rem 0.5rem 0;
+		padding-left: 0.5em;
+		padding-right: 0.5em;
+	}
+
+	@media screen and (max-width: 520px) {
+		.limit-select-row {
+			display: block;
+		}
+	}
+</style>
+
+<template id="limit-select">
+	<div class="limit-select">
+		<h2 class="limit-select-question">Hvussu nógv í senn?</h2>
+		<div class="limit-select-row" role="group" aria-label="Partar">
+			<div class="limit-select-label" aria-hidden="true">Partar</div>
+			<div class="limit-select-options" data-ref="episodes"></div>
+		</div>
+		<div class="limit-select-row" role="group" aria-label="Minuttir">
+			<div class="limit-select-label" aria-hidden="true">Minuttir</div>
+			<div class="limit-select-options" data-ref="minutes"></div>
+		</div>
+		<button type="button" class="button" data-ref="none">Einki mark</button>
+	</div>
+</template>
+
+<template id="limit-select-option">
+	<button type="button" class="button limit-select-option"></button>
+</template>

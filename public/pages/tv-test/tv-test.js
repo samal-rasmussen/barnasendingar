@@ -48,6 +48,10 @@
 		var interludes = 0;
 		// When play() was called after an interlude, until playback runs.
 		var playCalledAt = 0;
+		// Which way the interlude goes: 'sound' loads the next episode at once
+		// and plays the tones, 'quiet' leaves the tones out, and 'late' also
+		// loads the next episode only after the interlude.
+		var mode = 'sound';
 		/** @type {?(() => void)} */
 		var stopInterlude = null;
 		var player = BS.components.player({
@@ -97,9 +101,18 @@
 				setResult('Millumspæl ' + interludes, fps);
 				setResult('Fullur skíggi eftir millumspæl', fullscreenName());
 				playCalledAt = Date.now();
-				player.play();
+				if (mode === 'late') {
+					loadEpisode(true);
+				} else {
+					player.play();
+				}
 			});
-			loadEpisode(false);
+			if (mode !== 'late') {
+				loadEpisode(false);
+			}
+			if (mode !== 'sound') {
+				return;
+			}
 			// Nobody has pressed anything for these two.
 			playAudioElement(function (result) {
 				setResult('audio av sær sjálvum', result);
@@ -142,7 +155,12 @@
 			setResult('Knappar, ' + name, keys[name].join(' '));
 		}
 
-		view.refs.start.onclick = function () {
+		/**
+		 * @param {string} startMode
+		 */
+		function start(startMode) {
+			mode = startMode;
+			setResult('Háttur', mode);
 			if (stopInterlude) {
 				stopInterlude();
 				stopInterlude = null;
@@ -152,6 +170,16 @@
 			loadEpisode(true);
 			player.focus();
 			player.requestFullscreen();
+		}
+
+		view.refs.start.onclick = function () {
+			start('sound');
+		};
+		view.refs.startQuiet.onclick = function () {
+			start('quiet');
+		};
+		view.refs.startLate.onclick = function () {
+			start('late');
 		};
 		view.refs.audio.onclick = function () {
 			playAudioElement(function (result) {

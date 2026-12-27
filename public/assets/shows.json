@@ -6218,6 +6218,17 @@
 		"episodes": [
 			{
 				"date": "2023-08-01T08:00:00+01:00",
+				"durationSec": 432,
+				"id": "klumparnir?sid=159959",
+				"img": "https://kvf.fo/sites/default/files/styles/news_xtra_xtra_large/public/ut285_1_hd_klumparnir_2016_0025.jpg?itok=M3Q5I-TW",
+				"mediaId": "UT285_1_HD_Klumparnir_2016",
+				"showTitle": "Klumparnir",
+				"sortKey": "date: 2023-08-01T08:00:00+01:00 id: klumparnir?sid=159959",
+				"title": "Stóri Pippepla-sunnudagur",
+				"url": "https://kvf.fo/vit/sending/sv/klumparnir?sid=159959"
+			},
+			{
+				"date": "2023-08-01T08:00:00+01:00",
 				"durationSec": 431,
 				"id": "klumparnir?sid=159960",
 				"img": "https://kvf.fo/sites/default/files/styles/news_xtra_xtra_large/public/ut285_2_hd_klumparnir_2016_0076.jpg?itok=B2vblYb-",
@@ -6270,6 +6281,72 @@
 				"sortKey": "date: 2023-08-01T08:00:00+01:00 id: klumparnir?sid=159965",
 				"title": "Fiólkongur",
 				"url": "https://kvf.fo/vit/sending/sv/klumparnir?sid=159965"
+			},
+			{
+				"date": "2023-08-01T08:00:00+01:00",
+				"durationSec": 431,
+				"id": "klumparnir?sid=159966",
+				"img": "https://kvf.fo/sites/default/files/styles/news_xtra_xtra_large/public/ut285_7_hd_klumparnir_2016_0103.jpg?itok=YghtPa2W",
+				"mediaId": "UT285_7_HD_Klumparnir_2016",
+				"showTitle": "Klumparnir",
+				"sortKey": "date: 2023-08-01T08:00:00+01:00 id: klumparnir?sid=159966",
+				"title": "Smílandi pipp-bollar",
+				"url": "https://kvf.fo/vit/sending/sv/klumparnir?sid=159966"
+			},
+			{
+				"date": "2023-08-01T08:00:00+01:00",
+				"durationSec": 431,
+				"id": "klumparnir?sid=159969",
+				"img": "https://kvf.fo/system/files/styles/news_xtra_xtra_large/private/ut285_8_hd_klumparnir_2016_0028.jpg?itok=hP-kSy4v",
+				"mediaId": "UT285_8_HD_Klumparnir_2016",
+				"showTitle": "Klumparnir",
+				"sortKey": "date: 2023-08-01T08:00:00+01:00 id: klumparnir?sid=159969",
+				"title": "Super klumpibumpurin",
+				"url": "https://kvf.fo/vit/sending/sv/klumparnir?sid=159969"
+			},
+			{
+				"date": "2023-08-01T08:00:00+01:00",
+				"durationSec": 431,
+				"id": "klumparnir?sid=159970",
+				"img": "https://kvf.fo/sites/default/files/styles/news_xtra_xtra_large/public/ut285_9_hd_klumparnir_2016_0048.jpg?itok=hB7ZGTW_",
+				"mediaId": "UT285_9_HD_Klumparnir_2016",
+				"showTitle": "Klumparnir",
+				"sortKey": "date: 2023-08-01T08:00:00+01:00 id: klumparnir?sid=159970",
+				"title": "Klumpfarsótt",
+				"url": "https://kvf.fo/vit/sending/sv/klumparnir?sid=159970"
+			},
+			{
+				"date": "2023-08-01T08:00:00+01:00",
+				"durationSec": 431,
+				"id": "klumparnir?sid=159974",
+				"img": "https://kvf.fo/sites/default/files/styles/news_xtra_xtra_large/public/ut285_11_hd_klumparnir_2016_0037.jpg?itok=01ui_x_y",
+				"mediaId": "UT285_11_HD_Klumparnir_2016",
+				"showTitle": "Klumparnir",
+				"sortKey": "date: 2023-08-01T08:00:00+01:00 id: klumparnir?sid=159974",
+				"title": "Gandur",
+				"url": "https://kvf.fo/vit/sending/sv/klumparnir?sid=159974"
+			},
+			{
+				"date": "2023-08-01T08:00:00+01:00",
+				"durationSec": 431,
+				"id": "klumparnir?sid=159975",
+				"img": "https://kvf.fo/sites/default/files/styles/news_xtra_xtra_large/public/ut285_12_hd_klumparnir_2016_0138.jpg?itok=pWNp1SVT",
+				"mediaId": "UT285_12_HD_Klumparnir_2016",
+				"showTitle": "Klumparnir",
+				"sortKey": "date: 2023-08-01T08:00:00+01:00 id: klumparnir?sid=159975",
+				"title": "Prinsessan og pippeplið",
+				"url": "https://kvf.fo/vit/sending/sv/klumparnir?sid=159975"
+			},
+			{
+				"date": "2023-08-01T08:00:00+01:00",
+				"durationSec": 431,
+				"id": "klumparnir?sid=159976",
+				"img": "https://kvf.fo/sites/default/files/styles/news_xtra_xtra_large/public/ut285_13_hd_klumparnir_2016_0042.jpg?itok=J8u5K0Xv",
+				"mediaId": "UT285_13_HD_Klumparnir_2016",
+				"showTitle": "Klumparnir",
+				"sortKey": "date: 2023-08-01T08:00:00+01:00 id: klumparnir?sid=159976",
+				"title": "Ein skattur",
+				"url": "https://kvf.fo/vit/sending/sv/klumparnir?sid=159976"
 			},
 			{
 				"date": "2023-08-01T08:00:00+01:00",
@@ -14964,6 +15041,28 @@
 				"sortKey": "date: 2015-09-10T12:15:00+01:00 id: vit-visa?sid=46062",
 				"title": "Janus teknar ein hund",
 				"url": "https://kvf.fo/vit/sending/sv/vit-visa?sid=46062"
+			},
+			{
+				"date": "2015-09-10T12:15:00+01:00",
+				"durationSec": 192,
+				"id": "vit-visa?sid=46063",
+				"img": "https://kvf.fo/sites/default/files/styles/news_xtra_xtra_large/public/janus_tekar.jpg?itok=f1BpFlOU",
+				"mediaId": "vit_janus_4",
+				"showTitle": "VIT vísa",
+				"sortKey": "date: 2015-09-10T12:15:00+01:00 id: vit-visa?sid=46063",
+				"title": "Janus teknar eina bamsu",
+				"url": "https://kvf.fo/vit/sending/sv/vit-visa?sid=46063"
+			},
+			{
+				"date": "2015-09-10T12:15:00+01:00",
+				"durationSec": 256,
+				"id": "vit-visa?sid=46064",
+				"img": "https://kvf.fo/sites/default/files/styles/news_xtra_xtra_large/public/janus_tekar.jpg?itok=f1BpFlOU",
+				"mediaId": "vit_janus_3",
+				"showTitle": "VIT vísa",
+				"sortKey": "date: 2015-09-10T12:15:00+01:00 id: vit-visa?sid=46064",
+				"title": "Janus teknar páskaungar",
+				"url": "https://kvf.fo/vit/sending/sv/vit-visa?sid=46064"
 			},
 			{
 				"date": "2015-09-10T12:15:00+01:00",

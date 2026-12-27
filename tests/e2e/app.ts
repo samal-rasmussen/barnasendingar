@@ -52,3 +52,31 @@ export const withoutFullscreen = (page: Page) =>
 	page.addInitScript(() => {
 		Element.prototype.requestFullscreen = () => Promise.resolve();
 	});
+
+/** The title of the episode that the episode page shows. */
+export const episodeTitle = (page: Page) => page.locator('.episode-heading p');
+
+/** How long the app sleeps after a trip: BS.limit.restMs. */
+export const restMs = 2 * 60 * 60 * 1000;
+
+export const sleepText = (page: Page) => page.getByText('Nú er liðugt. Vit síggjast aftur seinni.');
+
+/** The time limit's settings, code and trip as the app stored them. */
+export const storedLimit = (page: Page) =>
+	page.evaluate(() => JSON.parse(localStorage.getItem('limit') || '{}'));
+
+/** Puts a limit in localStorage before the app loads, once per test. */
+export const setLimit = (page: Page, limit: object) =>
+	page.addInitScript((limit) => {
+		if (!sessionStorage.getItem('seeded')) {
+			sessionStorage.setItem('seeded', '1');
+			localStorage.setItem('limit', JSON.stringify(limit));
+		}
+	}, limit);
+
+/** A limit of one episode, with the trip over and the app asleep. */
+export const sleepingTrip = () => ({
+	unit: 'episodes',
+	amount: 1,
+	trip: { episodes: 1, lastPlayedAt: Date.now(), asleep: true }
+});

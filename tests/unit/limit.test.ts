@@ -322,6 +322,37 @@ test('with nothing set, nothing is limited or stored', () => {
 	assert.equal(context.limit, 'off');
 });
 
+test('hasTrip() from the first episode until the trip is cleared or the rest is over', () => {
+	const { limit, clock, playWhole } = setup(episodes(1));
+	assert.equal(limit.hasTrip(), false);
+	playWhole(600);
+	assert.equal(limit.hasTrip(), true);
+	limit.sleep();
+	assert.equal(limit.hasTrip(), true);
+	limit.reset();
+	assert.equal(limit.hasTrip(), false);
+	playWhole(600);
+	clock.now += 2 * hourMs + 1;
+	assert.equal(limit.hasTrip(), false);
+});
+
+test('stops asking at the start when the answer cannot be saved', () => {
+	const storage = fakeStorage({ unit: 'episodes', amount: 1, askAtStart: true });
+	const save = storage.setItem;
+	const { limit } = setup(undefined, storage);
+	storage.setItem = () => {
+		throw new Error('full');
+	};
+	assert.equal(limit.needsStart(), true);
+	limit.setSettings(episodes(2, true));
+	limit.started(ep(600));
+	assert.equal(limit.needsStart(), false);
+
+	storage.setItem = save;
+	limit.setSettings(episodes(2, true));
+	assert.equal(limit.needsStart(), true);
+});
+
 test('the code', () => {
 	const { limit } = setup();
 	assert.equal(limit.hasCode(), false);

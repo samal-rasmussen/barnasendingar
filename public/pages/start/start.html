@@ -1,0 +1,43 @@
+<style>
+	.start {
+		box-sizing: border-box;
+		width: 100%;
+		max-width: 960px;
+		padding: 1.5rem 2rem;
+	}
+
+	.start-header {
+		display: flex;
+		align-items: center;
+		margin-bottom: 2rem;
+	}
+
+	.start-title {
+		min-width: 0;
+		flex: 1;
+		margin: 0;
+		padding: 0 0 0 1rem;
+		font-size: 2rem;
+		text-align: left;
+	}
+</style>
+
+<template id="start-page">
+	<div class="start">
+		<div class="start-header">
+			<button
+				type="button"
+				class="button button-icon"
+				data-ref="back"
+				aria-label="Aftur"
+				title="Aftur"
+			>
+				<svg class="icon" aria-hidden="true" focusable="false">
+					<use xlink:href="#icon-back"></use>
+				</svg>
+			</button>
+			<h1 class="start-title" data-ref="title"></h1>
+		</div>
+		<div data-ref="limitSelect"></div>
+	</div>
+</template>

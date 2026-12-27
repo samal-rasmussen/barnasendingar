@@ -23,6 +23,7 @@ test.beforeEach(async ({ page }) => {
 	await page.evaluate(() => {
 		window.testLevels = [];
 		window.testEnded = 0;
+		window.testTimes = [];
 		window.testLogged = [];
 		window.BS.logError = (message: string, details: unknown) =>
 			window.testLogged.push(`${message} ${details}`);
@@ -35,7 +36,8 @@ test.beforeEach(async ({ page }) => {
 		window.testPlayer = window.BS.components.player({
 			onLevels: (levels: Array<{ height?: number }>) =>
 				window.testLevels.push(levels.map((level) => level.height)),
-			onEnded: () => (window.testEnded += 1)
+			onEnded: () => (window.testEnded += 1),
+			onTime: (position: number, duration: number) => window.testTimes.push([position, duration])
 		});
 		document.getElementById('root')!.appendChild(window.testPlayer.element);
 	});
@@ -239,6 +241,23 @@ test('reports when the video ends', async ({ page }) => {
 	await load(page, 'https://video.test/a/master.m3u8');
 	await endVideo(page);
 	expect(await page.evaluate(() => window.testEnded)).toBe(1);
+});
+
+test('reports the position and duration as the video plays, until destroyed', async ({ page }) => {
+	const video = page.locator('video');
+	const timeUpdate = () => video.evaluate((video) => video.dispatchEvent(new Event('timeupdate')));
+	await load(page, 'https://video.test/a/master.m3u8');
+	await fakeVideo(page, { currentTime: 12.5, duration: 600 });
+	await timeUpdate();
+	await fakeVideo(page, { currentTime: 12.75 });
+	await timeUpdate();
+	await page.evaluate(() => window.testPlayer.destroy());
+	await timeUpdate();
+
+	expect(await page.evaluate(() => window.testTimes)).toEqual([
+		[12.5, 600],
+		[12.75, 600]
+	]);
 });
 
 test('recovers from a video error, reports it and does not move on', async ({ page }) => {

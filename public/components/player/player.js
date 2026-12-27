@@ -24,10 +24,13 @@
 	 *
 	 * @param {{
 	 *   onEnded: () => void,
-	 *   onLevels: (levels: Level[]) => void
+	 *   onLevels: (levels: Level[]) => void,
+	 *   onTime?: (position: number, duration: number) => void
 	 * }} options
 	 *   onLevels gets the quality levels of the stream: none when a source
 	 *   starts loading, then the stream's levels once hls.js has read them.
+	 *   onTime is called several times a second during playback, and after a
+	 *   seek, with the position and the duration (NaN until known) in seconds.
 	 * @returns {{
 	 *   element: HTMLElement,
 	 *   load: (source: {src: string, poster?: string, autoplay?: boolean}) => void,
@@ -182,6 +185,11 @@
 		video.onwaiting = noteVideoEvent;
 		video.onseeking = noteVideoEvent;
 		video.onstalled = noteVideoEvent;
+		video.ontimeupdate = function () {
+			if (options.onTime) {
+				options.onTime(video.currentTime, video.duration);
+			}
+		};
 
 		/**
 		 * Notes a playback event as a breadcrumb for error reports.
@@ -440,6 +448,7 @@
 				video.onwaiting = null;
 				video.onseeking = null;
 				video.onstalled = null;
+				video.ontimeupdate = null;
 				stop();
 			}
 		};

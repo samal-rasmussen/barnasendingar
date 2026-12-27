@@ -1,6 +1,6 @@
 # TV Time Limit Plan
 
-> **Status: chunks 1 to 3 are implemented, chunk 4 is being built, and the TV test of chunk 1 is out.** Chunks 4 and 5 are built as if it passes. Its result decides how chunk 6 is built, so nothing after chunk 5 starts before it is back.
+> **Status: chunks 1 to 5 are implemented.** The TV test of chunk 1 has been run on the Samsung, with one open failure (the test page stopped after its second episode), and not yet on the LG. Its result decides how chunk 6 is built, so nothing after chunk 5 starts before it is settled.
 
 ## Goal
 

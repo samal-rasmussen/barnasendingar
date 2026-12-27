@@ -41,7 +41,13 @@
 
 		BS.dom.setTitle();
 
-		BS.dom.replace(view.refs.grid, BS.components.grid({ items: tiles }).element);
+		view.refs.parents.onclick = function () {
+			BS.pages.parents.open();
+		};
+		BS.dom.replace(
+			view.refs.grid,
+			BS.components.grid({ toolbar: view.refs.parents, items: tiles }).element
+		);
 
 		root.appendChild(view.fragment);
 

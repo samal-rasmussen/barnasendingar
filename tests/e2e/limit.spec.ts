@@ -1,0 +1,221 @@
+import type { Page } from '@playwright/test';
+import {
+	test,
+	expect,
+	episodeHash,
+	showHash,
+	tileTitles,
+	qualityOptions,
+	endVideo,
+	withoutFullscreen,
+	restMs,
+	sleepText,
+	episodeTitle as heading,
+	storedLimit,
+	setLimit,
+	sleepingTrip
+} from './app.ts';
+
+const show = 'Alfa og Beta';
+const stories = 'Søgur / Ævintýr á Øy';
+
+const storedTrip = async (page: Page) => (await storedLimit(page)).trip;
+
+/** Reports every second from one position to another, as if that part played. */
+const playPart = (page: Page, from: number, to: number) =>
+	page.locator('video').evaluate(
+		(video, [from, to]) => {
+			for (let position = from; position <= to; position += 1) {
+				Object.defineProperty(video, 'currentTime', {
+					value: position,
+					configurable: true,
+					writable: true
+				});
+				video.dispatchEvent(new Event('timeupdate'));
+			}
+		},
+		[from, to]
+	);
+
+test('a trip of two episodes plays two and then shows the sleep page', async ({
+	page,
+	playlistRequests
+}) => {
+	const isFullscreen = () => page.evaluate(() => !!document.fullscreenElement);
+	await setLimit(page, { unit: 'episodes', amount: 2 });
+	await page.goto('/' + showHash(show));
+	await page.getByRole('button', { name: 'Partur 1' }).click();
+	await expect(qualityOptions(page)).toHaveCount(3);
+
+	await endVideo(page);
+	await expect(heading(page)).toHaveText('Partur 2');
+	await expect(sleepText(page)).toHaveCount(0);
+	await expect(qualityOptions(page)).toHaveCount(3);
+	await expect.poll(isFullscreen).toBe(true);
+
+	await endVideo(page);
+	await expect(sleepText(page)).toBeVisible();
+	await expect(page.locator('video')).toHaveCount(0);
+	await expect(page).toHaveTitle('Barnasendingar');
+	await expect.poll(isFullscreen).toBe(false);
+	expect(playlistRequests).toHaveLength(2);
+	expect(await storedTrip(page)).toMatchObject({ episodes: 2, asleep: true });
+});
+
+test('every address shows the sleep page while asleep, except the parents page and the TV test', async ({
+	page
+}) => {
+	await setLimit(page, sleepingTrip());
+	for (const hash of ['#/', showHash(show), episodeHash(show, 'Partur 1'), '#/einki/her']) {
+		await page.goto('/' + hash);
+		await page.reload();
+		await expect(sleepText(page)).toBeVisible();
+		// The only way on is the parents' lock.
+		await expect(page.locator('#app button')).toHaveCount(1);
+		await expect(page.getByRole('button', { name: 'Foreldur' })).toBeFocused();
+	}
+	await page.goto('/#/foreldur');
+	await expect(page.locator('h1')).toHaveText('Foreldur');
+	// The fixture lacks the show the TV test plays, so its route says not found.
+	await page.goto('/#/tv-test');
+	await expect(page.locator('h1')).toHaveText('Ikki funnið');
+});
+
+test('the page is back after the rest', async ({ page }) => {
+	await page.clock.install();
+	await setLimit(page, sleepingTrip());
+	await page.goto('/' + showHash(show));
+	await expect(sleepText(page)).toBeVisible();
+
+	await page.clock.fastForward(restMs - 60_000);
+	await expect(sleepText(page)).toBeVisible();
+	await page.clock.fastForward(120_000);
+	await expect(tileTitles(page)).toHaveText(['Partur 1', 'Partur 2', 'Partur 3']);
+	await expect(page.getByRole('button', { name: 'Partur 1' })).toBeFocused();
+});
+
+test('after the rest, an episode address gives way to its show, so nothing plays by itself', async ({
+	page,
+	playlistRequests
+}) => {
+	await page.clock.install();
+	await setLimit(page, sleepingTrip());
+	await page.goto('/' + episodeHash(show, 'Partur 2'));
+	await expect(sleepText(page)).toBeVisible();
+
+	await page.clock.fastForward(restMs + 60_000);
+	await expect(tileTitles(page)).toHaveText(['Partur 1', 'Partur 2', 'Partur 3']);
+	expect(await page.evaluate(() => location.hash)).toBe(showHash(show));
+	expect(playlistRequests).toHaveLength(0);
+});
+
+test('the page is back at once when the tab is shown after the rest', async ({ page }) => {
+	await page.clock.install();
+	await setLimit(page, sleepingTrip());
+	await page.goto('/');
+	await expect(sleepText(page)).toBeVisible();
+
+	// Moves the time without running any timers.
+	await page.clock.setSystemTime(Date.now() + restMs + 60_000);
+	await page.evaluate(() => document.dispatchEvent(new Event('visibilitychange')));
+	await expect(tileTitles(page)).toHaveCount(3);
+});
+
+test('with a limit in minutes, stops before an episode that would end too late', async ({
+	page
+}) => {
+	await setLimit(page, { unit: 'minutes', amount: 15 });
+	await page.goto('/' + episodeHash(show, 'Partur 1'));
+	await playPart(page, 0, 420);
+	await endVideo(page);
+	// 420 played and 615 to come is within the 5 minutes past the limit.
+	await expect(heading(page)).toHaveText('Partur 2');
+	await playPart(page, 0, 300);
+	// Skips ahead, which isn't counted.
+	await playPart(page, 500, 615);
+	await endVideo(page);
+
+	// 835 seconds have played, so there is time left for the 340 of Partur 3.
+	await expect(heading(page)).toHaveText('Partur 3');
+	expect((await storedTrip(page)).playedSeconds).toBe(835);
+	await playPart(page, 0, 340);
+	await endVideo(page);
+	await expect(sleepText(page)).toBeVisible();
+	expect((await storedTrip(page)).playedSeconds).toBe(1175);
+});
+
+test('picking an episode that does not fit ends the trip', async ({ page }) => {
+	await withoutFullscreen(page);
+	await setLimit(page, { unit: 'minutes', amount: 15 });
+	await page.goto('/' + episodeHash(stories, 'Hvat er #1?'));
+	await playPart(page, 0, 700);
+
+	// 420 more fits, 615 doesn't.
+	await page.goto('/' + showHash(show));
+	await page.getByRole('button', { name: 'Partur 1' }).click();
+	await expect(heading(page)).toHaveText('Partur 1');
+	await page.getByRole('button', { name: 'Aftur' }).click();
+	await expect(tileTitles(page)).toHaveCount(3);
+	expect(await storedTrip(page)).toMatchObject({ episodes: 1, asleep: false });
+
+	await page.getByRole('button', { name: 'Partur 2' }).click();
+	await expect(sleepText(page)).toBeVisible();
+	expect(await storedTrip(page)).toMatchObject({ episodes: 1, asleep: true });
+});
+
+test('an episode counts once, when it ends or is left after more than half', async ({ page }) => {
+	await withoutFullscreen(page);
+	await setLimit(page, { unit: 'episodes', amount: 12 });
+	const counted = async () => (await storedTrip(page)).episodes;
+	const leave = async () => {
+		await page.getByRole('button', { name: 'Aftur' }).click();
+		await expect(tileTitles(page)).toHaveCount(3);
+	};
+	await page.goto('/' + episodeHash(show, 'Partur 3'));
+
+	// The last of the show, so the page stays. Going back a little and seeing
+	// the end again adds nothing, and neither does leaving.
+	await playPart(page, 0, 340);
+	await endVideo(page);
+	await playPart(page, 320, 340);
+	await endVideo(page);
+	await leave();
+	expect(await counted()).toBe(1);
+
+	await page.getByRole('button', { name: 'Partur 3' }).click();
+	await playPart(page, 0, 160);
+	await leave();
+	expect(await counted()).toBe(1);
+
+	await page.getByRole('button', { name: 'Partur 3' }).click();
+	await playPart(page, 0, 180);
+	await leave();
+	expect(await counted()).toBe(2);
+});
+
+test('the trip also ends after the last episode of a show', async ({ page }) => {
+	await setLimit(page, { unit: 'episodes', amount: 1 });
+	await page.goto('/' + episodeHash(show, 'Partur 3'));
+	await expect(qualityOptions(page)).toHaveCount(3);
+	await endVideo(page);
+	await expect(sleepText(page)).toBeVisible();
+});
+
+test('plays on as without a limit when the end of the trip cannot be saved', async ({ page }) => {
+	await setLimit(page, {
+		unit: 'episodes',
+		amount: 1,
+		trip: { episodes: 1, lastPlayedAt: Date.now() }
+	});
+	await page.addInitScript(() => {
+		Storage.prototype.setItem = () => {
+			throw new Error('full');
+		};
+	});
+	await page.goto('/' + episodeHash(show, 'Partur 1'));
+	await expect(heading(page)).toHaveText('Partur 1');
+	await endVideo(page);
+	await expect(heading(page)).toHaveText('Partur 2');
+	await expect(qualityOptions(page)).toHaveCount(3);
+	await expect(sleepText(page)).toHaveCount(0);
+});

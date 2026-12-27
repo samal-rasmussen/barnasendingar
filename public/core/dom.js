@@ -34,6 +34,18 @@
 	};
 
 	/**
+	 * Lights a button up as the chosen one of several, or as a setting that
+	 * is on (see .button-lit in components/button/).
+	 *
+	 * @param {Element} button
+	 * @param {boolean} lit
+	 */
+	BS.dom.setLit = function (button, lit) {
+		button.classList.toggle('button-lit', lit);
+		button.setAttribute('aria-pressed', String(lit));
+	};
+
+	/**
 	 * Sets the page title to the given parts, most specific first, followed
 	 * by the site name: setTitle('Partur 2', 'Alfa og Beta') gives
 	 * 'Partur 2 - Alfa og Beta - Barnasendingar'. ES5 has no rest
