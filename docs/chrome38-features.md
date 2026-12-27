@@ -211,6 +211,8 @@ When in doubt, write to the conservative baseline: ES5 syntax, DOM APIs that exi
 - Logical properties, such as `margin-inline-start`.
 - `gap` for flexbox.
 - `aspect-ratio`.
+- `place-items`.
+- `color-scheme`.
 - `:is()`, `:where()`, `:has()`.
 - Container queries.
 - Subgrid.
@@ -219,6 +221,21 @@ When in doubt, write to the conservative baseline: ES5 syntax, DOM APIs that exi
 - Unprefixed `animation` and `@keyframes` (Chrome 43). See Animations above.
 - Unprefixed `backdrop-filter`.
 - Modern scroll snap syntax.
+
+## How This Is Checked
+
+Three tools guard the "Not Available" lists above. None of them proves that code runs on the TV: they catch what is listed here, and the rest is checked by reading the change against this file.
+
+| Tool                                                   | What it catches                                                                                                                                                                                                                                                                                                               |
+| ------------------------------------------------------ | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| **ESLint**                                             | It parses runtime JS as ES5, so it rejects all post-ES5 syntax: `let`, arrows, template literals and so on.                                                                                                                                                                                                                   |
+| **`tsc`**                                              | With `lib: ["DOM", "ES5"]`, it flags built-ins from ES2016 on, such as `Array.prototype.includes`, `Object.entries` and `padStart`. It can't flag ES2015 built-ins (`String.prototype.includes`, `Array.prototype.find`, `Array.from`, `Object.assign`), because TypeScript's DOM library pulls in the ES2015 library itself. |
+| **The Chrome 38 scan** (`tests/unit/chrome38-scan.ts`) | Simple patterns, run over runtime JS, CSS and HTML (including `<style>` elements) by `chrome38.test.ts`. They catch what the other two miss: those ES2015 built-ins, newer DOM APIs, unsupported CSS and HTML, and Web Components.                                                                                            |
+
+`tests/unit/chrome38-checks.test.ts` keeps the three honest. It has one probe per feature under "Not Available" in this file, runs each through the tools with the project's own configs, and fails if a tool that should catch it doesn't.
+
+- When you add a feature to a "Not Available" list, add a probe for it there, and a scan pattern if no tool catches it yet.
+- When the scan flags valid code, fix its pattern. Don't work around it in runtime code.
 
 ## Sources Used To Verify
 

@@ -4,7 +4,7 @@ How UI is split into components and pages in this project, how their files are l
 
 ## Principles
 
-- **Plain HTML, CSS and JavaScript.** No framework, no build step, no component registry, no dependency lists. The runtime rules in `AGENTS.md` and [`chrome38-features.md`](chrome38-features.md) apply to everything here.
+- **Plain HTML, CSS and JavaScript.** No framework, no build step, no component registry, no dependency lists. The constraints in `AGENTS.md` and the feature list in [`chrome38-features.md`](chrome38-features.md) apply to everything here.
 - **One folder per component or page.** It owns its markup, styles and behaviour, and nothing outside it reaches into its code. Other folders may only style it from inside their own elements (see [Styles](#styles)).
 - **Structure lives in HTML.** Templates hold the markup and static text. JS fills in data, wires up handlers and shows or hides parts.
 - **Native elements first.** Buttons are `<button>`, selects are `<select>`. That keeps the TV remote, focus and Enter/OK working without extra code, and the native API (`onclick`, `disabled`, `focus()`, `value`) is the component's API.
