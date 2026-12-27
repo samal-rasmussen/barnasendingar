@@ -13,7 +13,7 @@ export default defineConfig({
 	reporter: 'list',
 	use: {
 		baseURL: `http://localhost:${port}`,
-		trace: 'retain-on-failure'
+		trace: process.env.CI ? 'retain-on-failure' : 'off'
 	},
 	projects: [
 		{

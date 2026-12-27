@@ -130,6 +130,8 @@ Put each test in the lowest tier that can show the behaviour, and write one test
 - **Component** (`tests/component/`, Playwright): one component on a blank page, through `loadComponents()`.
 - **E2E** (`tests/e2e/`, Playwright): the whole app. Import `test` and `expect` from `tests/e2e/app.ts`, which serves the fixture catalogue, fakes the HLS playlist and blocks all other outside requests. Pages are tested here.
 
+Playwright records traces on CI and keeps them for failures. To trace a local run, pass `--trace=on`, for example `node --run test:e2e -- tests/e2e/demo.spec.ts --trace=on`.
+
 ### When a check fails
 
 Fix the cause, not the check.

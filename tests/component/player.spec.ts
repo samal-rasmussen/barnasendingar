@@ -262,8 +262,9 @@ test('shows an overlay over the whole player, with the controls off', async ({ p
 test('plays nothing behind an overlay, whatever starts it', async ({ page }) => {
 	const video = page.locator('video');
 	const pauses = () => page.evaluate(() => window.testPauses);
-	await load(page, 'https://video.test/a/master.m3u8');
 	await page.evaluate(() => {
+		// Only the simulated remote should fire play, even if the playlist is ready.
+		window.testPlayer.load({ src: 'https://video.test/a/master.m3u8', autoplay: false });
 		window.testPauses = 0;
 		HTMLMediaElement.prototype.pause = () => {
 			window.testPauses += 1;

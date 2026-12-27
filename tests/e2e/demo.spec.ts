@@ -1,9 +1,11 @@
 import { test, expect, scene, storedWatched } from './app.ts';
+import { pauseClock } from '../fixtures/clock.ts';
 
 test('the demo plays each trip to bedtime without using episodes or changing the limit', async ({
 	page,
 	playlistRequests
 }) => {
+	await pauseClock(page);
 	await page.goto('/#/demo');
 	await expect(page.getByRole('button', { name: 'Lundin' })).toBeFocused();
 	for (const [name, caption] of [
@@ -12,12 +14,15 @@ test('the demo plays each trip to bedtime without using episodes or changing the
 		['Fiskarnir', 'Lundin er mettur og svevur.']
 	] as const) {
 		await page.getByRole('button', { name }).press('Enter');
+		// Arrival, three steps and bedtime at the fixture's 100× speed.
+		await page.clock.runFor(500);
 		await expect(scene(page).locator('.scene-caption')).toHaveText(caption);
 	}
 	expect(playlistRequests).toEqual([]);
 	expect(await storedWatched(page)).toEqual({});
 	expect(await page.evaluate(() => localStorage.getItem('limit'))).toBeNull();
 });
+
 test('the demo can skip to the last step, replay and leave mid-trip', async ({ page }) => {
 	await page.goto('/#/demo');
 	await page.evaluate(() => {

@@ -1,4 +1,5 @@
 import type { Page } from '@playwright/test';
+import { pauseClock } from '../fixtures/clock.ts';
 import {
 	test,
 	expect,
@@ -119,7 +120,7 @@ test('the scene shows before the first episode and between two, which then play 
 }) => {
 	await notePlays(page);
 	await withoutFullscreen(page);
-	await setSceneSpeed(page, 5);
+	await pauseClock(page);
 	await setLimit(page, { unit: 'episodes', amount: 2 });
 	await page.goto('/' + episodeHash(show, 'Partur 1'));
 
@@ -135,6 +136,8 @@ test('the scene shows before the first episode and between two, which then play 
 	}
 	await expect(scene(page)).toBeVisible();
 	expect(await plays(page)).toEqual([]);
+	// At 100× speed the arrival and rest take 62 ms.
+	await page.clock.runFor(100);
 	await expect(scene(page)).toHaveCount(0);
 	expect(await plays(page)).toEqual([false]);
 
@@ -143,8 +146,11 @@ test('the scene shows before the first episode and between two, which then play 
 	await expect(heading(page)).toHaveText('Partur 2');
 	await expect(qualityOptions(page)).toHaveCount(3);
 	await page.keyboard.press('Enter');
+	// The caption shows during the rest, from landing at 47 ms until 77 ms.
+	await page.clock.runFor(60);
 	await expect(lastPart(page)).toBeVisible();
 	expect(await plays(page)).toEqual([false]);
+	await page.clock.runFor(40);
 	await expect(scene(page)).toHaveCount(0);
 	expect(await plays(page)).toEqual([false, false]);
 	expect(playlistRequests).toHaveLength(2);

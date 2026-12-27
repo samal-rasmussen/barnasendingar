@@ -1,4 +1,5 @@
 import { test, expect, type Locator, type Page } from '@playwright/test';
+import { pauseClock } from '../fixtures/clock.ts';
 import { loadComponents } from './mount.ts';
 
 const stage = { width: 960, height: 540 };
@@ -218,13 +219,13 @@ test('the puffin delivers its catch to the chick before sleeping', async ({ page
 });
 
 test('calls nobody back after destroy', async ({ page }) => {
-	await setSpeed(page, 50);
+	await pauseClock(page);
 	await mount(page, 3, 0);
 	await page.evaluate(() => {
 		window.testScene.step(() => window.testCalls.push('step'));
 		window.testScene.destroy();
 	});
-	await page.waitForTimeout(400);
+	await page.clock.runFor(400);
 	expect(await page.evaluate(() => window.testCalls)).toEqual([]);
 });
 
@@ -333,8 +334,7 @@ test.describe('the lamb', () => {
 	const fore = (page: Page) => page.locator('.scene-lamb [data-ref="fore"] svg');
 
 	test('clears the wall in midair and lands between closely spaced walls', async ({ page }) => {
-		await page.clock.install({ time: new Date(0) });
-		await page.clock.pauseAt(new Date(1000));
+		await pauseClock(page);
 		await setSpeed(page, 1);
 		await mount(page, 12, 5, 'lamb');
 		await page.evaluate(() => window.testScene.step());
@@ -515,20 +515,22 @@ test.describe('asleep for a while', () => {
 	test('after the set time the sound fades and it darkens, and a key press only stirs it', async ({
 		page
 	}) => {
+		await pauseClock(page);
 		await setDimAfter(page, 400);
 		await mount(page, 1, 0);
-		await run(page, 'step');
-		await run(page, 'fallAsleep');
+		await page.evaluate(() => window.testScene.step(() => window.testScene.fallAsleep()));
+		// Finish the step and fall asleep before the dim timer expires.
+		await page.clock.runFor(200);
 		expect(await opacity(page)).toBe(0);
 		await stir(page);
 		expect(await calls(page)).toContain('unlock');
 		expect(await calls(page)).not.toContain('fadeOut');
 
+		await page.clock.runFor(400);
 		await expect.poll(() => opacity(page)).toBeGreaterThan(0.7);
 		expect(await opacity(page)).toBeLessThan(0.95);
 		expect(await calls(page)).toContain('fadeOut');
 
-		await setSpeed(page, 5);
 		await stir(page);
 		expect(await isAsleep(page)).toBe(false);
 		expect(await opacity(page)).toBeGreaterThan(0.7);
@@ -538,10 +540,15 @@ test.describe('asleep for a while', () => {
 	test('counts the time it has already slept, and is dark and silent at once after that', async ({
 		page
 	}) => {
+		await pauseClock(page);
 		await setDimAfter(page, 60_000);
 		await mountAsleep(page, 59_500);
+		await page.clock.runFor(499);
 		expect(await calls(page)).toContain('start waves');
+		expect(await calls(page)).not.toContain('fadeOut');
 		expect(await opacity(page)).toBe(0);
+		await page.clock.runFor(1);
+		expect(await calls(page)).toContain('fadeOut');
 		await expect.poll(() => opacity(page)).toBeGreaterThan(0.7);
 
 		await page.evaluate(() => {
@@ -549,6 +556,8 @@ test.describe('asleep for a while', () => {
 			window.testScene.element.remove();
 			window.testSound = [];
 		});
+		// Let timers run alongside the CSS breaths while we listen for sound.
+		await page.clock.resume();
 		await mountAsleep(page, 60_000);
 		expect(await opacity(page)).toBeGreaterThan(0.7);
 		await stir(page);
