@@ -3,6 +3,8 @@ import { test, expect, showHash, episodeHash, endVideo, withoutFullscreen } from
 
 const show = 'Alfa og Beta';
 const button = (page: Page, name: string) => page.getByRole('button', { name, exact: true });
+// An episode's tile is named by its title and its length.
+const episode = (page: Page, title: string) => page.getByRole('button', { name: title });
 
 test('the front page focuses the first show, or the show you came back from', async ({ page }) => {
 	await page.goto('/');
@@ -21,23 +23,23 @@ test('the show page focuses the first unwatched episode, or the one you came bac
 		localStorage.setItem('watched', JSON.stringify({ 'Alfa og Beta': { '1': true } }));
 	});
 	await page.goto('/' + showHash(show));
-	await expect(button(page, 'Partur 2')).toBeFocused();
+	await expect(episode(page, 'Partur 2')).toBeFocused();
 
-	await button(page, 'Partur 3').click();
+	await episode(page, 'Partur 3').click();
 	await button(page, 'Aftur').click();
-	await expect(button(page, 'Partur 3')).toBeFocused();
+	await expect(episode(page, 'Partur 3')).toBeFocused();
 });
 
 test('after moving on to the next episode, the show page focuses it', async ({ page }) => {
 	await withoutFullscreen(page);
 	await page.goto('/' + showHash(show));
-	await button(page, 'Partur 1').click();
+	await episode(page, 'Partur 1').click();
 	await expect(page.locator('video')).toBeFocused();
 
 	await endVideo(page);
 	await expect(page).toHaveTitle(`Partur 2 - ${show} - Barnasendingar`);
 	await button(page, 'Aftur').click();
-	await expect(button(page, 'Partur 2')).toBeFocused();
+	await expect(episode(page, 'Partur 2')).toBeFocused();
 });
 
 test('the lock button on the front page leads to the parents page and back', async ({ page }) => {

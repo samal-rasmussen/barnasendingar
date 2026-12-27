@@ -4,17 +4,17 @@ import { loadComponents } from './mount.ts';
 const stage = { width: 960, height: 540 };
 
 /** Shows a scene in a container of the stage's own size, in place of the last. */
-const mount = (page: Page, total: number, done: number) =>
+const mount = (page: Page, total: number, done: number, scene = 'puffin') =>
 	page.evaluate(
-		([total, done]) => {
+		([total, done, scene]) => {
 			const root = document.getElementById('root')!;
 			window.testScene?.destroy();
 			root.textContent = '';
 			window.testCalls = [];
-			window.testScene = window.BS.components.scene({ scene: 'puffin', total, done });
+			window.testScene = window.BS.components.scene({ scene, total, done });
 			root.appendChild(window.testScene.element);
 		},
-		[total, done] as const
+		[total, done, scene] as const
 	);
 
 /** Runs a movement to its callback. */
@@ -175,3 +175,170 @@ test('calls nobody back after destroy', async ({ page }) => {
 	await page.waitForTimeout(400);
 	expect(await page.evaluate(() => window.testCalls)).toEqual([]);
 });
+
+test('an unknown scene shows the puffin', async ({ page }) => {
+	for (const scene of ['unknown', 'constructor']) {
+		await mount(page, 3, 1, scene);
+		await expect(page.locator('.scene-islet')).toHaveCount(3);
+	}
+});
+
+test.describe('the fish', () => {
+	const fishes = (page: Page) => page.locator('.scene-animal ~ .scene-layer .scene-fish svg');
+	const belly = (page: Page) => page.locator('.scene-eater [data-ref="body"] svg');
+
+	test('the puffin eats one per step, and its belly grows', async ({ page }) => {
+		await mount(page, 3, 0, 'fish');
+		await run(page, 'arrive');
+		let last = (await box(belly(page))).width;
+		for (const left of [2, 1, 0]) {
+			await run(page, 'step');
+			await expect(fishes(page)).toHaveCount(left);
+			await expect(caption(page)).toHaveText(left === 1 ? 'Seinasti parturin' : '');
+			const { width } = await box(belly(page));
+			expect(width).toBeGreaterThan(last + 10);
+			last = width;
+		}
+		expect(await isAsleep(page)).toBe(false);
+	});
+
+	test('up to twelve lie inside the picture without overlapping, six to a row', async ({
+		page
+	}) => {
+		for (const total of [1, 2, 6, 7, 12]) {
+			await mount(page, total, 0, 'fish');
+			await expect(fishes(page)).toHaveCount(total);
+			const puffin = await box(page.locator('.scene-bill'));
+			const rows = new Map<number, { left: number; right: number }[]>();
+			for (const fish of await fishes(page).all()) {
+				const { x, y, width, height } = await box(fish);
+				expect(x, `${total} fish`).toBeGreaterThan(puffin.x + puffin.width);
+				expect(x + width).toBeLessThanOrEqual(stage.width);
+				expect(y + height).toBeLessThanOrEqual(stage.height);
+				const row = Math.round(y);
+				rows.set(row, [...(rows.get(row) ?? []), { left: x, right: x + width }]);
+			}
+			const counts = [...rows.values()].map((row) => row.length).sort();
+			expect(counts).toEqual(total <= 6 ? [total] : [total - 6, 6]);
+			for (const row of rows.values()) {
+				row.sort((a, b) => a.left - b.left);
+				row.slice(1).forEach((fish, i) => expect(fish.left).toBeGreaterThan(row[i].right));
+			}
+			const [a, b] = [...rows.keys()].sort((a, b) => a - b);
+			if (b !== undefined) {
+				expect(b - a).toBeGreaterThan((await box(fishes(page).first())).height);
+			}
+		}
+	});
+
+	test('with more than twelve left, one slides in for each that is eaten', async ({ page }) => {
+		const inside = async () => {
+			const boxes = await Promise.all((await fishes(page).all()).map(box));
+			return boxes.filter(({ x, width }) => x + width <= stage.width).length;
+		};
+		await mount(page, 14, 0, 'fish');
+		expect(await inside()).toBe(12);
+		for (const left of [12, 12, 11]) {
+			await run(page, 'step');
+			expect(await inside()).toBe(left);
+		}
+	});
+
+	test('they land one at a time on arrival', async ({ page }) => {
+		await mount(page, 3, 0, 'fish');
+		const rest = (await box(fishes(page).first())).y;
+		await setSpeed(page, 0.01);
+		await page.evaluate(() => window.testScene.arrive());
+		for (const fish of await fishes(page).all()) {
+			const { y, height } = await box(fish);
+			expect(y + height).toBeLessThanOrEqual(0);
+		}
+		await setSpeed(page, 100);
+		await run(page, 'arrive');
+		for (const fish of await fishes(page).all()) {
+			expect((await box(fish)).y).toBeCloseTo(rest, 0);
+		}
+	});
+});
+
+test.describe('the lamb', () => {
+	const walls = (page: Page) => page.locator('.scene-wall');
+	const jumped = (page: Page) => page.locator('.scene-wall-done');
+	const legs = (page: Page) => page.locator('.scene-legs svg');
+
+	test('jumps one wall per step, to the house', async ({ page }) => {
+		await mount(page, 3, 0, 'lamb');
+		await run(page, 'arrive');
+		for (const done of [0, 1, 2, 3]) {
+			if (done) {
+				await run(page, 'step');
+			}
+			await expect(walls(page)).toHaveCount(3);
+			await expect(jumped(page)).toHaveCount(done);
+			await expect(caption(page)).toHaveText(done === 2 ? 'Seinasti parturin' : '');
+			const { x, width } = await box(legs(page));
+			for (let i = 0; i < 3; i += 1) {
+				const wall = await box(walls(page).nth(i).locator('svg'));
+				if (i < done) {
+					expect(wall.x + wall.width).toBeLessThan(x);
+				} else {
+					expect(wall.x).toBeGreaterThan(x + width);
+				}
+			}
+		}
+		expect((await box(legs(page))).x).toBeGreaterThan((await box(home(page))).x);
+		expect(await isAsleep(page)).toBe(false);
+	});
+
+	test('up to twelve walls lie inside the picture, without overlapping', async ({ page }) => {
+		for (const total of [1, 2, 6, 12]) {
+			await mount(page, total, 0, 'lamb');
+			await expect(walls(page)).toHaveCount(total);
+			let edge = 0;
+			for (const drawing of [...(await walls(page).locator('svg').all()), home(page)]) {
+				const { x, width } = await box(drawing);
+				expect(x, `${total} walls`).toBeGreaterThanOrEqual(edge);
+				edge = x + width;
+			}
+			expect(edge).toBeLessThanOrEqual(stage.width);
+		}
+	});
+
+	test('with more than twelve left, the walls scroll until the house shows', async ({ page }) => {
+		await mount(page, 13, 0, 'lamb');
+		const start = await box(legs(page));
+		expect((await box(home(page))).x).toBeGreaterThanOrEqual(stage.width);
+		await run(page, 'step');
+		expect((await box(legs(page))).x).toBeCloseTo(start.x, 0);
+		const house = await box(home(page));
+		expect(house.x + house.width).toBeLessThanOrEqual(stage.width);
+		await run(page, 'step');
+		expect((await box(legs(page))).x).toBeGreaterThan(start.x + 30);
+		expect(await box(home(page))).toEqual(house);
+	});
+});
+
+for (const [scene, text] of [
+	['fish', 'Lundin er mettur og svevur.'],
+	['lamb', 'Lambið er komið heim og svevur.']
+]) {
+	test(`${scene}: falls asleep, stirs, and is asleep from the start when done`, async ({
+		page
+	}) => {
+		await mount(page, 2, 1, scene);
+		await run(page, 'step');
+		await run(page, 'fallAsleep');
+		expect(await isAsleep(page)).toBe(true);
+		await expect(caption(page)).toHaveText(text);
+		await expect(page.locator('.scene-z').first()).toBeVisible();
+
+		await setSpeed(page, 5);
+		await page.evaluate(() => window.testScene.stir());
+		expect(await isAsleep(page)).toBe(false);
+		await expect.poll(() => isAsleep(page)).toBe(true);
+
+		await mount(page, 14, 14, scene);
+		expect(await isAsleep(page)).toBe(true);
+		await expect(caption(page)).toHaveText(text);
+	});
+}

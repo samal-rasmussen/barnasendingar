@@ -7,7 +7,8 @@ const fixtureShows = fileURLToPath(new URL('../fixtures/shows.json', import.meta
 /**
  * The app running against tests/fixtures/shows.json, with every request
  * outside the local server blocked except fake HLS master playlists, and
- * with the scenes of the time limit speeded up.
+ * with the scenes of the time limit speeded up and the puffin's flight picked
+ * for every trip that can have it.
  * `playlistRequests` collects the playlist URLs the player asked for.
  */
 export const test = base.extend<{ playlistRequests: string[] }>({
@@ -25,6 +26,7 @@ export const test = base.extend<{ playlistRequests: string[] }>({
 		});
 		await page.route('**/assets/shows.json', (route) => route.fulfill({ path: fixtureShows }));
 		await setSceneSpeed(page, 100);
+		await setScene(page, 'puffin');
 		await use(page);
 	}
 });
@@ -49,6 +51,17 @@ export const setSceneSpeed = (page: Page, speed: number) =>
 			window.BS.components.scene.speed = speed;
 		});
 	}, speed);
+
+/**
+ * Makes new trips get this scene, unless the last trip had it. Call before
+ * page.goto().
+ */
+export const setScene = (page: Page, scene: 'puffin' | 'fish' | 'lamb') =>
+	page.addInitScript((random) => {
+		document.addEventListener('DOMContentLoaded', () => {
+			window.BS.limit.random = () => random;
+		});
+	}, { puffin: 0, fish: 0.5, lamb: 0.9 }[scene]);
 
 /** The scene of a trip, over the video or on the sleep page. */
 export const scene = (page: Page) => page.locator('.scene');
@@ -79,8 +92,15 @@ export const episodeTitle = (page: Page) => page.locator('.episode-heading p');
 /** How long the app sleeps after a trip: BS.limit.restMs. */
 export const restMs = 2 * 60 * 60 * 1000;
 
-/** The caption of the sleeping scene, over the video or on the sleep page. */
-export const sleepText = (page: Page) => page.getByText('Lundin svevur. Sov væl!');
+const sleepTexts = {
+	puffin: 'Lundin svevur. Sov væl!',
+	fish: 'Lundin er mettur og svevur.',
+	lamb: 'Lambið er komið heim og svevur.'
+};
+
+/** The caption of a sleeping scene, over the video or on the sleep page. */
+export const sleepText = (page: Page, scene: keyof typeof sleepTexts = 'puffin') =>
+	page.getByText(sleepTexts[scene]);
 
 /** The time limit's settings, code and trip as the app stored them. */
 export const storedLimit = (page: Page) =>
@@ -99,5 +119,6 @@ export const setLimit = (page: Page, limit: object) =>
 export const sleepingTrip = () => ({
 	unit: 'episodes',
 	amount: 1,
-	trip: { episodes: 1, lastPlayedAt: Date.now(), asleep: true }
+	lastScene: 'puffin',
+	trip: { scene: 'puffin', episodes: 1, lastPlayedAt: Date.now(), asleep: true }
 });

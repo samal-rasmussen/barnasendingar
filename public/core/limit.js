@@ -12,6 +12,8 @@
 	var saveIntervalMs = 10 * 1000;
 	// What plan() counts an episode as when no length is known.
 	var assumedDurationSec = 10 * 60;
+	// The scenes a trip can get. BS.components.scene draws them.
+	var scenes = ['puffin', 'fish', 'lamb'];
 
 	/**
 	 * The rules for how much plays in one sitting, a "trip". Pages ask the
@@ -28,6 +30,14 @@
 	 */
 	BS.limit.now = function () {
 		return Date.now();
+	};
+
+	/**
+	 * @returns {number} from 0 up to but not including 1, to pick a trip's
+	 *   scene with; tests replace it
+	 */
+	BS.limit.random = function () {
+		return Math.random();
 	};
 
 	/**
@@ -170,27 +180,41 @@
 	}
 
 	/**
+	 * @param {string|undefined} lastScene
+	 * @returns {string} any scene but the last one
+	 */
+	function pickScene(lastScene) {
+		var others = scenes.filter(function (scene) {
+			return scene !== lastScene;
+		});
+		return others[Math.floor(BS.limit.random() * others.length)];
+	}
+
+	/**
 	 * Makes the trip fit the settings: no trip when nothing is set, a trip
 	 * without a scene or an end when there is only asking at the start, and
 	 * otherwise a trip with a scene.
 	 *
 	 * @param {State} state
+	 * @returns {boolean} whether a scene was picked, which must then be saved
 	 */
 	function fitTripToSettings(state) {
 		if (state.unit === 'none' && !state.askAtStart) {
 			state.trip = undefined;
 		}
 		if (!state.trip) {
-			return;
+			return false;
 		}
 		if (state.unit === 'none') {
 			state.trip.scene = undefined;
 			state.trip.extraEpisodes = 0;
 			state.trip.asleep = false;
 		} else if (!state.trip.scene) {
-			state.trip.scene = 'puffin';
+			state.trip.scene = pickScene(state.lastScene);
 			state.lastScene = state.trip.scene;
+			return true;
 		}
+		return false;
 	}
 
 	/**
@@ -203,6 +227,7 @@
 		var stored = readStored();
 		var settings = toSettings(stored);
 		var now = BS.limit.now();
+		var picked;
 		/** @type {State} */
 		var state = {
 			unit: settings.unit,
@@ -212,7 +237,7 @@
 			lastScene: text(stored.lastScene),
 			trip: toTrip(stored.trip)
 		};
-		fitTripToSettings(state);
+		picked = fitTripToSettings(state);
 		if (!state.trip) {
 			pendingSeconds = 0;
 			pendingAt = null;
@@ -231,6 +256,9 @@
 		} else if (now - state.trip.lastPlayedAt > BS.limit.restMs) {
 			state.trip = undefined;
 			save(state, 'trip over, nothing played for a while');
+		} else if (picked) {
+			// The stored trip had none. It keeps this one from now on.
+			save(state);
 		}
 		return state;
 	}

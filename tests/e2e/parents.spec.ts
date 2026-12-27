@@ -209,7 +209,7 @@ test('"Lat sova nú" ends a running trip, where there is a limit', async ({ page
 		amount: 5,
 		askAtStart: true,
 		code,
-		trip: { episodes: 1, lastPlayedAt: Date.now() }
+		trip: { scene: 'puffin', episodes: 1, lastPlayedAt: Date.now() }
 	});
 	await page.goto('/');
 	await openSettings(page);
@@ -263,7 +263,8 @@ test('the start screen asks once per trip and remembers the answer', async ({ pa
 	await expect(episodeTitle(page)).toHaveText('Partur 1');
 	await expect(qualityOptions(page)).toHaveCount(3);
 	await endVideo(page);
-	await expect(sleepText(page)).toBeVisible();
+	// Another trip, so another scene.
+	await expect(sleepText(page, 'fish')).toBeVisible();
 
 	await page.clock.fastForward(restMs + 60_000);
 	await partur1(page).click();

@@ -1,6 +1,6 @@
 # TV Time Limit Plan
 
-> **Status: chunks 1 to 6 are implemented.** Chunk 6 has not been on a TV yet. The TV test of chunk 1 passed on the Samsung, with one finding: a tone played while the next episode is loaded and waiting leaves that episode's position stuck at 0, so nothing makes sound during an interlude. The test has not been run on the LG, and chunks 4 to 6 are built as if it passes there.
+> **Status: chunks 1 to 7 are implemented.** Chunk 6 passed its TV check on the Samsung with a trip of three episodes; a trip of twelve has not been looked at. Chunk 7 has not been on a TV yet. The TV test of chunk 1 passed on the Samsung, with one finding: a tone played while the next episode is loaded and waiting leaves that episode's position stuck at 0, so nothing makes sound during an interlude. The test has not been run on the LG, and chunks 4 to 7 are built as if it passes there.
 
 ## Goal
 
@@ -365,4 +365,4 @@ Ideas that came up and were left out. None is needed for the above.
 - A setting that waits for OK before each next episode, for parents who don't want any autoplay.
 - A curfew: asleep between two times of day, whatever the limit.
 - A small sign of the trip on the front page and the show page.
-- Episode lengths on the tiles.
+- Episode lengths on the tiles. Added while this plan was being implemented, after chunk 7: each episode tile shows its length in minutes.

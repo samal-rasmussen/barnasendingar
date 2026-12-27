@@ -49,6 +49,7 @@ A component or page `.html` file looks like this:
 			<span class="tile-title" data-ref="title"></span>
 			<img class="tile-image" alt="" data-ref="image" />
 		</span>
+		<span class="tile-length" data-ref="length"><span data-ref="minutes"></span> min</span>
 		<span class="tile-watched" data-ref="watched">Sæð</span>
 	</button>
 </template>

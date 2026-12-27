@@ -12,6 +12,8 @@
 	var stageHeight = 540;
 	// How many steps show at once. With more, the picture scrolls.
 	var maxSteps = 12;
+	// Room between the drawings and the sides of the picture.
+	var margin = 24;
 
 	// Before a step, the animal stands still for a moment, and after it lands
 	// it rests before the callback. A step is about 8 seconds in all.
@@ -33,20 +35,20 @@
 	 * @typedef {{
 	 *   world: Element,
 	 *   animal: HTMLElement,
-	 *   settle: HTMLElement,
+	 *   settle: (sunk: number) => void,
 	 *   asleepText: string,
 	 *   place: (done: number) => void,
 	 *   arrive: (done: number, progress: number) => void,
 	 *   step: (done: number, progress: number) => void
 	 * }} Drawing
-	 *   settle is the part of the animal that sinks a little as it falls
-	 *   asleep. place() draws everything with the animal at rest after `done`
-	 *   steps. arrive() and step() move the animal, with progress from 0 to 1:
-	 *   arrive() into the picture, and step() from `done` to the next step.
+	 *   place() draws everything with the animal at rest after `done` steps.
+	 *   arrive() and step() move the animal, with progress from 0 to 1 at an
+	 *   even speed: arrive() into the picture, and step() from `done` to the
+	 *   next step. settle() lets it sink down to sleep, from 0 to 1.
 	 *
 	 * @type {Object<string, (total: number) => Drawing>}
 	 */
-	var drawings = { puffin: drawPuffin };
+	var drawings = { puffin: drawPuffin, fish: drawFish, lamb: drawLamb };
 
 	/**
 	 * The picture of an animal on its way home, one step per episode (see
@@ -54,8 +56,8 @@
 	 * at home from the start.
 	 *
 	 * @param {{ scene: string, total: number, done: number }} options
-	 *   scene is the name of the scene, total the steps of the whole trip and
-	 *   done those already taken.
+	 *   scene is the name of the scene, the puffin's for an unknown one, total
+	 *   the steps of the whole trip and done those already taken.
 	 * @returns {{
 	 *   element: HTMLElement,
 	 *   arrive: (callback?: () => void) => void,
@@ -73,7 +75,11 @@
 		var caption = /** @type {HTMLElement} */ (view.refs.caption);
 		var total = Math.max(options.total, 1);
 		var done = Math.min(Math.max(options.done, 0), total);
-		var drawing = (drawings[options.scene] || drawings.puffin)(total);
+		var drawing = (
+			Object.prototype.hasOwnProperty.call(drawings, options.scene)
+				? drawings[options.scene]
+				: drawings.puffin
+		)(total);
 		// What runs now: a movement or a pause. Only one at a time.
 		/** @type {number|undefined} */
 		var timer;
@@ -175,8 +181,7 @@
 		 */
 		function doze(progress) {
 			var shut = (progress > 0.35 && progress < 0.45) || progress > 0.65;
-			var sunk = ease(Math.min(progress / 0.65, 1));
-			drawing.settle.style.transform = 'scale(1, ' + (1 - 0.1 * sunk).toFixed(3) + ')';
+			drawing.settle(ease(Math.min(progress / 0.65, 1)));
 			element.classList.toggle('scene-eyes-shut', shut);
 			if (progress === 1) {
 				element.classList.add('scene-asleep');
@@ -190,7 +195,6 @@
 		 * @param {(() => void)=} callback
 		 */
 		function land(callback) {
-			element.classList.remove('scene-flying');
 			drawing.place(done);
 			setCaption(total - done === 1 ? 'Seinasti parturin' : '');
 			run(done === total ? homeRestMs : restMs, null, callback);
@@ -238,11 +242,10 @@
 			 * already done.
 			 */
 			arrive: function (callback) {
-				element.classList.add('scene-flying');
 				run(
 					arriveMs,
 					function (progress) {
-						drawing.arrive(done, ease(progress));
+						drawing.arrive(done, progress);
 					},
 					function () {
 						land(callback);
@@ -255,11 +258,10 @@
 			 */
 			step: function (callback) {
 				run(beforeStepMs, null, function () {
-					element.classList.add('scene-flying');
 					run(
 						stepMs,
 						function (progress) {
-							drawing.step(done, ease(progress));
+							drawing.step(done, progress);
 							setSky(done + ease(progress));
 						},
 						function () {
@@ -293,37 +295,46 @@
 	BS.components.scene.speed = 1;
 
 	/**
-	 * A puffin flies home to its chick, from islet to islet.
+	 * How big to draw things, by how many steps show.
+	 *
+	 * @param {number} shown
+	 * @returns {number} from 1 for a few steps to 0 for twelve
+	 */
+	function sizeFor(shown) {
+		return (Math.min(150, 560 / shown) - 47) / 103;
+	}
+
+	/**
+	 * The way home, for the scenes where the animal travels: the steps from
+	 * left to right with home at the end. With more steps than fit, they
+	 * scroll, and home comes in when the last ones do.
 	 *
 	 * @param {number} total
-	 * @returns {Drawing}
+	 * @param {{
+	 *   steps: HTMLElement,
+	 *   home: HTMLElement,
+	 *   firstX: number,
+	 *   landing: number,
+	 *   stepWidth: number,
+	 *   stepOffset: number,
+	 *   baseY: number,
+	 *   drawStep: (index: number, done: number) => void
+	 * }} options
+	 *   steps and home are layers. firstX is where the animal starts, landing
+	 *   how far into home it ends, as a part of home's width. drawStep() adds
+	 *   the drawing of a step to the steps layer. Its middle is stepOffset
+	 *   gaps after the spot that the step starts from.
 	 */
-	function drawPuffin(total) {
-		var world = BS.templates.clone('scene-puffin-world');
-		var puffin = BS.templates.clone('scene-puffin');
+	function layOutWay(total, options) {
 		var shown = Math.min(total, maxSteps);
-		// Everything shrinks as the islets do: size is 1 at their full width.
-		var isletWidth = Math.min(150, 560 / shown);
-		var size = (isletWidth - 47) / 103;
-		var homeWidth = 135 + 105 * size;
-		var animalScale = 0.6 + 0.4 * size;
-		var margin = 24;
-		// Where the islets and home stand in the water.
-		var baseY = 410;
-		var isletTop = baseY - (59 * isletWidth) / 150;
-		var homeTop = baseY - (102 * homeWidth) / 240;
-		var firstX = margin + isletWidth / 2;
+		var homeWidth = 135 + 105 * sizeFor(shown);
 		var homeLeft = stageWidth - margin - homeWidth;
-		// Where on home the puffin lands, to the left of the burrow.
-		var landingX = homeLeft + homeWidth * 0.32;
-		// Even steps, unless the last islet would touch home.
-		var gap =
-			shown === 1
-				? landingX - firstX
-				: Math.min(
-						(landingX - firstX) / shown,
-						(homeLeft - 14 - isletWidth / 2 - firstX) / (shown - 1)
-					);
+		var landingX = homeLeft + homeWidth * options.landing;
+		// Even steps, unless the last one would touch home.
+		var gap = Math.min(
+			(landingX - options.firstX) / shown,
+			(homeLeft - 14 - options.stepWidth / 2 - options.firstX) / (shown - 1 + options.stepOffset)
+		);
 
 		/**
 		 * How many steps the picture has scrolled after the given number: none
@@ -337,6 +348,104 @@
 		}
 
 		/**
+		 * @param {number} done with part of a step while moving
+		 */
+		function scroll(done) {
+			var offset = scrolled(done);
+			// Home is beyond the edge until every step left shows, and then
+			// comes in within one step.
+			var hidden = Math.min(total - shown - offset, 1);
+			moveTo(options.steps, -offset * gap, 0);
+			moveTo(
+				options.home,
+				homeLeft + homeWidth / 2 + hidden * (homeWidth + 2 * margin),
+				options.baseY,
+				homeWidth / 240
+			);
+		}
+
+		return {
+			gap: gap,
+			homeWidth: homeWidth,
+			scroll: scroll,
+
+			/**
+			 * @param {number} done
+			 * @returns {boolean} whether home is in the picture
+			 */
+			homeShows: function (done) {
+				return total - scrolled(done) <= shown;
+			},
+
+			/**
+			 * Where the animal stands after the given number of steps, in the
+			 * steps layer.
+			 *
+			 * @param {number} done
+			 * @returns {number}
+			 */
+			spotX: function (done) {
+				return done < total ? options.firstX + done * gap : landingX + scrolled(total) * gap;
+			},
+
+			/**
+			 * From the steps layer to the picture.
+			 *
+			 * @param {number} x
+			 * @param {number} done with part of a step while moving
+			 * @returns {number}
+			 */
+			toStage: function (x, done) {
+				return x - scrolled(done) * gap;
+			},
+
+			/**
+			 * Draws the steps that show after the given number.
+			 *
+			 * @param {number} done
+			 */
+			place: function (done) {
+				var start = scrolled(done);
+				// One behind, and enough ahead for the next scroll.
+				var last = Math.min(start + Math.ceil(stageWidth / gap) + 1, total);
+				var i;
+				BS.dom.clear(options.steps);
+				for (i = Math.max(start - 1, 0); i < last; i += 1) {
+					options.drawStep(i, done);
+				}
+				scroll(done);
+			}
+		};
+	}
+
+	/**
+	 * A puffin flies home to its chick, from islet to islet.
+	 *
+	 * @param {number} total
+	 * @returns {Drawing}
+	 */
+	function drawPuffin(total) {
+		var world = BS.templates.clone('scene-puffin-world');
+		var puffin = BS.templates.clone('scene-puffin');
+		var shown = Math.min(total, maxSteps);
+		// Everything shrinks as the islets do.
+		var isletWidth = Math.min(150, 560 / shown);
+		var animalScale = 0.6 + 0.4 * sizeFor(shown);
+		// Where the islets and home stand in the water.
+		var baseY = 410;
+		var way = layOutWay(total, {
+			steps: world.refs.steps,
+			home: world.refs.home,
+			firstX: margin + isletWidth / 2,
+			// To the left of the burrow.
+			landing: 0.32,
+			stepWidth: isletWidth,
+			stepOffset: 0,
+			baseY: baseY,
+			drawStep: drawIslet
+		});
+
+		/**
 		 * Where the puffin stands after the given number of steps, before
 		 * scrolling.
 		 *
@@ -344,9 +453,10 @@
 		 * @returns {Point}
 		 */
 		function spot(done) {
-			return done < total
-				? { x: firstX + done * gap, y: isletTop }
-				: { x: landingX + scrolled(total) * gap, y: homeTop };
+			return {
+				x: way.spotX(done),
+				y: baseY - (done < total ? (59 * isletWidth) / 150 : (102 * way.homeWidth) / 240)
+			};
 		}
 
 		/**
@@ -391,84 +501,400 @@
 		}
 
 		/**
+		 * Draws an islet and the way to the next one.
+		 *
+		 * @param {number} index
 		 * @param {number} done
 		 */
-		function drawIslets(done) {
-			var islets = world.refs.islets;
-			var start = scrolled(done);
-			// One behind, and enough ahead for the next scroll.
-			var first = Math.max(start - 1, 0);
-			var last = Math.min(start + Math.ceil(stageWidth / gap) + 1, total);
-			var islet;
-			var arc;
-			var i;
-			BS.dom.clear(islets);
-			for (i = first; i < last; i += 1) {
-				arc = drawArc(spot(i), spot(i + 1));
-				arc.classList.toggle('scene-arc-done', i < done);
-				// The flight home from beyond the edge can't be drawn yet: home
-				// scrolls into view faster than the islets.
-				if (i < total - 1 || total - start <= shown) {
-					islets.appendChild(arc);
-				}
-				islet = BS.templates.clone('scene-islet').element;
-				islet.classList.toggle('scene-islet-first', i === 0);
-				// Not moveTo(): these stay still inside their layer.
-				islet.style.transform =
-					'translate(' + spot(i).x + 'px, ' + baseY + 'px) scale(' + isletWidth / 150 + ')';
-				islets.appendChild(islet);
+		function drawIslet(index, done) {
+			var arc = drawArc(spot(index), spot(index + 1));
+			var islet = BS.templates.clone('scene-islet').element;
+			arc.classList.toggle('scene-arc-done', index < done);
+			// The flight home from beyond the edge can't be drawn yet: home
+			// scrolls into view faster than the islets.
+			if (index < total - 1 || way.homeShows(done)) {
+				world.refs.steps.appendChild(arc);
 			}
-		}
-
-		/**
-		 * @param {number} done with part of a step while moving
-		 */
-		function scroll(done) {
-			var offset = scrolled(done);
-			// Home is beyond the edge until every step left shows, and then
-			// comes in within one step.
-			var hidden = Math.min(total - shown - offset, 1);
-			moveTo(world.refs.islets, -offset * gap, 0);
-			moveTo(
-				world.refs.home,
-				homeLeft + homeWidth / 2 + hidden * (homeWidth + 2 * margin),
-				baseY,
-				homeWidth / 240
-			);
+			islet.classList.toggle('scene-islet-first', index === 0);
+			standAt(islet, spot(index).x, baseY, isletWidth / 150);
+			world.refs.steps.appendChild(islet);
 		}
 
 		return {
 			world: world.element,
 			animal: puffin.element,
-			settle: /** @type {HTMLElement} */ (puffin.refs.settle),
 			asleepText: 'Lundin svevur. Sov væl!',
 
 			place: function (done) {
-				drawIslets(done);
-				scroll(done);
-				moveTo(puffin.element, spot(done).x - scrolled(done) * gap, spot(done).y, animalScale);
+				puffin.element.classList.remove('scene-flying');
+				way.place(done);
+				moveTo(puffin.element, way.toStage(spot(done).x, done), spot(done).y, animalScale);
 			},
 
 			arrive: function (done, progress) {
-				var to = { x: spot(done).x - scrolled(done) * gap, y: spot(done).y };
-				var at = curvePoint({ x: -90, y: 150 }, { x: to.x * 0.6, y: 130 }, to, progress);
-				moveTo(puffin.element, at.x, at.y, animalScale, 8 * Math.sin(Math.PI * progress));
+				var eased = ease(progress);
+				var to = { x: way.toStage(spot(done).x, done), y: spot(done).y };
+				var at = curvePoint({ x: -90, y: 150 }, { x: to.x * 0.6, y: 130 }, to, eased);
+				puffin.element.classList.add('scene-flying');
+				moveTo(puffin.element, at.x, at.y, animalScale, 8 * Math.sin(Math.PI * eased));
 			},
 
 			step: function (done, progress) {
+				var eased = ease(progress);
 				var from = spot(done);
 				var to = spot(done + 1);
-				var at = curvePoint(from, peak(from, to), to, progress);
-				scroll(done + progress);
+				var at = curvePoint(from, peak(from, to), to, eased);
+				puffin.element.classList.add('scene-flying');
+				way.scroll(done + eased);
 				moveTo(
 					puffin.element,
-					at.x - scrolled(done + progress) * gap,
+					way.toStage(at.x, done + eased),
 					at.y,
 					animalScale,
-					-12 * Math.cos(Math.PI * progress)
+					-12 * Math.cos(Math.PI * eased)
 				);
+			},
+
+			settle: function (sunk) {
+				squash(puffin.refs.settle, sunk);
 			}
 		};
+	}
+
+	/**
+	 * A puffin eats a row of fish, one per step, and its belly grows. With
+	 * more than twelve, the front row moves up and one more slides in.
+	 *
+	 * @param {number} total
+	 * @returns {Drawing}
+	 */
+	function drawFish(total) {
+		var world = BS.templates.clone('scene-fish-world');
+		var front = BS.templates.clone('scene-eater');
+		var shown = Math.min(total, maxSteps);
+		var perRow = 6;
+		var columns = Math.min(shown, perRow);
+		// The grass to the right of the puffin, where the fish lie.
+		var grassLeft = 322;
+		var grassWidth = stageWidth - margin - grassLeft;
+		var cell = Math.min(grassWidth / columns, 240);
+		var firstX = grassLeft + (grassWidth - columns * cell) / 2 + cell / 2;
+		var fishScale = (0.92 * cell) / 100;
+		var puffinX = 160;
+		var puffinY = 488;
+		var puffinScale = 1.4;
+		// The fish still to be eaten that show, the next one first.
+		/** @type {HTMLElement[]} */
+		var fishes = [];
+		var slot;
+
+		/**
+		 * @param {number} done
+		 * @returns {number} how many fish still wait beyond the edge
+		 */
+		function waiting(done) {
+			return Math.max(total - shown - done, 0);
+		}
+
+		/**
+		 * @param {number} done
+		 * @returns {number} the place of the next fish. The first one is
+		 *   filled again as long as there are fish waiting.
+		 */
+		function nextSlot(done) {
+			return Math.max(done - (total - shown), 0);
+		}
+
+		/**
+		 * Where a fish lies: the front row first, from the puffin and out.
+		 *
+		 * @param {number} slot
+		 * @returns {Point}
+		 */
+		function spot(slot) {
+			var inFront = slot < perRow;
+			return {
+				x: firstX + (inFront ? slot : slot - perRow) * cell,
+				y: shown <= perRow ? 490 : inFront ? 510 : 440
+			};
+		}
+
+		/**
+		 * @param {Element} layer
+		 * @param {string} template
+		 * @param {Point} at
+		 * @returns {HTMLElement}
+		 */
+		function drawAt(layer, template, at) {
+			var drawn = BS.templates.clone(template).element;
+			standAt(drawn, at.x, at.y, fishScale);
+			layer.appendChild(drawn);
+			return drawn;
+		}
+
+		/**
+		 * Shows how full the puffin is, and how its head is held. The body is
+		 * scaled, and the head rides on top of it.
+		 *
+		 * @param {number} eaten with part of a fish while swallowing
+		 * @param {number} degrees
+		 * @returns {Point} where its open bill is, in the picture
+		 */
+		function pose(eaten, degrees) {
+			var full = eaten / total;
+			var angle = (degrees * Math.PI) / 180;
+			var neckX = 10 * full;
+			var neckY = -98 * (1 + 0.1 * full);
+			// The bill, from the neck.
+			var billX = 60;
+			var billY = -18;
+			front.refs.body.style.transform =
+				'translate3d(' +
+				(8 * full).toFixed(1) +
+				'px, 0, 0) scale(' +
+				(1 + 0.55 * full).toFixed(3) +
+				', ' +
+				(1 + 0.1 * full).toFixed(3) +
+				')';
+			moveTo(front.refs.head, neckX, neckY, 1, degrees);
+			return {
+				x: puffinX + puffinScale * (neckX + billX * Math.cos(angle) - billY * Math.sin(angle)),
+				y: puffinY + puffinScale * (neckY + billX * Math.sin(angle) + billY * Math.cos(angle))
+			};
+		}
+
+		// The prints that the fish leave in the grass lie under them from the
+		// start.
+		for (slot = 0; slot < shown; slot += 1) {
+			drawAt(world.refs.prints, 'scene-fish-print', spot(slot));
+		}
+
+		return {
+			world: world.element,
+			animal: front.element,
+			asleepText: 'Lundin er mettur og svevur.',
+
+			place: function (done) {
+				var slot = nextSlot(done);
+				var i;
+				fishes = [];
+				BS.dom.clear(front.refs.back);
+				BS.dom.clear(front.refs.row);
+				BS.dom.clear(front.refs.next);
+				for (i = slot; i < shown; i += 1) {
+					fishes.push(
+						drawAt(
+							i === slot ? front.refs.next : i < perRow ? front.refs.row : front.refs.back,
+							'scene-fish',
+							spot(i)
+						)
+					);
+				}
+				if (waiting(done)) {
+					// Beyond the edge, ready to slide in.
+					drawAt(front.refs.row, 'scene-fish', {
+						x: spot(perRow - 1).x + cell,
+						y: spot(0).y
+					});
+				}
+				moveTo(front.refs.row, 0, 0);
+				setOpacity(world.refs.prints, 1);
+				front.refs.puffin.classList.remove('scene-gaping');
+				moveTo(front.refs.puffin, puffinX, puffinY, puffinScale);
+				pose(done, 0);
+			},
+
+			arrive: function (done, progress) {
+				var walked = ease(part(progress, 0, 0.4));
+				// How long one fish falls, and the time between two.
+				var fall = 0.17;
+				var between = Math.min((1 - 0.2 - fall) / Math.max(fishes.length - 1, 1), 0.2);
+				setOpacity(world.refs.prints, 0);
+				// The puffin waddles in, and the fish land one at a time.
+				moveTo(
+					front.refs.puffin,
+					-130 + (puffinX + 130) * walked,
+					puffinY,
+					puffinScale,
+					walked < 1 ? 5 * Math.sin(walked * 6 * Math.PI) : 0
+				);
+				fishes.forEach(function (fish, index) {
+					var to = spot(nextSlot(done) + index);
+					var fallen = part(progress, 0.2 + index * between, fall);
+					// Lands before the end, and then bounces a little.
+					var height =
+						fallen < 0.7
+							? 1 - (fallen / 0.7) * (fallen / 0.7)
+							: 0.05 * Math.sin((Math.PI * (fallen - 0.7)) / 0.3);
+					if (fallen > 0 && fallen < 1) {
+						moveTo(fish, to.x, to.y - height * (to.y + 20), fishScale);
+					} else {
+						standAt(fish, to.x, fallen ? to.y : -20, fishScale);
+					}
+				});
+			},
+
+			step: function (done, progress) {
+				var from = spot(nextSlot(done));
+				var flown = ease(part(progress, 0.08, 0.42));
+				var swallowed = part(progress, 0.56, 0.14);
+				// Leans towards the fish, tips the head back to swallow, and
+				// straightens up.
+				var lean = 10 * ease(part(progress, 0, 0.2)) * (1 - ease(part(progress, 0.42, 0.14)));
+				var tip = 24 * ease(part(progress, 0.42, 0.14)) * (1 - ease(part(progress, 0.74, 0.18)));
+				var bill = pose(done + ease(part(progress, 0.68, 0.24)), lean - tip);
+				// Small enough for the bill at the end, and then gone in it.
+				var scale = (fishScale + (Math.min(fishScale, 0.8) - fishScale) * flown) * (1 - swallowed);
+				var degrees = -tip;
+				// The fish's nose goes into the bill.
+				var to = { x: bill.x + 34 * scale, y: bill.y + 21 * scale };
+				var at = curvePoint(from, { x: (from.x + to.x) / 2, y: 110 }, to, flown);
+				front.refs.puffin.classList.toggle('scene-gaping', progress > 0.15 && swallowed < 1);
+				moveTo(fishes[0], at.x, at.y, scale, degrees);
+				if (waiting(done)) {
+					moveTo(front.refs.row, -cell * ease(part(progress, 0.4, 0.5)), 0);
+				}
+			},
+
+			settle: function (sunk) {
+				squash(front.refs.settle, sunk);
+			}
+		};
+	}
+
+	/**
+	 * A lamb jumps over stone walls to the house with the turf roof.
+	 *
+	 * @param {number} total
+	 * @returns {Drawing}
+	 */
+	function drawLamb(total) {
+		var world = BS.templates.clone('scene-lamb-world');
+		var lamb = BS.templates.clone('scene-lamb');
+		var size = sizeFor(Math.min(total, maxSteps));
+		var lambScale = 0.62 + 0.53 * size;
+		var wallScale = 0.5 + 0.65 * size;
+		// Where the lamb, the walls and the house stand.
+		var baseY = 450;
+		var way = layOutWay(total, {
+			steps: world.refs.steps,
+			home: world.refs.home,
+			firstX: margin + 56 * lambScale,
+			// To the left of the door.
+			landing: 0.24,
+			stepWidth: 44 * wallScale,
+			// A wall stands half-way between two spots.
+			stepOffset: 0.5,
+			baseY: baseY,
+			drawStep: function (index, done) {
+				var wall = BS.templates.clone('scene-wall').element;
+				wall.classList.toggle('scene-wall-done', index < done);
+				standAt(wall, wallX(index), baseY, wallScale);
+				world.refs.steps.appendChild(wall);
+			}
+		});
+
+		/**
+		 * @param {number} index
+		 * @returns {number} in the steps layer
+		 */
+		function wallX(index) {
+			return way.spotX(index) + way.gap / 2;
+		}
+
+		/**
+		 * @param {number} x in the picture
+		 * @param {number} height over the ground
+		 * @param {boolean} leaping whether its legs are stretched out
+		 * @param {number=} degrees
+		 */
+		function moveLamb(x, height, leaping, degrees) {
+			lamb.element.classList.toggle('scene-leaping', leaping);
+			moveTo(lamb.element, x, baseY - height, lambScale, degrees);
+		}
+
+		/**
+		 * Small hops along the ground.
+		 *
+		 * @param {number} x in the picture
+		 * @param {number} hops how many so far
+		 */
+		function hopTo(x, hops) {
+			var up = Math.abs(Math.sin(Math.PI * hops));
+			moveLamb(x, 16 * lambScale * up, up > 0.5);
+		}
+
+		return {
+			world: world.element,
+			animal: lamb.element,
+			asleepText: 'Lambið er komið heim og svevur.',
+
+			place: function (done) {
+				way.place(done);
+				moveLamb(way.toStage(way.spotX(done), done), 0, false);
+			},
+
+			arrive: function (done, progress) {
+				var to = way.toStage(way.spotX(done), done);
+				hopTo(-100 + (to + 100) * ease(progress), 5 * ease(progress));
+			},
+
+			step: function (done, progress) {
+				var from = way.spotX(done);
+				var to = way.spotX(done + 1);
+				var wall = wallX(done);
+				var reach = Math.min(way.gap / 2, 130 * lambScale);
+				// Two hops up to the wall, the jump, and two hops after it.
+				var before = part(progress, 0, 0.28);
+				var jump = part(progress, 0.28, 0.44);
+				var after = part(progress, 0.72, 0.28);
+				var takeOff = wall - reach;
+				var landing = Math.min(wall + reach, to);
+				var x =
+					from + (takeOff - from) * before + (landing - takeOff) * jump + (to - landing) * after;
+				var moved = done + (x - from) / (to - from);
+				way.scroll(moved);
+				if (jump > 0 && jump < 1) {
+					moveLamb(
+						way.toStage(x, moved),
+						// Well over the wall, which is 60 high.
+						4 * jump * (1 - jump) * (60 * wallScale + 50 * lambScale),
+						true,
+						-14 * Math.cos(Math.PI * jump)
+					);
+				} else {
+					hopTo(way.toStage(x, moved), 2 * before + 2 * after);
+				}
+			},
+
+			// It lies down: the legs fold away and the coat sinks to the ground.
+			settle: function (sunk) {
+				lamb.refs.legs.style.transform = 'scale(1, ' + (1 - sunk).toFixed(3) + ')';
+				moveTo(lamb.refs.settle, 0, 31 * sunk);
+			}
+		};
+	}
+
+	/**
+	 * Lets a puffin sink a little on its feet.
+	 *
+	 * @param {HTMLElement} layer
+	 * @param {number} sunk from 0 to 1
+	 */
+	function squash(layer, sunk) {
+		layer.style.transform = 'scale(1, ' + (1 - 0.1 * sunk).toFixed(3) + ')';
+	}
+
+	/**
+	 * The progress of one part of a movement.
+	 *
+	 * @param {number} progress of the whole movement
+	 * @param {number} start when the part starts
+	 * @param {number} length how much of the whole it takes
+	 * @returns {number} 0 before the part, 1 after it
+	 */
+	function part(progress, start, length) {
+		return Math.min(Math.max((progress - start) / length, 0), 1);
 	}
 
 	/**
@@ -499,6 +925,19 @@
 	}
 
 	/**
+	 * Places a drawing that stands still inside its layer. moveTo() would make
+	 * it a layer of its own.
+	 *
+	 * @param {HTMLElement} drawing
+	 * @param {number} x
+	 * @param {number} y
+	 * @param {number} scale
+	 */
+	function standAt(drawing, x, y, scale) {
+		drawing.style.transform = 'translate(' + x + 'px, ' + y + 'px) scale(' + scale + ')';
+	}
+
+	/**
 	 * @param {HTMLElement} layer
 	 * @param {number} opacity
 	 */
@@ -522,7 +961,7 @@
 			'px, 0) rotate(' +
 			(degrees || 0).toFixed(1) +
 			'deg) scale(' +
-			(scale || 1).toFixed(3) +
+			(scale === undefined ? 1 : scale).toFixed(3) +
 			')';
 	}
 })(window, document);

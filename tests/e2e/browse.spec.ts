@@ -31,6 +31,15 @@ test('browse from the front page to an episode and back with the remote', async 
 	await expect(tileTitles(page)).toHaveText(['Partur 1', 'Partur 2', 'Partur 3']);
 });
 
+test('episode tiles say how long each episode is', async ({ page }) => {
+	await page.goto('/');
+	await expect(tileTitles(page)).toHaveCount(3);
+	await expect(page.locator('.tile-length:visible')).toHaveCount(0);
+
+	await page.goto('/#/sending/Alfa%20og%20Beta');
+	await expect(page.locator('.tile-length')).toHaveText(['7 min', '10 min', '6 min']);
+});
+
 test('the show page back button leads to the front page', async ({ page }) => {
 	await page.goto('/');
 	await page.getByRole('button', { name: 'Alfa og Beta' }).click();

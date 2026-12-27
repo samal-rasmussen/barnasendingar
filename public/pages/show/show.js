@@ -105,6 +105,8 @@
 		return BS.components.tile({
 			title: episode.title,
 			image: episode.img,
+			// Whole minutes, and never 0: the shortest are under half a minute.
+			minutes: episode.durationSec ? Math.max(1, Math.round(episode.durationSec / 60)) : undefined,
 			watched: BS.watched.isWatched(show, episode),
 			onActivate: function () {
 				BS.router.go('episode', { show: show.title, episode: episode.title });

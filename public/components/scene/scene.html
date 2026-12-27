@@ -94,6 +94,10 @@
 	/* The parts of the animals that change. */
 	.scene-flying .scene-sitting,
 	.scene-flight,
+	.scene-gaping .scene-bill,
+	.scene-bill-open,
+	.scene-leaping .scene-legs,
+	.scene-legs-leaping,
 	.scene-eye-shut,
 	.scene-eyes-shut .scene-eye-open,
 	.scene-zs {
@@ -101,6 +105,8 @@
 	}
 
 	.scene-flying .scene-flight,
+	.scene-gaping .scene-bill-open,
+	.scene-leaping .scene-legs-leaping,
 	.scene-eyes-shut .scene-eye-shut,
 	.scene-asleep .scene-zs {
 		display: block;
@@ -116,7 +122,8 @@
 	}
 
 	.scene-settle,
-	.scene-breath {
+	.scene-breath,
+	.scene-legs {
 		transform-origin: 0 0;
 	}
 
@@ -237,6 +244,19 @@
 		}
 	}
 
+	/* Over the head of the full puffin, and of the lamb, which lies down. */
+	.scene-eater .scene-zs,
+	.scene-lamb .scene-zs {
+		position: absolute;
+		top: -14px;
+		left: 14px;
+	}
+
+	.scene-lamb .scene-zs {
+		top: 54px;
+		left: 26px;
+	}
+
 	/* The way ahead. A part of it that is done fades. */
 	.scene-arc path {
 		fill: none;
@@ -250,7 +270,9 @@
 		opacity: 0.3;
 	}
 
-	.scene-islet {
+	.scene-islet,
+	.scene-fish,
+	.scene-wall {
 		position: absolute;
 		top: 0;
 		left: 0;
@@ -260,6 +282,10 @@
 	/* The first one is a bare rock. */
 	.scene-islet-first .scene-grass {
 		display: none;
+	}
+
+	.scene-wall-done {
+		opacity: 0.5;
 	}
 </style>
 
@@ -338,7 +364,7 @@
 				<path d="M790 200q16-10 32 0t32 0" />
 			</g>
 		</svg>
-		<div class="scene-layer" data-ref="islets"></div>
+		<div class="scene-layer" data-ref="steps"></div>
 		<div class="scene-layer scene-home" data-ref="home">
 			<svg
 				width="260"
@@ -502,3 +528,401 @@
 		</div>
 	</div>
 </template>
+
+<template id="scene-fish-world"
+	><div>
+		<svg
+			width="960"
+			height="240"
+			viewBox="0 300 960 240"
+			style="left: 0; top: 300px"
+			aria-hidden="true"
+			focusable="false"
+		>
+			<rect y="300" width="960" height="120" fill="#3f9cc0" />
+			<path
+				d="M300 342q14-9 28 0t28 0M520 328q14-9 28 0t28 0M800 346q14-9 28 0t28 0"
+				stroke="#ffffff"
+				stroke-opacity="0.4"
+				stroke-width="4"
+				stroke-linecap="round"
+				fill="none"
+			/>
+			<path
+				d="M0 304q120-14 214 20 90 32 256 34 260 0 490-10v24q-240 14-480 12-180-4-270-30-90-22-210-14z"
+				fill="#7cc465"
+			/>
+			<path d="M0 334q120-6 220 26 90 22 250 22 260 0 490-10v168H0z" fill="#63b84f" />
+			<!-- The burrow. -->
+			<path d="M16 430q-8-88 62-90 70 2 66 90-60 12-128 0z" fill="#4f9e41" />
+			<path d="M32 430q-6-66 46-68 52 2 50 68-46 8-96 0z" fill="#2b1d18" />
+			<g fill="#ffffff">
+				<circle cx="40" cy="508" r="4" />
+				<circle cx="58" cy="518" r="4" />
+				<circle cx="270" cy="398" r="4" />
+				<circle cx="288" cy="406" r="4" />
+			</g>
+		</svg>
+		<div class="scene-layer" data-ref="prints"></div></div
+></template>
+
+<template id="scene-fish"
+	><div class="scene-fish">
+		<svg
+			width="100"
+			height="48"
+			viewBox="-50 -46 100 48"
+			style="left: -50px; top: -46px"
+			aria-hidden="true"
+			focusable="false"
+		>
+			<path
+				d="M-46-21Q-20-44 18-26L44-42Q36-21 44 0L18-16Q-20 2-46-21z"
+				fill="#cfe6f2"
+				stroke="#2f6f96"
+				stroke-width="3"
+				stroke-linejoin="round"
+			/>
+			<path d="M-46-21Q-20-44 18-26L44-42Q40-32 39-24L16-22Q-20-32-46-21z" fill="#4c94bd" />
+			<circle cx="-29" cy="-21" r="4" fill="#17171d" />
+			<path
+				d="M-17-29q6 8 0 16"
+				stroke="#2f6f96"
+				stroke-width="2.5"
+				stroke-linecap="round"
+				fill="none"
+			/>
+		</svg></div
+></template>
+
+<!-- What is left in the grass where a fish lay. -->
+<template id="scene-fish-print"
+	><div class="scene-fish">
+		<svg
+			width="100"
+			height="48"
+			viewBox="-50 -46 100 48"
+			style="left: -50px; top: -46px"
+			aria-hidden="true"
+			focusable="false"
+		>
+			<path d="M-46-21Q-20-44 18-26L44-42Q36-21 44 0L18-16Q-20 2-46-21z" fill="#4f9e41" />
+		</svg></div
+></template>
+
+<!-- The puffin that eats, with the fish that show around it. Its body grows. -->
+<template id="scene-eater"
+	><div>
+		<div class="scene-layer scene-animal scene-eater" data-ref="puffin">
+			<div class="scene-settle" data-ref="settle">
+				<div class="scene-breath">
+					<svg
+						width="66"
+						height="18"
+						viewBox="-30 -12 66 18"
+						style="left: -30px; top: -12px"
+						aria-hidden="true"
+						focusable="false"
+					>
+						<g fill="#f07f22">
+							<path d="M-24 3q2-12 12-12t14 12z" />
+							<path d="M4 3q2-12 12-12t14 12z" />
+						</g>
+					</svg>
+					<div class="scene-layer" data-ref="body">
+						<svg
+							width="94"
+							height="112"
+							viewBox="-50 -114 94 112"
+							style="left: -50px; top: -114px"
+							aria-hidden="true"
+							focusable="false"
+						>
+							<path d="M-40-40l-13 27 32-2z" fill="#1c1d25" />
+							<ellipse cx="0" cy="-58" rx="42" ry="54" fill="#1c1d25" />
+							<ellipse cx="13" cy="-52" rx="29" ry="44" fill="#fdfcf7" />
+							<path d="M-26-94q-20 26-12 62 22-6 28-32 4-20-16-30z" fill="#3b3f4d" />
+						</svg>
+					</div>
+					<!-- Its origin is the neck. -->
+					<div class="scene-layer" data-ref="head">
+						<svg
+							width="114"
+							height="72"
+							viewBox="-28 -58 114 72"
+							style="left: -28px; top: -58px"
+							aria-hidden="true"
+							focusable="false"
+						>
+							<circle cx="8" cy="-22" r="33" fill="#1c1d25" />
+							<ellipse cx="19" cy="-18" rx="21" ry="23" fill="#f7f5ee" />
+							<g class="scene-bill">
+								<path d="M34-36q8 14 0 32l14 0q6-16-2-31z" fill="#53627f" />
+								<path d="M46-35q8 15 2 31l8-1q4-15-3-28z" fill="#ffd44f" />
+								<path d="M53-33q7 13 3 28 20-3 20-12 0-9-23-16z" fill="#ef5a2a" />
+							</g>
+							<g class="scene-bill-open">
+								<path d="M36-22l18-8-2 18-14 4z" fill="#8c2f1c" />
+								<path d="M33-38l14-6 7 14-18 9z" fill="#53627f" />
+								<path d="M47-44l7-2 7 13-7 3z" fill="#ffd44f" />
+								<path d="M54-46q24 0 28 18l-21-5z" fill="#ef5a2a" />
+								<path d="M36-15l15 4-4 12-13-2z" fill="#53627f" />
+								<path d="M51-11l7 2-4 12-7-2z" fill="#ffd44f" />
+								<path d="M58-9l16 8q-8 8-20 4z" fill="#ef5a2a" />
+							</g>
+							<circle cx="34" cy="-3" r="5" fill="#f4a62a" />
+							<g class="scene-eye-open">
+								<circle cx="19" cy="-24" r="6.5" fill="#17171d" />
+								<circle cx="21.5" cy="-26.5" r="2.2" fill="#ffffff" />
+							</g>
+							<path
+								class="scene-eye-shut"
+								d="M10-23q9 8 18 0"
+								stroke="#17171d"
+								stroke-width="4"
+								stroke-linecap="round"
+								fill="none"
+							/>
+						</svg>
+					</div>
+				</div>
+			</div>
+			<div class="scene-zs">
+				<span class="scene-z">z</span><span class="scene-z">z</span><span class="scene-z">Z</span>
+			</div>
+		</div>
+		<div class="scene-layer" data-ref="back"></div>
+		<div class="scene-layer" data-ref="row"></div>
+		<div class="scene-layer" data-ref="next"></div></div
+></template>
+
+<template id="scene-lamb-world"
+	><div>
+		<svg
+			width="960"
+			height="320"
+			viewBox="0 220 960 320"
+			style="left: 0; top: 220px"
+			aria-hidden="true"
+			focusable="false"
+		>
+			<path d="M60 304l70-62 44-10 60 34 44-8 70 46z" fill="#7d9fb5" />
+			<path d="M420 304l96-44 50 6 60 38z" fill="#92b1c4" />
+			<rect y="300" width="960" height="70" fill="#3f9cc0" />
+			<path
+				d="M470 326q14-9 28 0t28 0M330 340q14-9 28 0t28 0"
+				stroke="#ffffff"
+				stroke-opacity="0.4"
+				stroke-width="4"
+				stroke-linecap="round"
+				fill="none"
+			/>
+			<path d="M0 306q130-4 260 36 160 34 330 4 180-52 370-60v254H0z" fill="#8bcf72" />
+			<path d="M0 396q240-34 480-12t480-14v170H0z" fill="#63b84f" />
+			<path d="M0 462q240 14 480 2t480 6v70H0z" fill="#57a945" />
+			<g fill="#ffffff">
+				<circle cx="90" cy="500" r="4.5" />
+				<circle cx="110" cy="510" r="4.5" />
+				<circle cx="402" cy="508" r="4.5" />
+				<circle cx="668" cy="496" r="4.5" />
+				<circle cx="690" cy="504" r="4.5" />
+			</g>
+			<g fill="#ffd95a">
+				<circle cx="250" cy="494" r="4.5" />
+				<circle cx="268" cy="504" r="4.5" />
+				<circle cx="540" cy="500" r="4.5" />
+				<circle cx="840" cy="506" r="4.5" />
+			</g>
+		</svg>
+		<div class="scene-layer" data-ref="steps"></div>
+		<div class="scene-layer scene-home" data-ref="home">
+			<svg
+				width="240"
+				height="178"
+				viewBox="-120 -172 240 178"
+				style="left: -120px; top: -172px"
+				aria-hidden="true"
+				focusable="false"
+			>
+				<path d="M46-166h20v36h-20z" fill="#3a2f2b" />
+				<path d="M42-170h28v8h-28z" fill="#ffffff" />
+				<path d="M-102-24h204l4 28h-212z" fill="#8a909a" />
+				<path
+					d="M-70-22v14M-30-10v12M66-22v14M90-10v12M-104-9h210"
+					stroke="#6b717b"
+					stroke-width="4"
+				/>
+				<path d="M-100-88h200v66h-200z" fill="#3a2f2b" />
+				<path d="M-84-86v62M-60-86v62M-36-86v62M-12-86v62" stroke="#54453f" stroke-width="3" />
+				<path
+					d="M-118-76q8-10 12-26 10-32 26-42 40-8 80-8t80 8q16 10 26 42 4 16 12 26-118-10-236 0z"
+					fill="#4f9e41"
+				/>
+				<path
+					d="M-86-138q8-10 14 0 6-14 14-2 8-12 16-2 8-12 16 0 8-12 16 0 8-12 16 0 8-12 16 0"
+					stroke="#7cc465"
+					stroke-width="5"
+					stroke-linecap="round"
+					fill="none"
+				/>
+				<path d="M-116-76q116-10 232 0" stroke="#ffffff" stroke-width="5" fill="none" />
+				<path d="M2-72h36v72h-36z" fill="#ffffff" />
+				<path d="M7-67h26v67h-26z" fill="#c8402f" />
+				<circle cx="28" cy="-34" r="2.5" fill="#ffd95a" />
+				<path d="M54-70h38v36h-38z" fill="#ffffff" />
+				<path
+					d="M58-66h13v12h-13zM75-66h13v12h-13zM58-50h13v12h-13zM75-50h13v12h-13z"
+					fill="#ffe28a"
+				/>
+			</svg>
+		</div></div
+></template>
+
+<template id="scene-wall"
+	><div class="scene-wall">
+		<svg
+			width="48"
+			height="68"
+			viewBox="-24 -64 48 68"
+			style="left: -24px; top: -64px"
+			aria-hidden="true"
+			focusable="false"
+		>
+			<path d="M-22 2l4-62q18-6 36 0l4 62z" fill="#565c66" />
+			<g fill="#a3a9b3">
+				<rect x="-19" y="-15" width="20" height="14" rx="4" />
+				<rect x="-3" y="-31" width="20" height="13" rx="4" />
+				<rect x="-16" y="-46" width="18" height="13" rx="4" />
+			</g>
+			<g fill="#8a909a">
+				<rect x="4" y="-15" width="15" height="14" rx="4" />
+				<rect x="-18" y="-31" width="12" height="13" rx="4" />
+				<rect x="5" y="-46" width="12" height="13" rx="4" />
+			</g>
+			<rect x="-17" y="-61" width="34" height="13" rx="5" fill="#b7bcc5" />
+		</svg></div
+></template>
+
+<!-- A Faroese lamb: a coat of long hanging locks, with bare legs and face. -->
+<template id="scene-lamb"
+	><div class="scene-layer scene-animal scene-lamb">
+		<div class="scene-legs" data-ref="legs">
+			<svg
+				width="74"
+				height="50"
+				viewBox="-46 -48 74 50"
+				style="left: -46px; top: -48px"
+				aria-hidden="true"
+				focusable="false"
+			>
+				<path d="M-31-48h9l-1 47h-7zM8-48h9l-1 47h-7z" fill="#c9b08c" />
+				<path d="M-44-48h11l-2 22 1 25h-8l-1-25zM15-48h11l-2 22 1 25h-8l-1-25z" fill="#f3e6cd" />
+				<path
+					d="M-43-7h9l1 7h-11zM-31-7h8l1 7h-10zM8-7h8l1 7h-10zM16-7h9l1 7h-11z"
+					fill="#4a3226"
+				/>
+			</svg>
+		</div>
+		<div class="scene-legs-leaping">
+			<svg
+				width="140"
+				height="50"
+				viewBox="-74 -52 140 50"
+				style="left: -74px; top: -52px"
+				aria-hidden="true"
+				focusable="false"
+			>
+				<g stroke-width="8" stroke-linecap="round" stroke-linejoin="round" fill="none">
+					<path d="M-28-44l-14 14-14 10M12-44l18 10 14 12" stroke="#c9b08c" />
+					<path d="M-38-46l-14 10-14 4M20-46l18 4 18 6" stroke="#f3e6cd" />
+					<path d="M-56-20l-4 3M-66-32l-3 1M44-22l3 3M56-36l3 1" stroke="#4a3226" />
+				</g>
+			</svg>
+		</div>
+		<div class="scene-settle" data-ref="settle">
+			<div class="scene-breath">
+				<svg
+					width="142"
+					height="106"
+					viewBox="-72 -134 142 106"
+					style="left: -72px; top: -134px"
+					aria-hidden="true"
+					focusable="false"
+				>
+					<!-- The short tail, and the ear on the far side. -->
+					<path
+						d="M-46-88q-16 0-22 14 5 0 7-2-3 9-1 15 9-3 16-13z"
+						fill="#f3e6cd"
+						stroke="#c4ab84"
+						stroke-width="3"
+						stroke-linejoin="round"
+					/>
+					<path d="M38-120q8-12 22-9-4 12-17 15z" fill="#74432a" />
+					<!-- The coat, with the parting along the back. -->
+					<path
+						d="M-38-95q26-7 58 0 16 6 17 26 1 16-6 34-6-2-8-9-2 9-9 13-5-4-6-12-3 9-10 12-5-4-6-12-3 10-10 13-5-4-6-13-4 9-11 11-4-4-4-12-5 7-12 7-2-5 0-11-4 2-8 0 3-6 3-12-5 1-7-2 6-26 25-33z"
+						fill="#ead9b9"
+						stroke="#c4ab84"
+						stroke-width="3"
+						stroke-linejoin="round"
+					/>
+					<path
+						d="M-37-94q26-7 57 0 14 6 16 24-4 11-9 15-5-4-6-10-3 9-10 14-5-4-6-12-4 10-11 14-5-5-5-13-4 9-11 13-5-5-4-13-5 8-12 10-3-5 0-12-5 4-10 4 1-6 1-12 2-16 10-22z"
+						fill="#fbf3e2"
+					/>
+					<path
+						d="M-40-80q-4 6-3 13M-24-85q-5 9-2 19M-7-86q-4 9-1 19M-31-52q-3 6-1 12M-13-51q-3 6-1 12M5-52q-3 6-1 12M22-53q-3 6-1 11"
+						stroke="#d2bb95"
+						stroke-width="3"
+						stroke-linecap="round"
+						fill="none"
+					/>
+					<!-- The neck. -->
+					<path
+						d="M15-116q-11 13-13 35 0 9 3 16 6-3 8-9 1 12 7 19 6-5 7-13 3 6 8 8 7-18 4-46z"
+						fill="#94593a"
+					/>
+					<path
+						d="M12-94q-3 8-2 14M24-87q-3 9 0 17"
+						stroke="#74432a"
+						stroke-width="3"
+						stroke-linecap="round"
+						fill="none"
+					/>
+					<!-- The head. -->
+					<path
+						d="M15-111q1-17 17-18 11 0 17 9l14 18q6 9 1 16-6 6-15 3-8-2-14-4-18-5-20-24z"
+						fill="#fffaf0"
+						stroke="#c4ab84"
+						stroke-width="2"
+					/>
+					<path d="M17-109q0-17 15-18 8 0 12 6 3 8 0 16-5 8-13 7-12-2-14-11z" fill="#94593a" />
+					<path d="M20-119q-13-10-28-3 6 14 27 13z" fill="#74432a" />
+					<path d="M16-116q-9-4-17-3 6 6 16 5z" fill="#d99c86" />
+					<path
+						d="M58-98q-1 5 4 6M50-89q6 3 11 0"
+						stroke="#74432a"
+						stroke-width="2.500"
+						stroke-linecap="round"
+						fill="none"
+					/>
+					<g class="scene-eye-open">
+						<circle cx="35" cy="-111" r="6" fill="#17171d" />
+						<circle cx="37" cy="-113" r="2.200" fill="#ffffff" />
+					</g>
+					<path
+						class="scene-eye-shut"
+						d="M27-111q8 7 15 0"
+						stroke="#fffaf0"
+						stroke-width="3.500"
+						stroke-linecap="round"
+						fill="none"
+					/>
+				</svg>
+			</div>
+		</div>
+		<div class="scene-zs">
+			<span class="scene-z">z</span><span class="scene-z">z</span><span class="scene-z">Z</span>
+		</div>
+	</div></template
+>

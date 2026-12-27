@@ -61,6 +61,17 @@
 		background: rgba(0, 0, 0, 0.5);
 	}
 
+	/* In the image's other bottom corner. */
+	.tile-length {
+		position: absolute;
+		bottom: 1rem;
+		left: 1rem;
+		padding: 5px 4px 3px 4px;
+		font-size: 1.5rem;
+		line-height: 1;
+		background: rgba(0, 0, 0, 0.5);
+	}
+
 	@media screen and (max-width: 785px) {
 		.tile {
 			width: 100%;
@@ -83,6 +94,12 @@
 		.tile-image {
 			width: 50%;
 		}
+
+		/* The image is the right half of the tile here. */
+		.tile-length {
+			left: 50%;
+			margin-left: 0.5rem;
+		}
 	}
 
 	@media screen and (max-width: 520px) {
@@ -104,6 +121,7 @@
 			<span class="tile-title" data-ref="title"></span>
 			<img class="tile-image" alt="" data-ref="image" />
 		</span>
+		<span class="tile-length" data-ref="length"><span data-ref="minutes"></span> min</span>
 		<span class="tile-watched" data-ref="watched">Sæð</span>
 	</button>
 </template>

@@ -38,8 +38,11 @@ function setup(settings?: object, storage: object = fakeStorage()) {
 	const errors: string[] = [];
 	const events: string[] = [];
 	const context: Record<string, string> = {};
+	const clock = { now: 1_798_380_000_000 };
 	const { limit } = loadRuntime(['core/data.js', 'core/limit.js'], {
 		localStorage: storage,
+		// The module already asks for the time while it loads.
+		Date: { now: () => clock.now },
 		BS: {
 			errors: {
 				report: (message: string) => void errors.push(message),
@@ -48,8 +51,9 @@ function setup(settings?: object, storage: object = fakeStorage()) {
 			}
 		}
 	}).BS;
-	const clock = { now: 1_798_380_000_000 };
 	limit.now = () => clock.now;
+	// The first scene of those a trip can get.
+	limit.random = () => 0;
 	if (settings) {
 		limit.setSettings(settings);
 	}
@@ -354,6 +358,55 @@ test('getTrip() gives the scene, the count and whether anything has played', () 
 	unlimited.started(ep(600));
 	assert.equal(unlimited.getTrip().scene, undefined);
 	assert.equal(unlimited.plan({ title: 'Alfa', episodes: [] }, undefined), null);
+});
+
+test('each trip gets a random scene, never the same twice in a row', () => {
+	const storage = fakeStorage();
+	const { limit } = setup(episodes(1), storage);
+	const stored = () => JSON.parse(storage.items.get('limit')!);
+	const next = (random: number): string => {
+		limit.random = () => random;
+		limit.reset();
+		limit.started(ep(600));
+		return limit.getTrip().scene;
+	};
+	const seen = new Set<string>();
+	let last = '';
+	for (let i = 0; i < 60; i += 1) {
+		const scene = next([0, 0.3, 0.5, 0.7, 0.999][(i * i) % 5]);
+		assert.notEqual(scene, last);
+		assert.equal(stored().lastScene, scene);
+		seen.add(scene);
+		last = scene;
+	}
+	assert.deepEqual([...seen].sort(), ['fish', 'lamb', 'puffin']);
+
+	// The trip keeps its scene, asleep too.
+	limit.random = () => 0.999;
+	limit.ended(600);
+	limit.sleep();
+	assert.equal(limit.getTrip().scene, last);
+});
+
+test('a stored trip keeps its scene, and one without gets one that stays', () => {
+	const trip = { episodes: 1, lastPlayedAt: 1_798_380_000_000, asleep: true };
+	const stored = (scene?: string) =>
+		fakeStorage({ ...episodes(1), lastScene: 'puffin', trip: { ...trip, scene } });
+	for (const scene of ['puffin', 'unknown']) {
+		const { limit } = setup(undefined, stored(scene));
+		limit.random = () => 0.999;
+		assert.equal(limit.getTrip().scene, scene);
+	}
+
+	const storage = stored();
+	const { limit } = setup(undefined, storage);
+	const { scene } = limit.getTrip();
+	assert.ok(['fish', 'lamb'].includes(scene));
+	for (const random of [0, 0.999]) {
+		limit.random = () => random;
+		assert.equal(limit.getTrip().scene, scene);
+	}
+	assert.equal(JSON.parse(storage.items.get('limit')!).trip.scene, scene);
 });
 
 test('stops asking at the start when the answer cannot be saved', () => {

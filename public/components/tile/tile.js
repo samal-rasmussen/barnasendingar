@@ -9,11 +9,13 @@
 
 	/**
 	 * A button with a title and an image, opened with Enter/OK or a click.
-	 * A "Sæð" marker shows when it is watched.
+	 * A "Sæð" marker shows when it is watched, and its length in minutes when
+	 * that is given.
 	 *
 	 * @param {{
 	 *   title: string,
 	 *   image: string,
+	 *   minutes?: number,
 	 *   watched?: boolean,
 	 *   onActivate: () => void
 	 * }} options
@@ -29,6 +31,10 @@
 
 		view.refs.title.textContent = options.title;
 		view.refs.image.src = options.image;
+		view.refs.length.hidden = options.minutes === undefined;
+		if (options.minutes !== undefined) {
+			view.refs.minutes.textContent = String(options.minutes);
+		}
 		element.onclick = function () {
 			options.onActivate();
 		};

@@ -11,6 +11,7 @@ import {
 	restMs,
 	sleepText,
 	scene,
+	setScene,
 	setSceneSpeed,
 	episodeTitle as heading,
 	storedLimit,
@@ -76,6 +77,8 @@ test('a trip of two episodes plays two and ends asleep in fullscreen, then on th
 	await expect(sleepText(page)).toBeVisible();
 	expect(await isFullscreen(page)).toBe(true);
 	await expect(page.locator('.player .scene')).toHaveCount(1);
+	// Slow enough to see the eye open.
+	await page.evaluate(() => (window.BS.components.scene.speed = 1));
 	await page.keyboard.press('Enter');
 	await expect(page.locator('.scene-stirring')).toHaveCount(1);
 	await expect(sleepText(page)).toBeVisible();
@@ -88,6 +91,26 @@ test('a trip of two episodes plays two and ends asleep in fullscreen, then on th
 	await expect(page).toHaveTitle('Barnasendingar');
 	expect(playlistRequests).toHaveLength(2);
 	expect(await storedTrip(page)).toMatchObject({ episodes: 2, asleep: true });
+});
+
+test('a trip with another scene ends on it, and the sleep page shows the same', async ({
+	page
+}) => {
+	const asleep = sleepText(page, 'lamb');
+	await setScene(page, 'lamb');
+	await setLimit(page, { unit: 'episodes', amount: 1 });
+	await page.goto('/' + showHash(show));
+	await page.getByRole('button', { name: 'Partur 1' }).click();
+	await endVideo(page);
+	await expect(asleep).toBeVisible();
+	await expect(page.locator('.player .scene-lamb')).toHaveCount(1);
+
+	await page.evaluate(() => document.exitFullscreen());
+	await expect(lock(page)).toBeFocused();
+	await page.reload();
+	await expect(lock(page)).toBeFocused();
+	await expect(asleep).toBeVisible();
+	await expect(page.locator('.scene-lamb')).toHaveCount(1);
 });
 
 test('the scene shows before the first episode and between two, which then play by themselves', async ({
@@ -154,7 +177,7 @@ test('leaving fullscreen while the animal flies home shows the sleep page', asyn
 	await setLimit(page, {
 		unit: 'episodes',
 		amount: 2,
-		trip: { episodes: 1, lastPlayedAt: Date.now() }
+		trip: { scene: 'puffin', episodes: 1, lastPlayedAt: Date.now() }
 	});
 	await page.goto('/' + showHash(show));
 	await page.getByRole('button', { name: 'Partur 1' }).click();
@@ -339,7 +362,7 @@ test('plays on as without a limit when the end of the trip cannot be saved', asy
 	await setLimit(page, {
 		unit: 'episodes',
 		amount: 1,
-		trip: { episodes: 1, lastPlayedAt: Date.now() }
+		trip: { scene: 'puffin', episodes: 1, lastPlayedAt: Date.now() }
 	});
 	await page.addInitScript(() => {
 		Storage.prototype.setItem = () => {
