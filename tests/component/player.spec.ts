@@ -177,6 +177,56 @@ test('puts its container in fullscreen, not the video, and takes it out again', 
 	expect(await page.evaluate(() => window.testFullscreen)).toEqual([true, 'exit']);
 });
 
+for (const { browser, refuse } of [
+	{
+		// Such as Samsung's: the promise is rejected, and the event fires too.
+		browser: 'a new browser',
+		refuse: () => {
+			Element.prototype.requestFullscreen = function () {
+				setTimeout(() => this.dispatchEvent(new Event('fullscreenerror', { bubbles: true })));
+				return Promise.reject(new TypeError('refused'));
+			};
+		}
+	},
+	{
+		// Such as the LG's: a prefixed method that returns nothing, and an event.
+		browser: 'an old browser',
+		refuse: () => {
+			(Element.prototype as any).requestFullscreen = undefined;
+			(Element.prototype as any).webkitRequestFullscreen = function () {
+				setTimeout(() => this.dispatchEvent(new Event('webkitfullscreenerror', { bubbles: true })));
+			};
+		}
+	}
+]) {
+	test(`reports refused fullscreen in ${browser}, but only notes an expected refusal`, async ({
+		page
+	}) => {
+		await page.evaluate(refuse);
+		await page.evaluate(() => {
+			window.testNoted = [];
+			window.BS.logEvent = (text: string) => window.testNoted.push(text);
+		});
+		const refusals = async () => {
+			await page.clock.runFor(100);
+			return page.evaluate(() => ({
+				reported: window.testLogged.filter((line: string) => /fullscreen/i.test(line)).length,
+				noted: window.testNoted.filter((line: string) => /fullscreen/i.test(line)).length
+			}));
+		};
+
+		await page.evaluate(() => window.testPlayer.requestFullscreen({ refusalExpected: true }));
+		expect(await refusals()).toEqual({ reported: 0, noted: 1 });
+		await page.evaluate(() => window.testPlayer.requestFullscreen());
+		expect(await refusals()).toEqual({ reported: 1, noted: 1 });
+
+		// The player's own request, when the stream is ready.
+		await load(page, 'https://video.test/a/master.m3u8');
+		await expect.poll(() => levels(page)).toHaveLength(2);
+		expect(await refusals()).toEqual({ reported: 2, noted: 1 });
+	});
+}
+
 test('shows an overlay over the whole player, with the controls off', async ({ page }) => {
 	const video = page.locator('video');
 	await load(page, 'https://video.test/a/master.m3u8');

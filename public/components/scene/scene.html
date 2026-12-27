@@ -91,6 +91,22 @@
 		font-weight: 600;
 	}
 
+	/* Fades in once the animal has slept for a while, and leaves it just visible. */
+	.scene-dark {
+		position: absolute;
+		top: 0;
+		right: 0;
+		bottom: 0;
+		left: 0;
+		background: #000000;
+		opacity: 0;
+		transition: opacity 20s linear;
+	}
+
+	.scene-dimmed .scene-dark {
+		opacity: 0.82;
+	}
+
 	/* The parts of the animals that change. */
 	.scene-flying .scene-sitting,
 	.scene-flight,
@@ -127,6 +143,7 @@
 		transform-origin: 0 0;
 	}
 
+	/* The sound in core/sleep-sound.js follows this. */
 	.scene-asleep .scene-breath {
 		-webkit-animation: scene-breathe 4.6s ease-in-out infinite;
 		animation: scene-breathe 4.6s ease-in-out infinite;
@@ -342,6 +359,7 @@
 			<div data-ref="animal"></div>
 			<div class="scene-caption" data-ref="caption" hidden></div>
 		</div>
+		<div class="scene-dark" data-ref="dark"></div>
 	</div>
 </template>
 

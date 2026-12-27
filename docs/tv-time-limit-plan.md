@@ -1,6 +1,14 @@
 # TV Time Limit Plan
 
-> **Status: chunks 1 to 7 are implemented.** Chunk 6 passed its TV check on the Samsung with a trip of three episodes; a trip of twelve has not been looked at. Chunk 7 has not been on a TV yet. The TV test of chunk 1 passed on the Samsung, with one finding: a tone played while the next episode is loaded and waiting leaves that episode's position stuck at 0, so nothing makes sound during an interlude. The test has not been run on the LG, and chunks 4 to 7 are built as if it passes there.
+> **Status: implemented.** All nine chunks are done, and the TV test page of chunk 1 is deleted. Of the two open points, the second is settled: the sleep sounds are made with Web Audio. The first, whether the player's container can go fullscreen on the LG, waits for that TV; it can on the Samsung. What the TV test found on the Samsung: a tone played while the next episode is loaded and waiting leaves that episode's position stuck at 0. So the scenes between episodes are silent, and the sleep sounds exist only while no episode is loaded.
+>
+> TV checks that are still open:
+>
+> - **On the LG, everything.** Neither the TV test nor any chunk has run on it, and chunks 4 to 9 are built as if the test passes there. The real app now shows what the test page did: fullscreen with a scene over the video, how smoothly the scenes move, the number keys on the parents page, and sound nobody pressed a button for. Its browser can't close an audio context, so one silent context stays open after the first sleep; whether later episodes then play is not known.
+> - **On the Samsung, chunk 6 with a long trip.** A trip of three episodes passed. Twelve steps, and a trip that scrolls, have not been looked at.
+> - **On the Samsung, chunk 7.** The fish and the sheep have not been on a TV, nor the pointer hidden over a scene, nor the episode lengths on the tiles.
+> - **On the Samsung, chunk 8.** Nobody has listened: loudness against normal programme volume, whether the breathing sounds mild, the fade and the dimming after three minutes, and whether the next episode plays from the start after `Ein partur afturat`.
+> - **On the Samsung, chunk 9.** Opening an episode should no longer send an error report for the first, refused fullscreen request.
 
 ## Goal
 

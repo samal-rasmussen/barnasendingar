@@ -44,7 +44,9 @@ When in doubt, write to the conservative baseline: ES5 syntax, DOM APIs that exi
   - Application Cache
 - WebGL 1.0.
 - Canvas 2D. Do not rely on `HTMLCanvasElement.toBlob()`.
-- Web Audio API.
+- Web Audio API, unprefixed: `AudioContext` with gain, oscillator, biquad filter and buffer source nodes, and the scheduling methods of their parameters, such as `setValueAtTime` and `linearRampToValueAtTime`.
+  - `AudioContext.prototype.state`, `suspend()` and `resume()` came in Chrome 41 and `close()` in Chrome 42. Check that they exist before using them. The last three return promises.
+  - A page can only have six contexts, and without `close()` they are never given back, so reuse one.
 - WebRTC:
   - `getUserMedia`
   - `RTCPeerConnection`
@@ -88,6 +90,7 @@ When in doubt, write to the conservative baseline: ES5 syntax, DOM APIs that exi
 - Network Information API. Some older Chrome-platform notes mention it around Chrome 38, but current compatibility data does not make it safe for this target.
 - WebGL 2.0.
 - WebAssembly.
+- Newer Web Audio nodes: `StereoPannerNode`, `ConstantSourceNode`, `AudioWorkletNode`.
 - Custom Elements v1 / Shadow DOM v1.
 - BigInt.
 - Optional chaining `?.`.

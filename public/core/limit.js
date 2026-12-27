@@ -59,6 +59,7 @@
 	 * @property {number=} lastDurationSec missing when it isn't known
 	 * @property {number} extraEpisodes allowed by a parent after the trip ended
 	 * @property {boolean} asleep
+	 * @property {number=} asleepAt when it fell asleep, missing while awake
 	 *
 	 * @typedef {object} State what is stored
 	 * @property {Unit} unit
@@ -125,9 +126,11 @@
 	 * @returns {Trip|undefined}
 	 */
 	function toTrip(stored) {
+		var asleep;
 		if (stored == null || positive(stored.lastPlayedAt) === undefined) {
 			return undefined;
 		}
+		asleep = stored.asleep === true;
 		return {
 			scene: text(stored.scene),
 			episodes: positive(stored.episodes) || 0,
@@ -135,7 +138,10 @@
 			lastPlayedAt: stored.lastPlayedAt,
 			lastDurationSec: positive(stored.lastDurationSec),
 			extraEpisodes: positive(stored.extraEpisodes) || 0,
-			asleep: stored.asleep === true
+			asleep: asleep,
+			// Trips stored before this was kept lack it. They ended at the last
+			// playing, or later.
+			asleepAt: asleep ? positive(stored.asleepAt) || stored.lastPlayedAt : undefined
 		};
 	}
 
@@ -191,6 +197,15 @@
 	}
 
 	/**
+	 * @param {Trip} trip
+	 * @param {boolean} asleep
+	 */
+	function setAsleep(trip, asleep) {
+		trip.asleep = asleep;
+		trip.asleepAt = asleep ? BS.limit.now() : undefined;
+	}
+
+	/**
 	 * Makes the trip fit the settings: no trip when nothing is set, a trip
 	 * without a scene or an end when there is only asking at the start, and
 	 * otherwise a trip with a scene.
@@ -208,7 +223,7 @@
 		if (state.unit === 'none') {
 			state.trip.scene = undefined;
 			state.trip.extraEpisodes = 0;
-			state.trip.asleep = false;
+			setAsleep(state.trip, false);
 		} else if (!state.trip.scene) {
 			state.trip.scene = pickScene(state.lastScene);
 			state.lastScene = state.trip.scene;
@@ -248,10 +263,11 @@
 			state.trip.playedSeconds += pendingSeconds;
 			state.trip.lastPlayedAt = pendingAt;
 		}
-		if (now < state.trip.lastPlayedAt) {
+		if (now < Math.max(state.trip.lastPlayedAt, state.trip.asleepAt || 0)) {
 			// The clock was set back. The rest starts again from now, or it
-			// could last for days.
-			state.trip.lastPlayedAt = now;
+			// could last for days, and so does the sleep.
+			state.trip.lastPlayedAt = Math.min(state.trip.lastPlayedAt, now);
+			state.trip.asleepAt = state.trip.asleepAt && now;
 			save(state);
 		} else if (now - state.trip.lastPlayedAt > BS.limit.restMs) {
 			state.trip = undefined;
@@ -352,7 +368,7 @@
 		trip.episodes += 1;
 		if (trip.extraEpisodes > 0) {
 			trip.extraEpisodes -= 1;
-			trip.asleep = trip.extraEpisodes === 0;
+			setAsleep(trip, trip.extraEpisodes === 0);
 		}
 	}
 
@@ -424,14 +440,23 @@
 	/**
 	 * What a page needs to know to show the trip as a scene.
 	 *
-	 * @returns {?{scene: string|undefined, episodes: number, isNew: boolean}}
+	 * @returns {?{scene: string|undefined, episodes: number, isNew: boolean, asleepMs: number|undefined}}
 	 *   the trip, running or asleep, or null if there is none. scene is
-	 *   missing without a limit, episodes is how many are counted so far, and
-	 *   isNew is true until something has played.
+	 *   missing without a limit, episodes is how many are counted so far,
+	 *   isNew is true until something has played, and asleepMs is how long it
+	 *   has been asleep, missing while it runs.
 	 */
 	BS.limit.getTrip = function () {
 		var trip = load().trip;
-		return trip ? { scene: trip.scene, episodes: trip.episodes, isNew: isNew(trip) } : null;
+		if (!trip) {
+			return null;
+		}
+		return {
+			scene: trip.scene,
+			episodes: trip.episodes,
+			isNew: isNew(trip),
+			asleepMs: trip.asleepAt && BS.limit.now() - trip.asleepAt
+		};
 	};
 
 	/**
@@ -564,7 +589,7 @@
 		if (state.unit === 'none' || !state.trip || state.trip.asleep) {
 			return;
 		}
-		state.trip.asleep = true;
+		setAsleep(state.trip, true);
 		state.trip.extraEpisodes = 0;
 		save(state, 'asleep after ' + state.trip.episodes + ' episodes');
 	};
@@ -587,7 +612,7 @@
 	BS.limit.oneMore = function () {
 		var state = load();
 		if (state.trip && state.trip.asleep) {
-			state.trip.asleep = false;
+			setAsleep(state.trip, false);
 			state.trip.extraEpisodes = 1;
 			save(state, 'one more episode allowed');
 		}

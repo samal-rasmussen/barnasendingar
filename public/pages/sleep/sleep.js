@@ -55,7 +55,8 @@
 		var scene = BS.components.scene({
 			scene: trip ? trip.scene : 'puffin',
 			total: steps,
-			done: steps
+			done: steps,
+			asleepMs: trip ? trip.asleepMs : 0
 		});
 		var stopWaiting = page.whenAwake(function () {
 			if (!leaveEpisode(true)) {

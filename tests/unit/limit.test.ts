@@ -350,7 +350,7 @@ test('getTrip() gives the scene, the count and whether anything has played', () 
 	assert.deepEqual(trip(), { scene: 'puffin', episodes: 0, isNew: false });
 	limit.ended(600);
 	limit.sleep();
-	assert.deepEqual(trip(), { scene: 'puffin', episodes: 1, isNew: false });
+	assert.deepEqual(trip(), { scene: 'puffin', episodes: 1, isNew: false, asleepMs: 0 });
 	clock.now += 2 * hourMs + 1;
 	assert.equal(limit.getTrip(), null);
 
@@ -358,6 +358,48 @@ test('getTrip() gives the scene, the count and whether anything has played', () 
 	unlimited.started(ep(600));
 	assert.equal(unlimited.getTrip().scene, undefined);
 	assert.equal(unlimited.plan({ title: 'Alfa', episodes: [] }, undefined), null);
+});
+
+test('knows how long the app has been asleep, however the trip ended', () => {
+	const storage = fakeStorage();
+	const { limit, clock, watch, playWhole } = setup(episodes(3), storage);
+	const asleepMs = () => limit.getTrip().asleepMs;
+	playWhole(600);
+	assert.equal(asleepMs(), undefined);
+	// Put to sleep by a parent, long after the last episode.
+	clock.now += hourMs;
+	limit.sleep();
+	assert.equal(asleepMs(), 0);
+	clock.now += minuteMs;
+	limit.sleep();
+	assert.equal(asleepMs(), minuteMs);
+
+	// One more, which ends the trip again when it ends or is left.
+	for (const end of [() => limit.ended(600), () => limit.left(0.9)]) {
+		limit.oneMore();
+		assert.equal(asleepMs(), undefined);
+		assert.equal(JSON.parse(storage.items.get('limit')!).trip.asleepAt, undefined);
+		limit.started(ep(600));
+		watch(500);
+		end();
+		assert.equal(limit.status(), 'asleep');
+		assert.equal(asleepMs(), 0);
+		clock.now += minuteMs;
+		assert.equal(asleepMs(), minuteMs);
+	}
+
+	// Set back: it starts again from now, not from a time to come.
+	clock.now -= hourMs;
+	assert.equal(asleepMs(), 0);
+	clock.now += minuteMs;
+	assert.equal(asleepMs(), minuteMs);
+});
+
+test('a sleeping trip stored without its time has slept since the last playing', () => {
+	const now = 1_798_380_000_000;
+	const trip = { scene: 'puffin', episodes: 1, lastPlayedAt: now - hourMs, asleep: true };
+	const { limit } = setup(undefined, fakeStorage({ ...episodes(1), trip }));
+	assert.equal(limit.getTrip().asleepMs, hourMs);
 });
 
 test('each trip gets a random scene, never the same twice in a row', () => {

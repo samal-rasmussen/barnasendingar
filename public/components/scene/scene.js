@@ -25,6 +25,8 @@
 	var homeRestMs = 1000;
 	var fallAsleepMs = 4000;
 	var stirMs = 1500;
+	// How long the picture takes to darken and the sound to fade.
+	var dimMs = 20000;
 
 	/** @typedef {{x: number, y: number}} Point */
 
@@ -37,6 +39,7 @@
 	 *   animal: HTMLElement,
 	 *   settle: (sunk: number) => void,
 	 *   asleepText: string,
+	 *   night: string,
 	 *   place: (done: number) => void,
 	 *   arrive: (done: number, progress: number) => void,
 	 *   step: (done: number, progress: number) => void
@@ -44,7 +47,8 @@
 	 *   place() draws everything with the animal at rest after `done` steps.
 	 *   arrive() and step() move the animal, with progress from 0 to 1 at an
 	 *   even speed: arrive() into the picture, and step() from `done` to the
-	 *   next step. settle() lets it sink down to sleep, from 0 to 1.
+	 *   next step. settle() lets it sink down to sleep, from 0 to 1. night
+	 *   is the sound under its breathing (see BS.sleepSound).
 	 *
 	 * @type {Object<string, (total: number) => Drawing>}
 	 */
@@ -53,11 +57,14 @@
 	/**
 	 * The picture of an animal on its way home, one step per episode (see
 	 * docs/tv-time-limit-plan.md). With every step done, the animal is asleep
-	 * at home from the start.
+	 * at home from the start. It breathes audibly at first, and after
+	 * BS.components.scene.dimAfterMs asleep the sound fades and the picture
+	 * darkens, for good.
 	 *
-	 * @param {{ scene: string, total: number, done: number }} options
+	 * @param {{ scene: string, total: number, done: number, asleepMs?: number }} options
 	 *   scene is the name of the scene, the puffin's for an unknown one, total
-	 *   the steps of the whole trip and done those already taken.
+	 *   the steps of the whole trip and done those already taken. asleepMs is
+	 *   how long the animal has slept already, with every step done.
 	 * @returns {{
 	 *   element: HTMLElement,
 	 *   arrive: (callback?: () => void) => void,
@@ -87,6 +94,13 @@
 		var frameRequest;
 		/** @type {number|undefined} */
 		var stirTimer;
+		/** @type {number|undefined} */
+		var dimTimer;
+		// Null until the animal falls asleep, and when it had already slept for
+		// long. A scene that is awake must have nothing to do with sound (see
+		// BS.sleepSound).
+		/** @type {?{breathe: () => void, unlock: () => void, fadeOut: (seconds: number) => void, stop: () => void}} */
+		var sound = null;
 
 		/**
 		 * Scales the stage to the element, centred. Does nothing until the
@@ -190,6 +204,44 @@
 		}
 
 		/**
+		 * The animal is now asleep, or has been for a while already.
+		 *
+		 * @param {number} asleepMs
+		 */
+		function sleep(asleepMs) {
+			var dimAfterMs = BS.components.scene.dimAfterMs;
+			if (asleepMs >= dimAfterMs) {
+				// Dark from the start: without a style to change from, the layer
+				// doesn't fade.
+				element.classList.add('scene-dimmed');
+				return;
+			}
+			sound = sound || BS.sleepSound.start(drawing.night);
+			dimTimer = window.setTimeout(dim, dimAfterMs - asleepMs);
+		}
+
+		function dim() {
+			var seconds = dimMs / BS.components.scene.speed / 1000;
+			view.refs.dark.style.transitionDuration = seconds + 's';
+			element.classList.add('scene-dimmed');
+			if (sound) {
+				// Breathes on while it fades, and then stops by itself.
+				sound.fadeOut(seconds);
+			}
+		}
+
+		/**
+		 * Each breath sounds when it shows, so the two can't drift apart.
+		 *
+		 * @param {Event} event
+		 */
+		function onBreath(event) {
+			if (sound && /** @type {AnimationEvent} */ (event).animationName === 'scene-breathe') {
+				sound.breathe();
+			}
+		}
+
+		/**
 		 * The animal has come to rest after a movement.
 		 *
 		 * @param {(() => void)=} callback
@@ -213,6 +265,9 @@
 			if (stirTimer !== undefined || !element.classList.contains('scene-asleep')) {
 				return;
 			}
+			if (sound) {
+				sound.unlock();
+			}
 			element.classList.add('scene-stirring');
 			stirTimer = window.setTimeout(endStir, stirMs / BS.components.scene.speed);
 		}
@@ -221,8 +276,15 @@
 		BS.dom.replace(view.refs.animal, drawing.animal);
 		drawing.place(done);
 		setSky(done);
+		// Browsers with both names of an event send an element only the
+		// unprefixed one.
+		element.addEventListener('animationstart', onBreath);
+		element.addEventListener('webkitAnimationStart', onBreath);
+		element.addEventListener('animationiteration', onBreath);
+		element.addEventListener('webkitAnimationIteration', onBreath);
 		if (done === total) {
 			doze(1);
+			sleep(options.asleepMs || 0);
 		}
 		// OK on a remote with a pointer is a click, not a key press.
 		element.onclick = stir;
@@ -276,7 +338,15 @@
 			 * The animal, home after the last step, settles and closes its eyes.
 			 */
 			fallAsleep: function (callback) {
-				run(fallAsleepMs, doze, callback);
+				// Already now, because a browser takes a moment to get ready for
+				// sound.
+				sound = sound || BS.sleepSound.start(drawing.night);
+				run(fallAsleepMs, doze, function () {
+					sleep(0);
+					if (callback) {
+						callback();
+					}
+				});
 			},
 
 			stir: stir,
@@ -284,6 +354,11 @@
 			destroy: function () {
 				stop();
 				endStir();
+				window.clearTimeout(dimTimer);
+				if (sound) {
+					sound.stop();
+					sound = null;
+				}
 				window.removeEventListener('resize', fit);
 				document.removeEventListener('fullscreenchange', fit);
 				document.removeEventListener('webkitfullscreenchange', fit);
@@ -293,6 +368,10 @@
 
 	// Every movement and pause is this many times faster. Tests raise it.
 	BS.components.scene.speed = 1;
+
+	// How long the animal sleeps before the picture darkens and the sound
+	// fades. In real time, whatever the speed. Tests shorten it.
+	BS.components.scene.dimAfterMs = 3 * 60 * 1000;
 
 	/**
 	 * How big to draw things, by how many steps show.
@@ -524,6 +603,7 @@
 			world: world.element,
 			animal: puffin.element,
 			asleepText: 'Lundin svevur. Sov væl!',
+			night: 'waves',
 
 			place: function (done) {
 				puffin.element.classList.remove('scene-flying');
@@ -673,6 +753,7 @@
 			world: world.element,
 			animal: front.element,
 			asleepText: 'Lundin er mettur og svevur.',
+			night: 'ripples',
 
 			place: function (done) {
 				var slot = nextSlot(done);
@@ -828,6 +909,7 @@
 			world: world.element,
 			animal: lamb.element,
 			asleepText: 'Lambið er komið heim og svevur.',
+			night: 'wind',
 
 			place: function (done) {
 				way.place(done);

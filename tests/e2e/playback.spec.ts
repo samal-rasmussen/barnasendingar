@@ -62,6 +62,20 @@ test('explains when an episode has no video', async ({ page }) => {
 	await expect(page.locator('#quality-selector')).toBeDisabled();
 });
 
+test('only the fullscreen request at render may be refused without a report', async ({ page }) => {
+	await page.addInitScript(() => {
+		Element.prototype.requestFullscreen = () => Promise.reject(new TypeError('noktað'));
+	});
+	await page.goto('/?debug' + episodeHash(show, 'Partur 1'));
+	const refusals = page.locator('#errors-list li', { hasText: 'Could not request fullscreen.' });
+	await expect(qualityOptions(page)).toHaveCount(3);
+	// The player's own, once the stream is ready.
+	await expect(refusals).toHaveCount(1);
+
+	await page.getByRole('button', { name: 'Fullur skíggi' }).click();
+	await expect(refusals).toHaveCount(2);
+});
+
 test('the header and the video fill the screen without scrolling', async ({ page }) => {
 	await withoutFullscreen(page);
 	for (const size of [

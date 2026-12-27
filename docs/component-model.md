@@ -21,8 +21,8 @@ public/
   boot/boot.js               BS.boot: shows and hides the boot screens, using only the DOM
   core/base.css              global styles only (the one stylesheet file)
   core/*.js                  shared runtime, one namespace per file: app (BS.start,
-                             BS.logError), http, dom, data, watched, templates
-                             (BS.load), router and routes
+                             BS.logError), http, dom, data, watched, limit,
+                             sleep-sound, templates (BS.load), router and routes
   components/<name>/
     <name>.js                BS.load('<name>.html'), plus the factory if it has behaviour
     <name>.html              <style>, and <template>s or an icon sprite
@@ -200,7 +200,8 @@ BS.pages.show = {
 - **Lists** of components (tiles) are created in JS from the data and handed to the component that lays them out (`grid`).
 - **Cleanup:** `render` may return a function, which the router calls when leaving the page. Use it to call `destroy()` on components that have one and to remove listeners on `document` or `window`.
 - **Focus:** end `render` by focusing the page's main element, so the remote always has a starting point. Coming back to a page focuses the tile you came from. The page module remembers that item, not the router, which stays generic: the page one level down tells it what is open (`BS.pages.home.rememberShow(show)`, `BS.pages.show.rememberEpisode(show, episode)`), so it is also right after autoplay moves on and after opening a page by its address.
-- **Data:** pages get their data from the route (`render(root, show, episode)`) and from `BS.data` and `BS.watched`. Components get it from the page.
+- **Pages without an address:** the start screen and the sleep page have no route of their own. The route table shows them in place of the page the address is for, and `BS.router.refresh()` brings that page back once they are done.
+- **Data:** pages get their data from the route (`render(root, show, episode)`) and from `BS.data`, `BS.watched` and `BS.limit`. Components get it from the page.
 
 ## Styles
 
@@ -214,7 +215,7 @@ BS.pages.show = {
 ## Adding And Removing
 
 - **Add a component:** create `public/components/<name>/` with `<name>.html` and `<name>.js` (starting with `BS.load('<name>.html')`), and add its `<script>` to `index.html` after core and before the pages. A factory component gets a component test.
-- **Add a page:** create `public/pages/<name>/` the same way, with `BS.pages.<name>` in the `.js`. Add its `<script>` after the components, and a route in `core/routes.js`.
+- **Add a page:** create `public/pages/<name>/` the same way, with `BS.pages.<name>` in the `.js`. Add its `<script>` after the components, and a route in `core/routes.js`, wrapped in `unlessAsleep` so that the sleep page can take its place.
 - **Remove either:** delete the folder and its `<script>` line, and any route.
 
 ## Testing

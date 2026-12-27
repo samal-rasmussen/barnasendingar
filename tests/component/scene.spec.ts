@@ -342,3 +342,159 @@ for (const [scene, text] of [
 		await expect(caption(page)).toHaveText(text);
 	});
 }
+
+test.describe('asleep for a while', () => {
+	const dark = (page: Page) => page.locator('.scene-dark');
+	const opacity = (page: Page) =>
+		dark(page).evaluate((layer) => Number(getComputedStyle(layer).opacity));
+	/** What the scene has asked BS.sleepSound for. */
+	const calls = (page: Page) => page.evaluate(() => window.testSound as string[]);
+	const breaths = async (page: Page) =>
+		(await calls(page)).filter((call) => call === 'breathe').length;
+	const setDimAfter = (page: Page, ms: number) =>
+		page.evaluate((ms) => (window.BS.components.scene.dimAfterMs = ms), ms);
+	const stir = (page: Page) => page.evaluate(() => window.testScene.stir());
+
+	/** Shows a scene that has been asleep for the given time. */
+	const mountAsleep = (page: Page, asleepMs: number) =>
+		page.evaluate((asleepMs) => {
+			window.testScene = window.BS.components.scene({
+				scene: 'puffin',
+				total: 2,
+				done: 2,
+				asleepMs
+			});
+			document.getElementById('root')!.appendChild(window.testScene.element);
+		}, asleepMs);
+
+	test.beforeEach(async ({ page }) => {
+		await page.evaluate(() => {
+			window.testSound = [];
+			const note = (call: string) => () => window.testSound.push(call);
+			window.BS.sleepSound.start = (night: string) => {
+				window.testSound.push('start ' + night);
+				return {
+					breathe: note('breathe'),
+					unlock: note('unlock'),
+					fadeOut: note('fadeOut'),
+					stop: note('stop')
+				};
+			};
+		});
+		// Quicker breaths, to see more than one.
+		await page.addStyleTag({
+			content: '.scene-asleep .scene-breath { animation-duration: 0.1s !important; }'
+		});
+	});
+
+	test('no sound until it falls asleep, and then one for each breath that shows', async ({
+		page
+	}) => {
+		for (const [scene, night] of [
+			['puffin', 'waves'],
+			['fish', 'ripples'],
+			['lamb', 'wind']
+		]) {
+			await page.evaluate(() => (window.testSound = []));
+			await mount(page, 2, 0, scene);
+			await run(page, 'arrive');
+			await run(page, 'step');
+			await run(page, 'step');
+			await stir(page);
+			expect(await calls(page)).toEqual([]);
+			await run(page, 'fallAsleep');
+			await expect.poll(() => breaths(page)).toBeGreaterThan(2);
+			expect(new Set(await calls(page))).toEqual(new Set([`start ${night}`, 'breathe']));
+			expect(await opacity(page)).toBe(0);
+			await page.evaluate(() => window.testScene.destroy());
+		}
+	});
+
+	test('after the set time the sound fades and it darkens, and a key press only stirs it', async ({
+		page
+	}) => {
+		await setDimAfter(page, 400);
+		await mount(page, 1, 0);
+		await run(page, 'step');
+		await run(page, 'fallAsleep');
+		expect(await opacity(page)).toBe(0);
+		await stir(page);
+		expect(await calls(page)).toContain('unlock');
+		expect(await calls(page)).not.toContain('fadeOut');
+
+		await expect.poll(() => opacity(page)).toBeGreaterThan(0.7);
+		expect(await opacity(page)).toBeLessThan(0.95);
+		expect(await calls(page)).toContain('fadeOut');
+
+		await setSpeed(page, 5);
+		await stir(page);
+		expect(await isAsleep(page)).toBe(false);
+		expect(await opacity(page)).toBeGreaterThan(0.7);
+		expect((await calls(page)).filter((call) => call.startsWith('start'))).toHaveLength(1);
+	});
+
+	test('counts the time it has already slept, and is dark and silent at once after that', async ({
+		page
+	}) => {
+		await setDimAfter(page, 60_000);
+		await mountAsleep(page, 59_500);
+		expect(await calls(page)).toContain('start waves');
+		expect(await opacity(page)).toBe(0);
+		await expect.poll(() => opacity(page)).toBeGreaterThan(0.7);
+
+		await page.evaluate(() => {
+			window.testScene.destroy();
+			window.testScene.element.remove();
+			window.testSound = [];
+		});
+		await mountAsleep(page, 60_000);
+		expect(await opacity(page)).toBeGreaterThan(0.7);
+		await stir(page);
+		await page.waitForTimeout(300);
+		expect(await calls(page)).toEqual([]);
+	});
+
+	test('destroy stops the sound at once, also while falling asleep and while it fades', async ({
+		page
+	}) => {
+		const destroyed = () =>
+			page.evaluate(() => {
+				window.testScene.destroy();
+				return window.testSound.at(-1);
+			});
+		await setSpeed(page, 1);
+		await mount(page, 1, 0);
+		await page.evaluate(() => window.testScene.fallAsleep());
+		expect(await destroyed()).toBe('stop');
+
+		await setDimAfter(page, 100);
+		await mountAsleep(page, 0);
+		await expect.poll(() => calls(page)).toContain('fadeOut');
+		expect(await destroyed()).toBe('stop');
+		const before = await calls(page);
+		await page.waitForTimeout(300);
+		expect(await calls(page)).toEqual(before);
+	});
+});
+
+test('its sounds are real Web Audio, and quiet', async ({ page }) => {
+	// Rendered into memory, because a headless browser may have no speakers.
+	const levels = await page.evaluate(async () => {
+		const levels: number[] = [];
+		for (const night of ['waves', 'ripples', 'wind']) {
+			const context = new OfflineAudioContext(1, 5 * 48000, 48000);
+			Object.defineProperty(context, 'state', { value: 'running' });
+			(window as any).AudioContext = function () {
+				return context;
+			};
+			window.BS.sleepSound.start(night).breathe();
+			const samples = (await context.startRendering()).getChannelData(0);
+			levels.push(samples.reduce((peak, sample) => Math.max(peak, Math.abs(sample)), 0));
+		}
+		return levels;
+	});
+	for (const level of levels) {
+		expect(level).toBeGreaterThan(0.01);
+		expect(level).toBeLessThan(0.15);
+	}
+});

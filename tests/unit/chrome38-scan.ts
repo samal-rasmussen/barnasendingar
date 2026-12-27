@@ -32,6 +32,10 @@ const jsRules: Rule[] = [
 		'API newer than Chrome 38'
 	],
 	[
+		/\b(createStereoPanner|StereoPannerNode|createConstantSource|ConstantSourceNode|audioWorklet|AudioWorkletNode)\b/,
+		'Web Audio node newer than Chrome 38'
+	],
+	[
 		/\bnavigator\.(serviceWorker|share|usb|bluetooth|connection)\b/,
 		'navigator API newer than Chrome 38'
 	],

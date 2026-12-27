@@ -2,6 +2,7 @@
 declare global {
 	interface Window {
 		BS: any;
+		Hls: any;
 		[testHook: `test${string}`]: any;
 	}
 }

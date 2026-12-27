@@ -320,8 +320,9 @@
 		}
 		if (player.focus()) {
 			// Already now, while the key press or click that opened the page
-			// still counts. The player asks again once the stream is ready.
-			player.requestFullscreen();
+			// still counts. Samsung's TV browser refuses this every time. The
+			// player asks again once the stream is ready.
+			player.requestFullscreen({ refusalExpected: true });
 		} else {
 			// No video to play.
 			view.refs.back.focus();

@@ -42,7 +42,7 @@
 	 *   showOverlay: (content: Element) => void,
 	 *   hideOverlay: () => void,
 	 *   setLevel: (index: number) => void,
-	 *   requestFullscreen: () => void,
+	 *   requestFullscreen: (options?: {refusalExpected?: boolean}) => void,
 	 *   exitFullscreen: () => void,
 	 *   focus: () => boolean,
 	 *   destroy: () => void
@@ -83,6 +83,11 @@
 		/** @type {?{x: number, y: number}} */
 		var pointer = null;
 
+		// What to do if the latest fullscreen request is refused, in browsers
+		// that say so only with an event.
+		/** @type {?((error: unknown) => void)} */
+		var onRefused = null;
+
 		// The timer that hides the controls.
 		/** @type {?number} */
 		var idleTimer = null;
@@ -100,12 +105,45 @@
 		document.addEventListener('keydown', showControls, true);
 		document.addEventListener('fullscreenchange', onFullscreenChange);
 		document.addEventListener('webkitfullscreenchange', onFullscreenChange);
+		document.addEventListener('fullscreenerror', onFullscreenError);
+		document.addEventListener('webkitfullscreenerror', onFullscreenError);
 
 		function onFullscreenChange() {
 			showControls();
 			if (options.onFullscreenChange) {
 				options.onFullscreenChange(isFullscreen(element));
 			}
+		}
+
+		/**
+		 * @param {Event} event
+		 */
+		function onFullscreenError(event) {
+			var refused = onRefused;
+			onRefused = null;
+			if (refused) {
+				refused(event.type + ' event');
+			}
+		}
+
+		/**
+		 * Asks for fullscreen. A refusal is reported as an error, or only noted
+		 * as a breadcrumb when it is expected.
+		 *
+		 * @param {boolean} refusalExpected
+		 */
+		function enterFullscreen(refusalExpected) {
+			/**
+			 * @param {unknown} error
+			 */
+			function refused(error) {
+				if (refusalExpected) {
+					BS.logEvent('Fullscreen refused, as expected: ' + String(error));
+				} else {
+					BS.logError('Could not request fullscreen.', error);
+				}
+			}
+			onRefused = requestFullscreen(element, refused) ? refused : null;
 		}
 
 		/**
@@ -293,7 +331,7 @@
 
 		function start() {
 			play(video);
-			requestFullscreen(element);
+			enterFullscreen(false);
 		}
 
 		function onReady() {
@@ -432,8 +470,14 @@
 				}
 			},
 
-			requestFullscreen: function () {
-				requestFullscreen(element);
+			/**
+			 * Asks for fullscreen, which browsers may refuse. That is reported
+			 * as an error, unless the caller expects it.
+			 *
+			 * @param {{refusalExpected?: boolean}=} options
+			 */
+			requestFullscreen: function (options) {
+				enterFullscreen(!!(options && options.refusalExpected));
 			},
 
 			exitFullscreen: function () {
@@ -457,6 +501,8 @@
 				document.removeEventListener('keydown', showControls, true);
 				document.removeEventListener('fullscreenchange', onFullscreenChange);
 				document.removeEventListener('webkitfullscreenchange', onFullscreenChange);
+				document.removeEventListener('fullscreenerror', onFullscreenError);
+				document.removeEventListener('webkitfullscreenerror', onFullscreenError);
 				stopIdleTimer();
 				video.onmousemove = null;
 				video.onplay = null;
@@ -631,12 +677,16 @@
 
 	/**
 	 * @param {HTMLElement} element
+	 * @param {(error: unknown) => void} onRefused called if the call throws or
+	 *   its promise is rejected
+	 * @returns {boolean} whether only a fullscreenerror event can still tell
+	 *   that the request was refused
 	 */
-	function requestFullscreen(element) {
+	function requestFullscreen(element, onRefused) {
 		var prefixed = /** @type {HTMLElement & PrefixedFullscreenElement} */ (element);
 		var request;
 		if (isFullscreen(element)) {
-			return;
+			return false;
 		}
 		request =
 			prefixed.requestFullscreen ||
@@ -644,12 +694,14 @@
 			prefixed.webkitRequestFullScreen ||
 			prefixed.mozRequestFullScreen ||
 			prefixed.msRequestFullscreen;
-		if (request) {
-			try {
-				reportRejection(request.call(element), 'Could not request fullscreen.');
-			} catch (error) {
-				BS.logError('Could not request fullscreen.', error);
-			}
+		if (!request) {
+			return false;
+		}
+		try {
+			return !catchRejection(request.call(element), onRefused);
+		} catch (error) {
+			onRefused(error);
+			return false;
 		}
 	}
 
@@ -691,22 +743,37 @@
 	}
 
 	/**
-	 * Newer browsers, such as Samsung's, return a promise from play() and
-	 * the fullscreen calls, and report failures only through it. Older ones,
-	 * such as the LG's, return nothing. An AbortError only means a new
-	 * source was loaded before playback started, so it isn't reported.
+	 * Reports the failure of a call that may return a promise.
 	 *
 	 * @param {unknown} result what the call returned
 	 * @param {string} message
 	 */
 	function reportRejection(result, message) {
+		catchRejection(result, function (error) {
+			BS.logError(message, error);
+		});
+	}
+
+	/**
+	 * Newer browsers, such as Samsung's, return a promise from play() and
+	 * the fullscreen calls, and tell of failures through it. Older ones,
+	 * such as the LG's, return nothing. An AbortError only means a new
+	 * source was loaded before playback started, so it is ignored.
+	 *
+	 * @param {unknown} result what the call returned
+	 * @param {(error: unknown) => void} onRejected
+	 * @returns {boolean} whether the result is a promise
+	 */
+	function catchRejection(result, onRejected) {
 		var thenable = /** @type {?{then?: unknown}} */ (result);
-		if (thenable && typeof thenable.then === 'function') {
-			thenable.then(null, function (/** @type {?{name?: string}} */ error) {
-				if (!error || error.name !== 'AbortError') {
-					BS.logError(message, error);
-				}
-			});
+		if (!thenable || typeof thenable.then !== 'function') {
+			return false;
 		}
+		thenable.then(null, function (/** @type {?{name?: string}} */ error) {
+			if (!error || error.name !== 'AbortError') {
+				onRejected(error);
+			}
+		});
+		return true;
 	}
 })(window, document);

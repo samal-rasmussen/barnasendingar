@@ -219,7 +219,7 @@ test('after the last episode of a show the animal takes its step, and the page s
 	expect(await page.evaluate(() => location.hash)).toBe(episodeHash(show, 'Partur 3'));
 });
 
-test('every address shows the sleep page while asleep, except the parents page and the TV test', async ({
+test('every address shows the sleep page while asleep, except the parents page', async ({
 	page
 }) => {
 	await setLimit(page, sleepingTrip());
@@ -233,9 +233,6 @@ test('every address shows the sleep page while asleep, except the parents page a
 	}
 	await page.goto('/#/foreldur');
 	await expect(page.locator('h1')).toHaveText('Foreldur');
-	// The fixture lacks the show the TV test plays, so its route says not found.
-	await page.goto('/#/tv-test');
-	await expect(page.locator('h1')).toHaveText('Ikki funnið');
 });
 
 test('the page is back after the rest', async ({ page }) => {
@@ -375,4 +372,74 @@ test('plays on as without a limit when the end of the trip cannot be saved', asy
 	await expect(heading(page)).toHaveText('Partur 2');
 	await expect(qualityOptions(page)).toHaveCount(3);
 	await expect(sleepText(page)).toHaveCount(0);
+});
+
+const darkness = (page: Page) =>
+	page.locator('.scene-dark').evaluate((layer) => Number(getComputedStyle(layer).opacity));
+
+/**
+ * Counts the audio contexts that are open now and all that were made, and
+ * notes how many were open whenever the player loads a source. Call before
+ * page.goto().
+ */
+const noteAudio = (page: Page) =>
+	page.addInitScript(() => {
+		window.testAudio = { made: 0, open: 0, atLoads: [] };
+		window.AudioContext = class extends AudioContext {
+			constructor() {
+				super();
+				window.testAudio.made += 1;
+				window.testAudio.open += 1;
+			}
+			close() {
+				window.testAudio.open -= 1;
+				return super.close();
+			}
+		};
+		document.addEventListener('DOMContentLoaded', () => {
+			const { loadSource } = window.Hls.prototype;
+			window.Hls.prototype.loadSource = function (src: string) {
+				window.testAudio.atLoads.push(window.testAudio.open);
+				return loadSource.call(this, src);
+			};
+		});
+	});
+const audio = (page: Page) => page.evaluate(() => window.testAudio);
+
+test('the sleep page is dark and silent when the trip ended long ago', async ({ page }) => {
+	await noteAudio(page);
+	const limit = sleepingTrip();
+	await setLimit(page, { ...limit, trip: { ...limit.trip, asleepAt: Date.now() - 10 * 60_000 } });
+	await page.goto('/');
+	await expect(sleepText(page)).toBeVisible();
+	expect(await darkness(page)).toBeGreaterThan(0.7);
+	expect((await audio(page)).made).toBe(0);
+});
+
+test('no sound exists while an episode loads, before, during and after a trip', async ({
+	page
+}) => {
+	await noteAudio(page);
+	await setLimit(page, { unit: 'episodes', amount: 2, code: '4071' });
+	await page.goto('/' + showHash(show));
+	await page.getByRole('button', { name: 'Partur 1' }).click();
+	await endVideo(page);
+	await expect(heading(page)).toHaveText('Partur 2');
+	await endVideo(page);
+	await expect(sleepText(page)).toBeVisible();
+	expect(await audio(page)).toEqual({ made: 1, open: 1, atLoads: [0, 0] });
+	await page.evaluate(() => document.exitFullscreen());
+	await expect(lock(page)).toBeFocused();
+	expect(await audio(page)).toMatchObject({ made: 2, open: 1 });
+	expect(await darkness(page)).toBe(0);
+
+	await lock(page).click();
+	await expect(page.getByText('Loynital')).toBeVisible();
+	expect((await audio(page)).open).toBe(0);
+	await page.keyboard.type('4071');
+	await page.getByRole('button', { name: 'Ein partur afturat' }).click();
+	await page.getByRole('button', { name: 'Aftur' }).click();
+	await page.getByRole('button', { name: 'Partur 3' }).click();
+	await expect(qualityOptions(page)).toHaveCount(3);
+	expect((await audio(page)).atLoads).toEqual([0, 0, 0]);
 });

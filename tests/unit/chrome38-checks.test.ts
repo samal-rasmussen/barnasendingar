@@ -253,6 +253,14 @@ const probes: Probe[] = [
 		code: "console.log(document.createElement('canvas').getContext('webgl2'));",
 		caughtBy: ['scan']
 	},
+	...['createStereoPanner()', 'createConstantSource()', "audioWorklet.addModule('/a.js')"].map(
+		(call): Probe => ({
+			feature: `AudioContext.${call}`,
+			extension: '.js',
+			code: `console.log(new AudioContext().${call});`,
+			caughtBy: ['scan']
+		})
+	),
 	{
 		feature: 'WebAssembly',
 		extension: '.js',
