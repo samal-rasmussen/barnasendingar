@@ -2965,7 +2965,18 @@
 		"img": "https://kvf.fo/sites/default/files/styles/news_xtra_xtra_large_2/public/folk_og_dolgar_0_2.jpg?itok=ZXNcSrUX",
 		"title": "Fólk og Dólgar í Kardumummubýnum",
 		"url": "https://kvf.fo/vit/sending/sv/folk-og-dolgar-i-kardumummubynum",
-		"episodes": []
+		"episodes": [
+			{
+				"date": "2026-12-22",
+				"id": "folk-og-dolgar-i-kardumummubynum?sid=218432",
+				"img": "https://kvf.fo/sites/default/files/styles/news_xtra_xtra_large/public/design_uden_navn_32.png?itok=XH5jmHqg",
+				"mediaId": "BTA00760_Folk_og_dolgar_STEREO_1",
+				"showTitle": "Fólk og Dólgar í Kardumummubýnum",
+				"sortKey": "date: 2026-12-22 id: folk-og-dolgar-i-kardumummubynum?sid=218432",
+				"title": "Fólk og dólgar í Kardumummubýnum",
+				"url": "https://kvf.fo/vit/sending/sv/folk-og-dolgar-i-kardumummubynum?sid=218432"
+			}
+		]
 	},
 	{
 		"img": "https://kvf.fo/sites/default/files/styles/news_xtra_xtra_large_2/public/hugo_mynd.png?itok=KQELJPT1",

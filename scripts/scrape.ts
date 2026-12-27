@@ -15,6 +15,8 @@ const collator = new Intl.Collator(undefined, {
 const urlPrefix = 'https://kvf.fo';
 const regex = new RegExp(`(var media = ')(.+)';`);
 const showsJsonUrl = new URL('../public/assets/shows.json', import.meta.url);
+// A z char for every char in a date, so that it sorts last
+const missingDate = 'zzzzzzzzzzzzzzzzzzzzzzzzz';
 let episodesCount = 0;
 
 // async function pretty(html: string): Promise<string> {
@@ -91,8 +93,7 @@ function parseEpisodeElement(el: HTMLElement): PartialEpisode | undefined {
 	let date = publish_span?.getAttribute('content');
 	if (date == null || typeof date !== 'string' || date.trim().length === 0) {
 		// console.warn(new Error(`No date found`, { cause: { url, title } }));
-		// Mash the date with a z char for every char in the date, so that it sorts last
-		date = 'zzzzzzzzzzzzzzzzzzzzzzzzz';
+		date = missingDate;
 	}
 	const sortKey = `date: ${date} id: ${id}`;
 
@@ -138,15 +139,47 @@ async function scrapeEpisode(episode: PartialEpisode): Promise<{ mediaId: string
 	return { mediaId };
 }
 
+// Shows with a single video, such as films, can have a player on their page but no episode list.
+// Returns undefined if there is no player with a video either.
+function parsePlayerEpisode(
+	html: string,
+	document: Document,
+	showUrl: string
+): PartialEpisode | undefined {
+	const query = /var __activenode="(\?sid=\d+)"/.exec(html)?.[1];
+	const title = document.querySelector('#sending_uvtitle')?.textContent?.trim();
+	const img = /var __nimage="([^"]+)"/.exec(html)?.[1];
+	if (!regex.test(html) || query == null || !title || img == null) {
+		return;
+	}
+
+	const url = showUrl + query;
+	const id = parseEpisodeId(url);
+	// Shown as dd-mm-yyyy, without a time
+	const publish = document.querySelector('#sending_publish')?.textContent ?? '';
+	const [, day, month, year] = /(\d{2})-(\d{2})-(\d{4})/.exec(publish) ?? [];
+	const date = year == null ? missingDate : `${year}-${month}-${day}`;
+
+	return { date, id, img, showTitle: title, sortKey: `date: ${date} id: ${id}`, title, url };
+}
+
 async function scrapeShow(showUrl: string): Promise<PartialEpisode[]> {
 	const showHtml = await fetchHtml(showUrl);
-	const showDom = new JSDOM(showHtml);
-	// console.log(showHtml);
-	// write showHtml to file
-	// writeFileSync('show.html', showHtml);
+	const { document } = new JSDOM(showHtml).window;
+	const episodes = await scrapeEpisodeList(document);
+	if (episodes.length === 0) {
+		const episode = parsePlayerEpisode(showHtml, document, showUrl);
+		if (episode != null) {
+			episodes.push(episode);
+		}
+	}
+	return episodes;
+}
 
+// Reads the episode list on a show page and on the pages after it.
+async function scrapeEpisodeList(document: Document): Promise<PartialEpisode[]> {
 	const episodes: PartialEpisode[] = [];
-	const cells = showDom.window.document.querySelectorAll<HTMLElement>(
+	const cells = document.querySelectorAll<HTMLElement>(
 		'.quicktabs-tabpage > .quicktabs-views-group'
 	);
 	for (let i = 0; i < cells.length; i++) {
@@ -157,10 +190,11 @@ async function scrapeShow(showUrl: string): Promise<PartialEpisode[]> {
 		}
 	}
 
-	const nextPage = showDom.window.document.querySelector<HTMLAnchorElement>('li.pager-next a');
+	const nextPage = document.querySelector<HTMLAnchorElement>('li.pager-next a');
 	if (nextPage != null) {
 		const nextPageUrl = urlPrefix + nextPage.href;
-		const nextPageEpisodes = await scrapeShow(nextPageUrl);
+		const nextPageDom = new JSDOM(await fetchHtml(nextPageUrl));
+		const nextPageEpisodes = await scrapeEpisodeList(nextPageDom.window.document);
 		episodes.push(...nextPageEpisodes);
 	}
 
@@ -264,6 +298,10 @@ async function run() {
 	const shows: Show[] = [];
 	partialShows.forEach((partialShow) => {
 		const episodes = collectedEpisodes(partialShow.title);
+		if (episodes.length === 0) {
+			log(`Left out, no episodes: ${partialShow.title} (${partialShow.url})`);
+			return;
+		}
 		const show: Show = {
 			...partialShow,
 			episodes
