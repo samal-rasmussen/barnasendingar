@@ -36,8 +36,11 @@
 	 *
 	 * @typedef {{
 	 *   world: Element,
+	 *   field?: Element,
 	 *   animal: HTMLElement,
-	 *   settle: (sunk: number) => void,
+	 *   bed: { x: number, y: number, scale: number },
+	 *   rest: (done: number, progress: number) => void,
+	 *   settle: (progress: number) => void,
 	 *   asleepText: string,
 	 *   night: string,
 	 *   place: (done: number) => void,
@@ -47,8 +50,9 @@
 	 *   place() draws everything with the animal at rest after `done` steps.
 	 *   arrive() and step() move the animal, with progress from 0 to 1 at an
 	 *   even speed: arrive() into the picture, and step() from `done` to the
-	 *   next step. settle() lets it sink down to sleep, from 0 to 1. night
-	 *   is the sound under its breathing (see BS.sleepSound).
+	 *   next step. rest() is the reaction after landing. settle() acts out
+	 *   bedtime as we move in towards bed. The field behind the animal stays
+	 *   still. night is the sound under its breathing (see BS.sleepSound).
 	 *
 	 * @type {Object<string, (total: number) => Drawing>}
 	 */
@@ -172,11 +176,13 @@
 		 */
 		function setSky(steps) {
 			var day = steps / total;
-			var night = Math.max(0, (day - 0.6) / 0.4);
-			setOpacity(view.refs.dusk, Math.min(1, day / 0.7));
+			var night = ease(part(day, 0.58, 0.42));
+			setOpacity(view.refs.dusk, ease(part(day, 0, 0.68)));
 			setOpacity(view.refs.night, night);
-			setOpacity(view.refs.stars, Math.max(0, night * 2 - 1));
-			moveTo(view.refs.sun, 730, 96 + 270 * Math.min(1, day / 0.85));
+			setOpacity(view.refs.shade, night);
+			setOpacity(view.refs.stars, ease(part(day, 0.72, 0.26)));
+			// Facing south, the sun moves right as it sets between the headlands.
+			moveTo(view.refs.sun, 292 + 188 * day, 85 + 250 * ease(part(day, 0, 0.84)));
 		}
 
 		/**
@@ -194,9 +200,17 @@
 		 * @param {number} progress from 0 to 1, when it is asleep
 		 */
 		function doze(progress) {
-			var shut = (progress > 0.35 && progress < 0.45) || progress > 0.65;
-			drawing.settle(ease(Math.min(progress / 0.65, 1)));
-			element.classList.toggle('scene-eyes-shut', shut);
+			var bed = drawing.bed;
+			var t = ease(part(progress, 0, 0.88));
+			// Move the animal and home together on either side of the dusk tint.
+			// The distant hills stay still, even on the closest view (12 steps).
+			moveTo(view.refs.camera, t * bed.x, t * bed.y, 1 + t * (bed.scale - 1));
+			view.refs.scenery.style.transform = view.refs.camera.style.transform;
+			drawing.settle(progress);
+			element.classList.toggle(
+				'scene-eyes-shut',
+				(progress > 0.26 && progress < 0.41) || progress > 0.63
+			);
 			if (progress === 1) {
 				element.classList.add('scene-asleep');
 				setCaption(drawing.asleepText);
@@ -249,7 +263,13 @@
 		function land(callback) {
 			drawing.place(done);
 			setCaption(total - done === 1 ? 'Seinasti parturin' : '');
-			run(done === total ? homeRestMs : restMs, null, callback);
+			run(
+				done === total ? homeRestMs : restMs,
+				function (progress) {
+					drawing.rest(done, progress);
+				},
+				callback
+			);
 		}
 
 		function endStir() {
@@ -272,6 +292,9 @@
 			stirTimer = window.setTimeout(endStir, stirMs / BS.components.scene.speed);
 		}
 
+		if (drawing.field) {
+			BS.dom.replace(view.refs.field, drawing.field);
+		}
 		BS.dom.replace(view.refs.world, drawing.world);
 		BS.dom.replace(view.refs.animal, drawing.animal);
 		drawing.place(done);
@@ -380,7 +403,7 @@
 	 * @returns {number} from 1 for a few steps to 0 for twelve
 	 */
 	function sizeFor(shown) {
-		return (Math.min(150, 560 / shown) - 47) / 103;
+		return Math.max(0, (Math.min(150, 560 / shown) - 47) / 103);
 	}
 
 	/**
@@ -509,15 +532,16 @@
 		var shown = Math.min(total, maxSteps);
 		// Everything shrinks as the islets do.
 		var isletWidth = Math.min(150, 560 / shown);
-		var animalScale = 0.6 + 0.4 * sizeFor(shown);
+		var animalScale = 0.55 + 0.45 * sizeFor(shown);
 		// Where the islets and home stand in the water.
 		var baseY = 410;
+		var zoom = 1.72 / animalScale;
 		var way = layOutWay(total, {
 			steps: world.refs.steps,
 			home: world.refs.home,
 			firstX: margin + isletWidth / 2,
 			// To the left of the burrow.
-			landing: 0.32,
+			landing: 0.29,
 			stepWidth: isletWidth,
 			stepOffset: 0,
 			baseY: baseY,
@@ -534,7 +558,7 @@
 		function spot(done) {
 			return {
 				x: way.spotX(done),
-				y: baseY - (done < total ? (59 * isletWidth) / 150 : (102 * way.homeWidth) / 240)
+				y: baseY - (done < total ? (60 * isletWidth) / 150 : (104 * way.homeWidth) / 240)
 			};
 		}
 
@@ -547,7 +571,7 @@
 		function peak(from, to) {
 			return {
 				x: (from.x + to.x) / 2,
-				y: Math.min(from.y, to.y) - 60 - 0.55 * (to.x - from.x)
+				y: Math.min(from.y, to.y) - Math.min(278, 95 + 0.56 * (to.x - from.x))
 			};
 		}
 
@@ -599,46 +623,188 @@
 			world.refs.steps.appendChild(islet);
 		}
 
+		/**
+		 * Fold the wings and reach for the rock before touching down. A short
+		 * flutter, a glide, then a quicker pair of braking strokes.
+		 *
+		 * @param {Point} at
+		 * @param {number} time from launch to the end of the landing bounce
+		 * @param {boolean} arriving
+		 */
+		function fly(at, time, arriving) {
+			var air = arriving ? 1 : ease(part(time, 0.1, 0.18));
+			var flight = air * (1 - ease(part(time, 0.62, 0.22)));
+			var windUp = arriving ? 0 : pulse(time, 0, 0.12, 0.21);
+			var bounce = pulse(time, 0.8, 0.85, 0.94) - 0.27 * pulse(time, 0.88, 0.94, 1);
+			var brake = pulse(time, 0.56, 0.74, 0.85);
+			var glide = pulse(time, 0.27, 0.47, 0.64);
+			var beat = Math.PI * 2 * (6 * time + 0.65 * ease(part(time, 0.6, 0.21)));
+			var flap = 0.5 + 0.5 * (1 - glide) * Math.cos(beat);
+			var spread =
+				(arriving ? 1 : ease(part(time, 0.04, 0.11))) * (1 - ease(part(time, 0.78, 0.18)));
+			var tilt = arriving ? 6 : -14 * Math.cos(Math.PI * part(time, 0.14, 0.67));
+			var dip = 5 * (1 - glide) * flight * Math.sin(beat - 0.9);
+			moveTo(puffin.element, at.x, at.y + dip * animalScale, animalScale);
+			posePuffin(puffin.refs, {
+				flight: flight,
+				squash: 0.2 * windUp + 0.21 * bounce - 0.07 * pulse(time, 0.13, 0.2, 0.27),
+				wing: spread * (10 + 110 * flap + 18 * brake),
+				nod: flight * tilt + 8 * windUp - 18 * brake + 13 * bounce,
+				swing: spread * (12 * (1 - glide) * Math.sin(beat - 1.2) + 32 * flight) - 18 * brake,
+				stride: brake
+			});
+		}
+
+		/** @param {number} excitement @param {number} tuck */
+		function chick(excitement, tuck) {
+			moveTo(
+				world.refs.chick,
+				58 - 17 * excitement - 7 * tuck,
+				-104 - 13 * excitement,
+				1 - 0.07 * tuck,
+				-11 * excitement - 8 * tuck
+			);
+		}
+
 		return {
 			world: world.element,
 			animal: puffin.element,
 			asleepText: 'Lundin svevur. Sov væl!',
 			night: 'waves',
+			bed: { x: stageWidth * (1 - zoom), y: 380 - spot(total).y * zoom, scale: zoom },
 
 			place: function (done) {
-				puffin.element.classList.remove('scene-flying');
 				way.place(done);
 				moveTo(puffin.element, way.toStage(spot(done).x, done), spot(done).y, animalScale);
+				posePuffin(puffin.refs, {});
+				chick(0, 0);
 			},
 
 			arrive: function (done, progress) {
-				var eased = ease(progress);
 				var to = { x: way.toStage(spot(done).x, done), y: spot(done).y };
-				var at = curvePoint({ x: -90, y: 150 }, { x: to.x * 0.6, y: 130 }, to, eased);
-				puffin.element.classList.add('scene-flying');
-				moveTo(puffin.element, at.x, at.y, animalScale, 8 * Math.sin(Math.PI * eased));
+				var t = part(progress, 0, 0.81);
+				var at = curvePoint({ x: -154, y: 182 }, { x: to.x + 62, y: 165 }, to, t);
+				fly(at, progress, true);
 			},
 
 			step: function (done, progress) {
-				var eased = ease(progress);
 				var from = spot(done);
 				var to = spot(done + 1);
-				var at = curvePoint(from, peak(from, to), to, eased);
-				puffin.element.classList.add('scene-flying');
-				way.scroll(done + eased);
-				moveTo(
-					puffin.element,
-					way.toStage(at.x, done + eased),
-					at.y,
-					animalScale,
-					-12 * Math.cos(Math.PI * eased)
-				);
+				var t = part(progress, 0.14, 0.67);
+				// A short run-up to cruising speed, then brake just before landing.
+				t = 0.62 * t + 0.38 * ease(t);
+				var at = curvePoint(from, peak(from, to), to, t);
+				way.scroll(done + t);
+				at.x = way.toStage(at.x, done + t);
+				fly(at, progress, false);
+				if (done === total - 1) {
+					chick(pulse(progress, 0.35, 0.48, 0.57) + pulse(progress, 0.58, 0.68, 0.79), 0);
+				}
 			},
 
-			settle: function (sunk) {
-				squash(puffin.refs.settle, sunk);
+			rest: function (done, progress) {
+				var look = pulse(progress, 0, 0.31, 0.82);
+				posePuffin(puffin.refs, {
+					nod: done === total ? 14 * look : -12 * look,
+					wing: done === total ? 0 : 33 * look + 16 * pulse(progress, 0.41, 0.51, 0.64),
+					swing: -9 * look
+				});
+				puffin.element.classList.toggle('scene-happy', look > 0.7 && done < total);
+			},
+
+			settle: function (progress) {
+				// Offer the catch, then lift the head once before tucking in.
+				var offer = pulse(progress, 0.02, 0.28, 0.48);
+				var tuck = ease(part(progress, 0.48, 0.38));
+				var eaten = ease(part(progress, 0.22, 0.11));
+				var heart = part(progress, 0.27, 0.37);
+				posePuffin(puffin.refs, {
+					squash: 0.12 * offer + 0.2 * tuck,
+					nod: 37 * offer + 25 * tuck,
+					gape: offer * 0.38,
+					swing: -85 * offer,
+					tuck: tuck
+				});
+				chick(offer, tuck);
+				setOpacity(world.refs.steps, 1 - ease(part(progress, 0, 0.45)));
+				setOpacity(puffin.refs.catch, 1 - eaten);
+				moveTo(
+					world.refs.heart,
+					44 + 9 * Math.sin(Math.PI * heart),
+					-179 - 46 * heart,
+					0.5 + 0.65 * ease(part(heart, 0, 0.37)),
+					-13 + 22 * heart
+				);
+				setOpacity(world.refs.heart, pulse(heart, 0, 0.35, 1));
 			}
 		};
+	}
+
+	/**
+	 * The bird pivots about the chest. Its head and feet travel in opposite
+	 * directions as it levels out. The bill hinges just below the cheek.
+	 *
+	 * @param {Object<string,HTMLElement>} refs
+	 * @param {{flight?:number, wing?:number, nod?:number, swing?:number,
+	 * stride?:number, squash?:number, full?:number, gape?:number, tuck?:number}} pose
+	 * @returns {Point} centre of the open bill, relative to the feet
+	 */
+	function posePuffin(refs, pose) {
+		var flight = pose.flight || 0;
+		var squash = pose.squash || 0;
+		var full = pose.full || 0;
+		var stride = pose.stride || 0;
+		var nod = pose.nod || 0;
+		var angle = (nod * Math.PI) / 180;
+		var tuck = pose.tuck || 0;
+		var chestY = -54 + 30 * squash - 5 * full + 9 * tuck;
+		var neckX = 6 + 40 * flight + 10 * full - 8 * tuck;
+		var neckY = -96 + 34 * flight + 78 * squash - 10 * full + 14 * tuck;
+		var wing = pose.wing || 0;
+		moveTo(
+			refs.farFoot,
+			15 - 56 * flight + 7 * stride,
+			-13 - 9 * tuck - 16 * flight - 8 * Math.max(0, stride),
+			0.94,
+			66 * flight - 20 * stride
+		);
+		moveTo(
+			refs.foot,
+			-18 - 35 * flight - 9 * stride,
+			-13 - 9 * tuck - 20 * flight + 8 * Math.min(0, stride),
+			1,
+			58 * flight + 20 * stride
+		);
+		moveTo(
+			refs.body,
+			5 * full,
+			chestY,
+			1 + 0.46 * full + 0.34 * squash,
+			53 * flight,
+			1 - squash + 0.09 * full - 0.14 * flight
+		);
+		moveTo(refs.farWing, 14, chestY - 12, 0.9 * flight, wing + 12);
+		moveTo(
+			refs.wing,
+			-14 - 10 * full,
+			chestY - 15 + 8 * squash,
+			0.87 + 0.33 * flight + 0.08 * full,
+			wing - 6 + 7 * tuck
+		);
+		moveTo(refs.head, neckX, neckY, 1, nod);
+		moveTo(refs.jaw, 36, -7, 1, 32 * (pose.gape || 0));
+		moveTo(refs.catch, 60, -3, 1, pose.swing || 0);
+		return { x: neckX + 68 * Math.cos(angle), y: neckY + 68 * Math.sin(angle) };
+	}
+
+	/**
+	 * @param {string} template
+	 * @returns {Element} a stretch of coast with grass in front
+	 */
+	function meadow(template) {
+		var field = BS.templates.clone(template);
+		BS.dom.replace(field.refs.meadow, BS.templates.clone('scene-meadow').element);
+		return field.element;
 	}
 
 	/**
@@ -651,18 +817,19 @@
 	function drawFish(total) {
 		var world = BS.templates.clone('scene-fish-world');
 		var front = BS.templates.clone('scene-eater');
+		var puffin = BS.templates.clone('scene-puffin');
 		var shown = Math.min(total, maxSteps);
 		var perRow = 6;
 		var columns = Math.min(shown, perRow);
 		// The grass to the right of the puffin, where the fish lie.
-		var grassLeft = 322;
+		var grassLeft = 332;
 		var grassWidth = stageWidth - margin - grassLeft;
 		var cell = Math.min(grassWidth / columns, 240);
 		var firstX = grassLeft + (grassWidth - columns * cell) / 2 + cell / 2;
 		var fishScale = (0.92 * cell) / 100;
-		var puffinX = 160;
-		var puffinY = 488;
-		var puffinScale = 1.4;
+		var puffinX = 171;
+		var puffinY = 465;
+		var puffinScale = 1.42;
 		// The fish still to be eaten that show, the next one first.
 		/** @type {HTMLElement[]} */
 		var fishes = [];
@@ -695,7 +862,7 @@
 			var inFront = slot < perRow;
 			return {
 				x: firstX + (inFront ? slot : slot - perRow) * cell,
-				y: shown <= perRow ? 490 : inFront ? 510 : 440
+				y: shown <= perRow ? 469 : inFront ? 491 : 424
 			};
 		}
 
@@ -712,37 +879,8 @@
 			return drawn;
 		}
 
-		/**
-		 * Shows how full the puffin is, and how its head is held. The body is
-		 * scaled, and the head rides on top of it.
-		 *
-		 * @param {number} eaten with part of a fish while swallowing
-		 * @param {number} degrees
-		 * @returns {Point} where its open bill is, in the picture
-		 */
-		function pose(eaten, degrees) {
-			var full = eaten / total;
-			var angle = (degrees * Math.PI) / 180;
-			var neckX = 10 * full;
-			var neckY = -98 * (1 + 0.1 * full);
-			// The bill, from the neck.
-			var billX = 60;
-			var billY = -18;
-			front.refs.body.style.transform =
-				'translate3d(' +
-				(8 * full).toFixed(1) +
-				'px, 0, 0) scale(' +
-				(1 + 0.55 * full).toFixed(3) +
-				', ' +
-				(1 + 0.1 * full).toFixed(3) +
-				')';
-			moveTo(front.refs.head, neckX, neckY, 1, degrees);
-			return {
-				x: puffinX + puffinScale * (neckX + billX * Math.cos(angle) - billY * Math.sin(angle)),
-				y: puffinY + puffinScale * (neckY + billX * Math.sin(angle) + billY * Math.cos(angle))
-			};
-		}
-
+		BS.dom.replace(front.refs.puffin, puffin.element);
+		puffin.element.classList.add('scene-eater');
 		// The prints that the fish leave in the grass lie under them from the
 		// start.
 		for (slot = 0; slot < shown; slot += 1) {
@@ -752,8 +890,10 @@
 		return {
 			world: world.element,
 			animal: front.element,
+			field: meadow('scene-fish-field'),
 			asleepText: 'Lundin er mettur og svevur.',
 			night: 'ripples',
+			bed: { x: 0, y: 462 - puffinY * 1.55, scale: 1.55 },
 
 			place: function (done) {
 				var slot = nextSlot(done);
@@ -780,93 +920,140 @@
 				}
 				moveTo(front.refs.row, 0, 0);
 				setOpacity(world.refs.prints, 1);
-				front.refs.puffin.classList.remove('scene-gaping');
-				moveTo(front.refs.puffin, puffinX, puffinY, puffinScale);
-				pose(done, 0);
+				moveTo(puffin.element, puffinX, puffinY, puffinScale);
+				posePuffin(puffin.refs, { full: done / total });
 			},
 
 			arrive: function (done, progress) {
-				var walked = ease(part(progress, 0, 0.4));
-				// How long one fish falls, and the time between two.
-				var fall = 0.17;
-				var between = Math.min((1 - 0.2 - fall) / Math.max(fishes.length - 1, 1), 0.2);
+				var walked = 1 - Math.pow(1 - part(progress, 0, 0.52), 1.6);
+				var stride = Math.sin(walked * 7 * Math.PI);
+				var fall = 0.235;
+				var between = Math.min((1 - 0.22 - fall) / Math.max(fishes.length - 1, 1), 0.21);
 				setOpacity(world.refs.prints, 0);
-				// The puffin waddles in, and the fish land one at a time.
 				moveTo(
-					front.refs.puffin,
-					-130 + (puffinX + 130) * walked,
-					puffinY,
+					puffin.element,
+					-148 + (puffinX + 148) * walked,
+					puffinY - 8 * Math.abs(stride),
 					puffinScale,
-					walked < 1 ? 5 * Math.sin(walked * 6 * Math.PI) : 0
+					5 * stride
 				);
+				posePuffin(puffin.refs, {
+					full: done / total,
+					stride: stride,
+					wing: 12 * Math.abs(stride),
+					nod: -20 * pulse(progress, 0.32, 0.53, 0.69) + 12 * pulse(progress, 0.59, 0.77, 0.97)
+				});
 				fishes.forEach(function (fish, index) {
 					var to = spot(nextSlot(done) + index);
-					var fallen = part(progress, 0.2 + index * between, fall);
-					// Lands before the end, and then bounces a little.
-					var height =
-						fallen < 0.7
-							? 1 - (fallen / 0.7) * (fallen / 0.7)
-							: 0.05 * Math.sin((Math.PI * (fallen - 0.7)) / 0.3);
-					if (fallen > 0 && fallen < 1) {
-						moveTo(fish, to.x, to.y - height * (to.y + 20), fishScale);
+					var t = part(progress, 0.22 + index * between, fall);
+					var drop = part(t, 0, 0.66);
+					var bounce = part(t, 0.66, 0.34);
+					var height = (1 - drop * drop) * (to.y + 54) + 116 * bounce * (1 - bounce);
+					if (t > 0 && t < 1) {
+						moveTo(fish, to.x, to.y - height, fishScale, 22 * Math.sin(t * Math.PI * 2) * (1 - t));
 					} else {
-						standAt(fish, to.x, fallen ? to.y : -20, fishScale);
+						standAt(fish, to.x, to.y - height, fishScale);
 					}
 				});
 			},
 
 			step: function (done, progress) {
 				var from = spot(nextSlot(done));
-				var flown = ease(part(progress, 0.08, 0.42));
-				var swallowed = part(progress, 0.56, 0.14);
-				// Leans towards the fish, tips the head back to swallow, and
-				// straightens up.
-				var lean = 10 * ease(part(progress, 0, 0.2)) * (1 - ease(part(progress, 0.42, 0.14)));
-				var tip = 24 * ease(part(progress, 0.42, 0.14)) * (1 - ease(part(progress, 0.74, 0.18)));
-				var bill = pose(done + ease(part(progress, 0.68, 0.24)), lean - tip);
-				// Small enough for the bill at the end, and then gone in it.
-				var scale = (fishScale + (Math.min(fishScale, 0.8) - fishScale) * flown) * (1 - swallowed);
-				var degrees = -tip;
-				// The fish's nose goes into the bill.
-				var to = { x: bill.x + 34 * scale, y: bill.y + 21 * scale };
-				var at = curvePoint(from, { x: (from.x + to.x) / 2, y: 110 }, to, flown);
-				front.refs.puffin.classList.toggle('scene-gaping', progress > 0.15 && swallowed < 1);
-				moveTo(fishes[0], at.x, at.y, scale, degrees);
+				var lean = pulse(progress, 0, 0.16, 0.34);
+				var open = ease(part(progress, 0.22, 0.19)) * (1 - ease(part(progress, 0.59, 0.1)));
+				var tip = pulse(progress, 0.27, 0.57, 0.77);
+				var gulp = pulse(progress, 0.62, 0.71, 0.81);
+				var nod = 14 * lean - 34 * tip + 11 * gulp;
+				var eaten = ease(part(progress, 0.66, 0.19));
+				var bill = posePuffin(puffin.refs, {
+					full: (done + eaten) / total,
+					nod: nod,
+					gape: open,
+					squash:
+						0.09 * lean - 0.08 * tip + 0.14 * gulp - 0.045 * pulse(progress, 0.74, 0.83, 0.94),
+					wing: 9 * lean + 44 * tip - 6 * gulp
+				});
+				// The fish springs up tail first, tumbles over, then follows the
+				// moving bill all the way into the mouth. Rotate about its nose.
+				var t = part(progress, 0.14, 0.38);
+				var swallow = ease(part(progress, 0.54, 0.12));
+				var flick = pulse(progress, 0.01, 0.14, 0.21);
+				var scale = (fishScale + (0.77 - fishScale) * ease(t)) * (1 - swallow);
+				var turn = nod * ease(t) - 22 * flick + 52 * Math.sin(2 * Math.PI * t);
+				var angle = (turn * Math.PI) / 180;
+				var nose = curvePoint(
+					{ x: from.x - 45 * fishScale, y: from.y - 21 * fishScale },
+					{ x: from.x - 52, y: 42 },
+					{
+						x: puffinX + puffinScale * (bill.x - 22 * swallow),
+						y: puffinY + puffinScale * (bill.y + 7 * swallow)
+					},
+					1 - (1 - t) * (1 - t)
+				);
+				moveTo(
+					fishes[0],
+					nose.x + scale * (45 * Math.cos(angle) - 21 * Math.sin(angle)),
+					nose.y + scale * (45 * Math.sin(angle) + 21 * Math.cos(angle)),
+					scale,
+					turn
+				);
+				puffin.element.classList.toggle('scene-happy', progress > 0.57 && progress < 0.81);
 				if (waiting(done)) {
-					moveTo(front.refs.row, -cell * ease(part(progress, 0.4, 0.5)), 0);
+					moveTo(front.refs.row, -cell * ease(part(progress, 0.36, 0.48)), 0);
 				}
 			},
 
-			settle: function (sunk) {
-				squash(front.refs.settle, sunk);
+			rest: function (done, progress) {
+				var content = pulse(progress, 0.03, 0.32, 0.72);
+				posePuffin(puffin.refs, {
+					full: done / total,
+					nod: (done ? -11 : 14) * content,
+					wing: -19 * content,
+					squash: 0.045 * content
+				});
+				puffin.element.classList.toggle('scene-happy', done > 0 && content > 0.56);
+			},
+
+			settle: function (progress) {
+				var yawn = pulse(progress, 0.04, 0.27, 0.49);
+				var tuck = ease(part(progress, 0.48, 0.39));
+				posePuffin(puffin.refs, {
+					full: 1,
+					gape: 0.93 * yawn,
+					nod: -21 * yawn + 29 * tuck,
+					wing: 36 * yawn,
+					squash: 0.22 * tuck - 0.04 * yawn,
+					tuck: tuck
+				});
+				setOpacity(world.refs.prints, 1 - ease(part(progress, 0, 0.45)));
 			}
 		};
 	}
 
 	/**
 	 * A lamb jumps over stone walls to the house with the turf roof.
-	 *
 	 * @param {number} total
 	 * @returns {Drawing}
 	 */
 	function drawLamb(total) {
 		var world = BS.templates.clone('scene-lamb-world');
 		var lamb = BS.templates.clone('scene-lamb');
+		var refs = lamb.refs;
 		var size = sizeFor(Math.min(total, maxSteps));
-		var lambScale = 0.62 + 0.53 * size;
+		var lambScale = 0.58 + 0.46 * size;
 		var wallScale = 0.5 + 0.65 * size;
-		// Where the lamb, the walls and the house stand.
 		var baseY = 450;
+		// The cottage sits uphill. The lamb stops in the foreground at its
+		// left edge, clear of the door even when it curls up.
+		var cottageY = baseY - 42 * lambScale;
 		var way = layOutWay(total, {
 			steps: world.refs.steps,
 			home: world.refs.home,
-			firstX: margin + 56 * lambScale,
-			// To the left of the door.
-			landing: 0.24,
+			firstX: margin + 75 * lambScale,
+			landing: 0,
 			stepWidth: 44 * wallScale,
-			// A wall stands half-way between two spots.
 			stepOffset: 0.5,
-			baseY: baseY,
+			baseY: cottageY,
 			drawStep: function (index, done) {
 				var wall = BS.templates.clone('scene-wall').element;
 				wall.classList.toggle('scene-wall-done', index < done);
@@ -874,97 +1061,202 @@
 				world.refs.steps.appendChild(wall);
 			}
 		});
+		// Keep the right edge fixed and the cottage the same width at
+		// bedtime, however many walls there were.
+		var zoom = 420 / way.homeWidth;
+		// Leave room for the stones and the hooves on both sides, even
+		// with twelve walls. Spread out again during the leap.
+		var stance = Math.min(35, (way.gap / 2 - 24 * wallScale - 2) / lambScale - 11);
+		standAt(refs.lights, stageWidth - margin - way.homeWidth / 2, cottageY, way.homeWidth / 240);
+		[refs.farHind, refs.farFore, refs.hind, refs.fore].forEach(function (leg) {
+			leg.appendChild(BS.templates.clone('scene-leg').element);
+		});
 
-		/**
-		 * @param {number} index
-		 * @returns {number} in the steps layer
-		 */
+		/** @param {number} index */
 		function wallX(index) {
 			return way.spotX(index) + way.gap / 2;
 		}
 
 		/**
-		 * @param {number} x in the picture
-		 * @param {number} height over the ground
-		 * @param {boolean} leaping whether its legs are stretched out
-		 * @param {number=} degrees
+		 * The feet stay on the turf through the crouch. In the air the
+		 * forelegs reach first, then the hind legs kick out behind.
+		 *
+		 * @param {number} x
+		 * @param {{height?:number, pitch?:number, reach?:number, kick?:number,
+		 * crouch?:number, ears?:number, nod?:number, tuck?:number, wag?:number}} pose
 		 */
-		function moveLamb(x, height, leaping, degrees) {
-			lamb.element.classList.toggle('scene-leaping', leaping);
-			moveTo(lamb.element, x, baseY - height, lambScale, degrees);
+		function bound(x, pose) {
+			var height = pose.height || 0;
+			var pitch = pose.pitch || 0;
+			var reach = pose.reach || 0;
+			var kick = pose.kick || 0;
+			var crouch = pose.crouch || 0;
+			var tuck = pose.tuck || 0;
+			var ears = pose.ears || 0;
+			var hip = -43 + 17 * crouch + 43 * tuck;
+			var fold = Math.max(0, -hip / 43);
+			moveTo(refs.shadow, x, baseY + 2, lambScale * (1 - 0.003 * height));
+			setOpacity(refs.shadow, 1 - 0.005 * height);
+			moveTo(refs.lamb, x, baseY - height, lambScale, pitch);
+			moveTo(refs.farHind, -0.49 * stance, hip, 0.9, 46 * kick + 56 * tuck, fold);
+			moveTo(refs.hind, -stance - 7 * kick, hip, 1, 72 * kick + 64 * tuck, fold);
+			moveTo(refs.farFore, 0.34 * stance, hip, 0.9, -44 * reach - 56 * tuck, fold);
+			moveTo(refs.fore, stance - 4, hip, 1, -69 * reach - 64 * tuck, fold);
+			moveTo(
+				refs.coat,
+				0,
+				-70 + 14 * crouch + 34 * tuck,
+				1 + 0.08 * crouch,
+				0,
+				1 - 0.09 * crouch - 0.08 * tuck
+			);
+			moveTo(
+				refs.head,
+				32 + 6 * reach + 7 * tuck,
+				-107 + 19 * crouch + 53 * tuck,
+				1,
+				(pose.nod || 0) - 0.5 * pitch + 18 * tuck
+			);
+			moveTo(refs.ear, -16, -15, 1, ears - 25 * tuck);
+			moveTo(refs.scarf, 14, -32, 1, 19 * reach + ears * 0.45);
+			moveTo(refs.tail, -53, -15, 1, 0.7 * ears - 18 * kick - 38 * tuck + (pose.wag || 0));
 		}
 
 		/**
-		 * Small hops along the ground.
-		 *
-		 * @param {number} x in the picture
-		 * @param {number} hops how many so far
+		 * Small bounds have a brief contact and a longer time in the air.
+		 * @param {number} x
+		 * @param {number} hops number of strides including the current fraction
+		 * @param {number} strength
 		 */
-		function hopTo(x, hops) {
-			var up = Math.abs(Math.sin(Math.PI * hops));
-			moveLamb(x, 16 * lambScale * up, up > 0.5);
+		function trot(x, hops, strength) {
+			var cycle = hops % 1;
+			var air = part(cycle, 0.12, 0.73);
+			var up = 4 * air * (1 - air) * strength;
+			bound(x, {
+				height: 25 * lambScale * up,
+				reach: 0.63 * up,
+				kick: 0.46 * up,
+				pitch: -5 * up * Math.cos(Math.PI * air),
+				crouch: 0.29 * strength * (pulse(cycle, 0, 0.07, 0.15) + pulse(cycle, 0.82, 0.9, 1)),
+				ears: strength * 18 * Math.sin(2 * Math.PI * cycle),
+				nod: 4 * up
+			});
 		}
 
 		return {
 			world: world.element,
 			animal: lamb.element,
+			field: meadow('scene-lamb-field'),
 			asleepText: 'Lambið er komið heim og svevur.',
 			night: 'wind',
+			bed: { x: (stageWidth - margin) * (1 - zoom), y: 453 - baseY * zoom, scale: zoom },
 
 			place: function (done) {
 				way.place(done);
-				moveLamb(way.toStage(way.spotX(done), done), 0, false);
+				bound(way.toStage(way.spotX(done), done), {});
 			},
 
 			arrive: function (done, progress) {
 				var to = way.toStage(way.spotX(done), done);
-				hopTo(-100 + (to + 100) * ease(progress), 5 * ease(progress));
+				var t = 1 - Math.pow(1 - progress, 1.42);
+				trot(-125 + (to + 125) * t, 5 * t, 1);
 			},
 
 			step: function (done, progress) {
 				var from = way.spotX(done);
 				var to = way.spotX(done + 1);
 				var wall = wallX(done);
-				var reach = Math.min(way.gap / 2, 130 * lambScale);
-				// Two hops up to the wall, the jump, and two hops after it.
-				var before = part(progress, 0, 0.28);
-				var jump = part(progress, 0.28, 0.44);
-				var after = part(progress, 0.72, 0.28);
+				var reach = Math.min(way.gap / 2, 132 * lambScale);
 				var takeOff = wall - reach;
 				var landing = Math.min(wall + reach, to);
+				var before = part(progress, 0, 0.25);
+				var jump = part(progress, 0.33, 0.32);
+				var after = part(progress, 0.74, 0.26);
 				var x =
 					from + (takeOff - from) * before + (landing - takeOff) * jump + (to - landing) * after;
 				var moved = done + (x - from) / (to - from);
 				way.scroll(moved);
-				if (jump > 0 && jump < 1) {
-					moveLamb(
-						way.toStage(x, moved),
-						// Well over the wall, which is 60 high.
-						4 * jump * (1 - jump) * (60 * wallScale + 50 * lambScale),
-						true,
-						-14 * Math.cos(Math.PI * jump)
-					);
+				x = way.toStage(x, moved);
+				refs.lamb.classList.toggle('scene-happy', jump > 0.24 && jump < 0.68);
+				if (progress < 0.25) {
+					if (takeOff - from > 26) {
+						trot(x, before * 2, Math.min(1, (takeOff - from) / 75));
+					} else {
+						// On closely spaced walls there is no run-up. Size up the jump.
+						var look = pulse(before, 0, 0.56, 1);
+						bound(x, {
+							nod: 13 * look,
+							ears: 27 * look,
+							wag: 20 * look * Math.sin(4 * Math.PI * before)
+						});
+					}
+				} else if (progress > 0.74) {
+					if (to - landing > 26) {
+						trot(x, after * 2, Math.min(1, (to - landing) / 75));
+					} else {
+						var shake = pulse(after, 0, 0.27, 0.89);
+						bound(x, {
+							nod: -7 * shake,
+							ears: shake * 27 * Math.sin(3 * Math.PI * after),
+							wag: 20 * shake
+						});
+					}
 				} else {
-					hopTo(way.toStage(x, moved), 2 * before + 2 * after);
+					var lift = 4 * jump * (1 - jump);
+					var push = pulse(progress, 0.25, 0.31, 0.35);
+					var land = pulse(progress, 0.64, 0.675, 0.74);
+					bound(x, {
+						height: lift * (65 * wallScale + 78 * lambScale),
+						pitch: -18 * Math.sin(2 * Math.PI * jump),
+						reach: pulse(jump, 0, 0.35, 0.94),
+						kick: pulse(jump, 0.07, 0.62, 1),
+						crouch: push + 0.92 * land,
+						ears: -23 * push + 31 * lift - 38 * land,
+						nod: 11 * push - 10 * lift + 12 * land
+					});
 				}
 			},
 
-			// It lies down: the legs fold away and the coat sinks to the ground.
-			settle: function (sunk) {
-				lamb.refs.legs.style.transform = 'scale(1, ' + (1 - sunk).toFixed(3) + ')';
-				moveTo(lamb.refs.settle, 0, 31 * sunk);
+			rest: function (done, progress) {
+				var pride = pulse(progress, 0.02, 0.34, 0.8);
+				var twitch = pulse(progress, 0.31, 0.39, 0.48);
+				bound(way.toStage(way.spotX(done), done), {
+					nod: -10 * pride,
+					ears: 16 * pride - 39 * twitch,
+					wag: 28 * pride * Math.sin(8 * Math.PI * progress)
+				});
+				refs.lamb.classList.toggle('scene-happy', pride > 0.81);
+			},
+
+			settle: function (progress) {
+				var nod = pulse(progress, 0.02, 0.31, 0.48);
+				var tuck = ease(part(progress, 0.51, 0.35));
+				setOpacity(refs.lights, ease(part(progress, 0.04, 0.29)));
+				setOpacity(world.refs.steps, 1 - ease(part(progress, 0, 0.45)));
+				bound(way.toStage(way.spotX(total), total), {
+					nod: 16 * nod - 8 * pulse(progress, 0.32, 0.48, 0.63),
+					ears:
+						-18 * nod +
+						28 * pulse(progress, 0.34, 0.43, 0.55) -
+						12 * pulse(progress, 0.69, 0.84, 0.95),
+					crouch: 0.26 * nod,
+					tuck: tuck
+				});
 			}
 		};
 	}
 
 	/**
-	 * Lets a puffin sink a little on its feet.
-	 *
-	 * @param {HTMLElement} layer
-	 * @param {number} sunk from 0 to 1
+	 * Ease out to a key pose and back. Times outside the beat give zero.
+	 * @param {number} time
+	 * @param {number} start
+	 * @param {number} peak
+	 * @param {number} end
 	 */
-	function squash(layer, sunk) {
-		layer.style.transform = 'scale(1, ' + (1 - 0.1 * sunk).toFixed(3) + ')';
+	function pulse(time, start, peak, end) {
+		return time < peak
+			? ease(part(time, start, peak - start))
+			: 1 - ease(part(time, peak, end - peak));
 	}
 
 	/**
@@ -1033,8 +1325,9 @@
 	 * @param {number} y
 	 * @param {number=} scale
 	 * @param {number=} degrees
+	 * @param {number=} scaleY
 	 */
-	function moveTo(layer, x, y, scale, degrees) {
+	function moveTo(layer, x, y, scale, degrees, scaleY) {
 		layer.style.transform =
 			'translate3d(' +
 			x.toFixed(1) +
@@ -1044,6 +1337,7 @@
 			(degrees || 0).toFixed(1) +
 			'deg) scale(' +
 			(scale === undefined ? 1 : scale).toFixed(3) +
+			(scaleY === undefined ? '' : ', ' + scaleY.toFixed(3)) +
 			')';
 	}
 })(window, document);

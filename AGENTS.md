@@ -47,7 +47,7 @@ A framework-free single-page app. [`docs/component-model.md`](docs/component-mod
 - **Namespace:** everything hangs on one global, `window.BS`. Each core file adds its own part (`BS.http`, `BS.data`, `BS.limit` and so on), components are functions on `BS.components`, and pages are objects on `BS.pages`.
 - **Folders:** each component and page has a folder with one `.js` and one `.html`. The `.html` holds its `<template>` elements and its `<style>`.
 - **Layers:** components take data in and give callbacks out. They never read `BS.data` or call the router. Pages decide what happens. `core/router.js` is a generic hash router, and `core/routes.js` is this app's route table.
-- **Pages:** front page (`#/`), show (`#/sending/<show>`), episode (`#/sending/<show>/partur/<episode>`), parents (`#/foreldur`) and not-found. The start screen and the sleep page have no address: the route table shows them in place of another page.
+- **Pages:** front page (`#/`), show (`#/sending/<show>`), episode (`#/sending/<show>/partur/<episode>`), parents (`#/foreldur`), scene demo (`#/demo`) and not-found. The route table shows the start screen and the sleep page in place of another page. Neither has its own address.
 - **Video** is HLS from `vod.kringvarp.fo`, played by the `player` component through hls.js, or the browser's own HLS support.
 - **State** lives only in `localStorage`: `watched` (owned by `core/watched.js`), `limit` (owned by `core/limit.js`: the parents' settings, their code and the current trip) and `errorReporterId`. There are no accounts and no server. Removing a key resets it.
 - **Errors** go through `BS.logError`, the only way runtime code logs them. `errors/errors.js` and `boot/boot.js` load first and use only the DOM, so they work whatever else fails to load.
@@ -106,7 +106,7 @@ Format only the files you changed, with `npx prettier --write <files>`. `node --
 
 ### Changing the site
 
-1. Read the doc for what you are about to touch: the Chrome 38 feature doc for any runtime code, the component model for a component or page, and `docs/tvs.md` for video, fullscreen, sound or key handling.
+1. Read the Chrome 38 feature doc for any runtime code, the component model for a component or page, and `docs/tvs.md` for video, fullscreen, sound or key handling. Before adding or changing a scene, read [the animation guide](docs/scene-animation.md).
 2. Make the change, and add or update tests for it (see [Tests](#tests)).
 3. Run `node --run check`, `node --run lint` and `node --run test`.
 4. Re-read the change against the Chrome 38 feature doc.
@@ -182,6 +182,7 @@ Project docs live in [`docs/`](docs/), one subject per file. Add new ones there 
 | -------------------------------------------------------------------------- | --------------------------------------------------------------------------------- |
 | [`docs/chrome38-features.md`](docs/chrome38-features.md)                   | What the LG's browser supports, and which tools check it.                         |
 | [`docs/component-model.md`](docs/component-model.md)                       | How components and pages are built, loaded and put together.                      |
+| [`docs/scene-animation.md`](docs/scene-animation.md)                       | How to draw, animate and review the interludes in the scene demo.                 |
 | [`docs/tvs.md`](docs/tvs.md)                                               | The two TVs: what is known about each, and what is untested.                      |
 | [`docs/error-reports.md`](docs/error-reports.md)                           | What the app reports when something goes wrong, and how to read the reports.      |
 | [`docs/tv-time-limit-plan.md`](docs/tv-time-limit-plan.md)                 | Implemented plan for the limit. Holds its rules and the approved Faroese wording. |

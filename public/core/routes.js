@@ -92,6 +92,14 @@
 			})
 		},
 		{
+			name: 'demo',
+			path: '/demo',
+			render: unlessAsleep(function (root) {
+				BS.logEvent('Page: demo');
+				return BS.pages.demo.render(root);
+			})
+		},
+		{
 			// Works while the app is asleep too, so parents can wake it.
 			name: 'parents',
 			path: '/foreldur',

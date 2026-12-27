@@ -1,0 +1,106 @@
+<style>
+	.demo {
+		display: flex;
+		flex-direction: column;
+		width: 100%;
+		height: 100vh;
+		background: #101c27;
+	}
+
+	.demo-stage {
+		position: relative;
+		flex: 1 0 auto;
+		min-height: 0;
+	}
+
+	.demo-controls {
+		display: flex;
+		flex-wrap: wrap;
+		justify-content: center;
+		align-items: center;
+		padding: 0.6rem;
+	}
+
+	.demo-controls > * {
+		margin: 0.3rem;
+	}
+
+	.demo-controls .button-lit {
+		background: #ffe69b;
+	}
+
+	.demo-controls .button:focus,
+	.demo-controls .select:focus {
+		outline: 3px solid #86d7ed;
+		outline-offset: 2px;
+	}
+
+	.demo-group {
+		display: flex;
+		align-items: center;
+	}
+
+	.demo-group .select {
+		min-width: 4rem;
+	}
+
+	@media screen and (max-width: 785px) and (orientation: portrait) {
+		.demo-stage {
+			flex: none;
+			height: 56.25vw;
+		}
+	}
+
+	@media screen and (max-width: 785px) {
+		.demo-controls .button:not(.button-icon) {
+			padding: 0.6em;
+		}
+	}
+</style>
+<template id="demo-page">
+	<div class="demo">
+		<div class="demo-stage" data-ref="stage"></div>
+		<div class="demo-controls">
+			<button
+				type="button"
+				class="button button-icon"
+				aria-label="Forsíða"
+				title="Forsíða"
+				data-ref="home"
+			>
+				<svg class="icon" aria-hidden="true" focusable="false">
+					<use xlink:href="#icon-back"></use>
+				</svg>
+			</button>
+			<button type="button" class="button" data-ref="puffin">Lundin</button>
+			<button type="button" class="button" data-ref="lamb">Lambið</button>
+			<button type="button" class="button" data-ref="fish">Fiskarnir</button>
+			<label class="demo-group">
+				<span class="select-label">Partar</span>
+				<select class="select" data-ref="total">
+					<option>1</option>
+					<option>2</option>
+					<option selected>3</option>
+					<option>4</option>
+					<option>5</option>
+					<option>6</option>
+					<option>7</option>
+					<option>8</option>
+					<option>9</option>
+					<option>10</option>
+					<option>11</option>
+					<option>12</option>
+					<option>13</option>
+					<option>14</option>
+				</select>
+			</label>
+			<select class="select" aria-label="Byrja" data-ref="start">
+				<option value="all">Øll ferðin</option>
+				<option value="middle">Á veg</option>
+				<option value="last">Seinasta stigið</option>
+				<option value="sleep">Sovnað</option>
+			</select>
+			<button type="button" class="button" data-ref="replay">Vís aftur</button>
+		</div>
+	</div>
+</template>

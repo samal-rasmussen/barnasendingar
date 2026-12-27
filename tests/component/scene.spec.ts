@@ -30,8 +30,8 @@ const box = async (locator: Locator) => (await locator.boundingBox())!;
 const left = (page: Page) => page.locator('.scene-arc:not(.scene-arc-done)');
 const taken = (page: Page) => page.locator('.scene-arc-done');
 const caption = (page: Page) => page.locator('.scene-caption');
-const sitting = (page: Page) => page.locator('.scene-sitting svg');
-const home = (page: Page) => page.locator('.scene-home svg');
+const puffin = (page: Page) => page.locator('.scene-puffin [data-ref="body"] svg');
+const home = (page: Page) => page.locator('.scene-home > svg');
 const isAsleep = (page: Page) =>
 	page
 		.locator('.scene-animal .scene-eye-shut')
@@ -52,17 +52,42 @@ test('draws the steps of the trip, and shows one more done after each', async ({
 	await expect(taken(page)).toHaveCount(1);
 	await expect(left(page)).toHaveCount(3);
 	await expect(caption(page)).toBeHidden();
-	const before = await box(sitting(page));
+	const before = await box(puffin(page));
 
 	await run(page, 'step');
 	await expect(taken(page)).toHaveCount(2);
 	await expect(left(page)).toHaveCount(2);
 	await expect(caption(page)).toBeHidden();
-	expect((await box(sitting(page))).x).toBeGreaterThan(before.x + 100);
+	expect((await box(puffin(page))).x).toBeGreaterThan(before.x + 100);
 
 	await run(page, 'step');
 	await expect(left(page)).toHaveCount(1);
 	await expect(caption(page)).toHaveText('Seinasti parturin');
+});
+
+test('the sun moves right and down before setting behind the hills', async ({ page }) => {
+	const sunlight = page.locator('[data-ref="sun"] svg');
+	const sunInView = () =>
+		sunlight.evaluate((sun) => {
+			const { x, y, width, height } = sun.getBoundingClientRect();
+			// The moon still receives hits while its layer is transparent.
+			const shape = document
+				.elementsFromPoint(x + width / 2, y + height / 2)
+				.find(
+					(element) => element instanceof SVGGeometryElement && !element.closest('.scene-stars')
+				);
+			return sun.contains(shape || null);
+		});
+	await mount(page, 4, 0, 'lamb');
+	await expect.poll(sunInView).toBe(true);
+	const start = await box(sunlight);
+	await run(page, 'step');
+	const later = await box(sunlight);
+	expect(later.x).toBeGreaterThan(start.x);
+	expect(later.y).toBeGreaterThan(start.y);
+	expect(await sunInView()).toBe(true);
+	await run(page, 'step');
+	expect(await sunInView()).toBe(false);
 });
 
 test('up to twelve steps all lie inside the picture, without overlapping', async ({ page }) => {
@@ -87,22 +112,22 @@ test('up to twelve steps all lie inside the picture, without overlapping', async
 
 test('with more than twelve steps left, scrolls until home comes into view', async ({ page }) => {
 	await mount(page, 14, 0);
-	const start = await box(sitting(page));
+	const start = await box(puffin(page));
 	expect((await box(home(page))).x).toBeGreaterThanOrEqual(stage.width);
 
 	await run(page, 'step');
-	expect((await box(sitting(page))).x).toBeCloseTo(start.x, 0);
+	expect((await box(puffin(page))).x).toBeCloseTo(start.x, 0);
 	expect((await box(home(page))).x).toBeGreaterThanOrEqual(stage.width);
 
 	await run(page, 'step');
-	expect((await box(sitting(page))).x).toBeCloseTo(start.x, 0);
+	expect((await box(puffin(page))).x).toBeCloseTo(start.x, 0);
 	const arrived = await box(home(page));
 	expect(arrived.x + arrived.width).toBeLessThanOrEqual(stage.width);
 	await expect(left(page)).toHaveCount(12);
 
 	// From here on the animal moves, not the picture.
 	await run(page, 'step');
-	expect((await box(sitting(page))).x).toBeGreaterThan(start.x + 30);
+	expect((await box(puffin(page))).x).toBeGreaterThan(start.x + 30);
 	expect(await box(home(page))).toEqual(arrived);
 });
 
@@ -110,13 +135,13 @@ test('the animal comes into the picture from outside it', async ({ page }) => {
 	await setSpeed(page, 0.01);
 	await mount(page, 3, 0);
 	await page.evaluate(() => window.testScene.arrive());
-	const flying = await box(page.locator('.scene-flight svg').first());
+	const flying = await box(page.locator('.scene-bill'));
 	expect(flying.x + flying.width).toBeLessThanOrEqual(30);
 
 	await setSpeed(page, 100);
 	await run(page, 'arrive');
-	const landed = await box(sitting(page));
-	const islet = await box(page.locator('.scene-islet svg').first());
+	const landed = await box(page.locator('.scene-puffin [data-ref="foot"] svg'));
+	const islet = await box(page.locator('.scene-islet svg path').first());
 	expect(landed.x).toBeGreaterThan(0);
 	expect(Math.abs(landed.y + landed.height - islet.y)).toBeLessThan(15);
 	await expect(taken(page)).toHaveCount(0);
@@ -165,6 +190,33 @@ test('fits its container, also when that changes size', async ({ page }) => {
 	}
 });
 
+test('bedtime brings the face into view even after a long trip', async ({ page }) => {
+	for (const scene of ['puffin', 'lamb', 'fish']) {
+		await mount(page, 12, 11, scene);
+		await run(page, 'step');
+		const head = page.locator('.scene-animal .scene-peek > svg').first();
+		const awake = await box(head);
+		await run(page, 'fallAsleep');
+		const asleep = await box(head);
+		expect(asleep.width).toBeGreaterThan(awake.width * 1.4);
+		expect(asleep.x).toBeGreaterThan(0);
+		expect(asleep.x + asleep.width).toBeLessThan(stage.width);
+		expect(asleep.y).toBeGreaterThan(75);
+		expect(asleep.y + asleep.height).toBeLessThan(stage.height);
+	}
+});
+
+test('the puffin delivers its catch to the chick before sleeping', async ({ page }) => {
+	await mount(page, 3, 2);
+	const fish = page.locator('.scene-catch');
+	await run(page, 'step');
+	await expect(fish).toHaveCSS('opacity', '1');
+	await run(page, 'fallAsleep');
+	await expect(fish).toHaveCSS('opacity', '0');
+	await mount(page, 3, 3);
+	await expect(fish).toHaveCSS('opacity', '0');
+});
+
 test('calls nobody back after destroy', async ({ page }) => {
 	await setSpeed(page, 50);
 	await mount(page, 3, 0);
@@ -186,6 +238,19 @@ test('an unknown scene shows the puffin', async ({ page }) => {
 test.describe('the fish', () => {
 	const fishes = (page: Page) => page.locator('.scene-animal ~ .scene-layer .scene-fish svg');
 	const belly = (page: Page) => page.locator('.scene-eater [data-ref="body"] svg');
+
+	test('the foreground flowers stay below both rows of fish', async ({ page }) => {
+		await mount(page, 12, 0, 'fish');
+		const flowers = page.locator('.scene-breeze-right use');
+		const top = await flowers.evaluateAll((heads) =>
+			Math.min(...heads.map((head) => head.getBoundingClientRect().top))
+		);
+		const bottom = await fishes(page).evaluateAll((row) =>
+			Math.max(...row.map((fish) => fish.getBoundingClientRect().bottom))
+		);
+		expect(Number.isFinite(top)).toBe(true);
+		expect(top).toBeGreaterThan(bottom);
+	});
 
 	test('the puffin eats one per step, and its belly grows', async ({ page }) => {
 		await mount(page, 3, 0, 'fish');
@@ -264,7 +329,29 @@ test.describe('the fish', () => {
 test.describe('the lamb', () => {
 	const walls = (page: Page) => page.locator('.scene-wall');
 	const jumped = (page: Page) => page.locator('.scene-wall-done');
-	const legs = (page: Page) => page.locator('.scene-legs svg');
+	const hind = (page: Page) => page.locator('.scene-lamb [data-ref="hind"] svg');
+	const fore = (page: Page) => page.locator('.scene-lamb [data-ref="fore"] svg');
+
+	test('clears the wall in midair and lands between closely spaced walls', async ({ page }) => {
+		await page.clock.install({ time: new Date(0) });
+		await page.clock.pauseAt(new Date(1000));
+		await setSpeed(page, 1);
+		await mount(page, 12, 5, 'lamb');
+		await page.evaluate(() => window.testScene.step());
+		await page.clock.runFor(2750);
+		const wall = await box(walls(page).nth(5).locator('svg'));
+		const back = await box(hind(page));
+		const front = await box(fore(page));
+		expect(back.x).toBeLessThan(wall.x);
+		expect(front.x + front.width).toBeGreaterThan(wall.x + wall.width);
+		expect(Math.max(back.y + back.height, front.y + front.height)).toBeLessThan(wall.y);
+
+		await page.clock.runFor(5000);
+		const landed = await box(fore(page));
+		const next = await box(walls(page).nth(6).locator('svg'));
+		expect((await box(hind(page))).x).toBeGreaterThan(wall.x + wall.width);
+		expect(landed.x + landed.width).toBeLessThan(next.x);
+	});
 
 	test('jumps one wall per step, to the house', async ({ page }) => {
 		await mount(page, 3, 0, 'lamb');
@@ -276,17 +363,22 @@ test.describe('the lamb', () => {
 			await expect(walls(page)).toHaveCount(3);
 			await expect(jumped(page)).toHaveCount(done);
 			await expect(caption(page)).toHaveText(done === 2 ? 'Seinasti parturin' : '');
-			const { x, width } = await box(legs(page));
+			const back = await box(hind(page));
+			const front = await box(fore(page));
 			for (let i = 0; i < 3; i += 1) {
 				const wall = await box(walls(page).nth(i).locator('svg'));
 				if (i < done) {
-					expect(wall.x + wall.width).toBeLessThan(x);
+					expect(wall.x + wall.width).toBeLessThan(back.x);
 				} else {
-					expect(wall.x).toBeGreaterThan(x + width);
+					expect(wall.x).toBeGreaterThan(front.x + front.width);
 				}
 			}
 		}
-		expect((await box(legs(page))).x).toBeGreaterThan((await box(home(page))).x);
+		const cottage = await box(home(page));
+		const front = await box(fore(page));
+		expect((await box(hind(page))).x).toBeLessThan(cottage.x);
+		expect(front.x).toBeGreaterThan(cottage.x);
+		expect(front.y + front.height).toBeGreaterThan(cottage.y + cottage.height);
 		expect(await isAsleep(page)).toBe(false);
 	});
 
@@ -306,14 +398,14 @@ test.describe('the lamb', () => {
 
 	test('with more than twelve left, the walls scroll until the house shows', async ({ page }) => {
 		await mount(page, 13, 0, 'lamb');
-		const start = await box(legs(page));
+		const start = await box(hind(page));
 		expect((await box(home(page))).x).toBeGreaterThanOrEqual(stage.width);
 		await run(page, 'step');
-		expect((await box(legs(page))).x).toBeCloseTo(start.x, 0);
+		expect((await box(hind(page))).x).toBeCloseTo(start.x, 0);
 		const house = await box(home(page));
 		expect(house.x + house.width).toBeLessThanOrEqual(stage.width);
 		await run(page, 'step');
-		expect((await box(legs(page))).x).toBeGreaterThan(start.x + 30);
+		expect((await box(hind(page))).x).toBeGreaterThan(start.x + 30);
 		expect(await box(home(page))).toEqual(house);
 	});
 });
@@ -408,6 +500,16 @@ test.describe('asleep for a while', () => {
 			expect(await opacity(page)).toBe(0);
 			await page.evaluate(() => window.testScene.destroy());
 		}
+	});
+
+	test('the breeze in the meadow stops when the scene dims', async ({ page }) => {
+		await setDimAfter(page, 0);
+		await mount(page, 1, 0, 'lamb');
+		const flowers = page.locator('.scene-breeze').first();
+		await expect(flowers).toHaveCSS('animation-play-state', 'running');
+		await run(page, 'step');
+		await run(page, 'fallAsleep');
+		await expect(flowers).toHaveCSS('animation-play-state', 'paused');
 	});
 
 	test('after the set time the sound fades and it darkens, and a key press only stirs it', async ({

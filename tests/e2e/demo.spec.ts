@@ -1,0 +1,35 @@
+import { test, expect, scene, storedWatched } from './app.ts';
+
+test('the demo plays each trip to bedtime without using episodes or changing the limit', async ({
+	page,
+	playlistRequests
+}) => {
+	await page.goto('/#/demo');
+	await expect(page.getByRole('button', { name: 'Lundin' })).toBeFocused();
+	for (const [name, caption] of [
+		['Lundin', 'Lundin svevur. Sov væl!'],
+		['Lambið', 'Lambið er komið heim og svevur.'],
+		['Fiskarnir', 'Lundin er mettur og svevur.']
+	] as const) {
+		await page.getByRole('button', { name }).press('Enter');
+		await expect(scene(page).locator('.scene-caption')).toHaveText(caption);
+	}
+	expect(playlistRequests).toEqual([]);
+	expect(await storedWatched(page)).toEqual({});
+	expect(await page.evaluate(() => localStorage.getItem('limit'))).toBeNull();
+});
+test('the demo can skip to the last step, replay and leave mid-trip', async ({ page }) => {
+	await page.goto('/#/demo');
+	await page.evaluate(() => {
+		window.BS.components.scene.speed = 1;
+	});
+	await page.getByLabel('Partar').selectOption({ label: '12' });
+	await page.getByLabel('Byrja').selectOption('last');
+	await expect(page.locator('.scene-arc-done')).toHaveCount(11);
+	await page.getByRole('button', { name: 'Vís aftur' }).press('Enter');
+	await expect(scene(page)).toHaveCount(1);
+	await expect(page.locator('.scene-arc-done')).toHaveCount(11);
+	await page.getByRole('button', { name: 'Forsíða' }).press('Enter');
+	await expect(page).toHaveURL(/#\/$/);
+	await expect(scene(page)).toHaveCount(0);
+});
