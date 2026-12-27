@@ -124,13 +124,11 @@ Format only the files you changed, with `npx prettier --write <files>`. `node --
 
 ### Tests
 
-Put each test in the lowest tier that can show the behaviour, and write one test per behaviour, not per detail.
+Read [Writing tests](docs/testing.md) before adding or changing tests. Write one test per behaviour in the lowest tier that can show it. Check whether an existing test already reaches the state you need.
 
 - **Unit** (`tests/unit/`, Node's test runner): logic that needs no DOM, loaded into a sandbox with `loadRuntime()`. The static checks are here too.
 - **Component** (`tests/component/`, Playwright): one component on a blank page, through `loadComponents()`.
 - **E2E** (`tests/e2e/`, Playwright): the whole app. Import `test` and `expect` from `tests/e2e/app.ts`, which serves the fixture catalogue, fakes the HLS playlist and blocks all other outside requests. Pages are tested here.
-
-Playwright records traces on CI and keeps them for failures. To trace a local run, pass `--trace=on`, for example `node --run test:e2e -- tests/e2e/demo.spec.ts --trace=on`.
 
 ### When a check fails
 
@@ -193,6 +191,7 @@ Project docs live in [`docs/`](docs/), one subject per file. Add new ones there 
 | -------------------------------------------------------------------------- | --------------------------------------------------------------------------------- |
 | [`docs/chrome38-features.md`](docs/chrome38-features.md)                   | What the LG's browser supports, and which tools check it.                         |
 | [`docs/component-model.md`](docs/component-model.md)                       | How components and pages are built, loaded and put together.                      |
+| [`docs/testing.md`](docs/testing.md)                                       | How to choose a test tier, use the fixtures and catch regressions.                |
 | [`docs/scene-animation.md`](docs/scene-animation.md)                       | How to draw, animate and review the interludes in the scene demo.                 |
 | [`docs/tvs.md`](docs/tvs.md)                                               | The two TVs: what is known about each, and what is untested.                      |
 | [`docs/error-reports.md`](docs/error-reports.md)                           | What the app reports when something goes wrong, and how to read the reports.      |
