@@ -1,8 +1,10 @@
+import tsParser from '@babel/eslint-parser';
 import js from '@eslint/js';
 import htmlParser from '@html-eslint/parser';
 import project from './scripts/eslint-rules.js';
 import globals from 'globals';
 
+const typescript = ['scripts/**/*.ts', 'tests/**/*.ts', 'playwright.config.ts'];
 const ui = 'public/{components,pages}/**';
 const storage = { name: 'localStorage', message: 'Use the module that owns this storage key.' };
 const logging = { name: 'console', message: 'Use BS.logError or BS.logEvent.' };
@@ -34,7 +36,6 @@ export default [
 			'playwright-report/**',
 			'public/vendor/**',
 			'public/assets/shows.json',
-			'scripts/**/*.ts',
 			'package-lock.json'
 		]
 	},
@@ -43,6 +44,40 @@ export default [
 		files: ['**/*.{js,mjs,cjs}']
 	},
 	{ plugins: { project } },
+	{
+		files: ['public/**/*.js', ...typescript],
+		rules: {
+			'project/explain-any': 'error',
+			'project/no-type-suppression': 'error'
+		}
+	},
+	{
+		files: typescript,
+		// Parse TypeScript syntax only. tsc checks the types.
+		languageOptions: {
+			parser: tsParser,
+			parserOptions: {
+				requireConfigFile: false,
+				babelOptions: { babelrc: false, configFile: false, parserOpts: { plugins: ['typescript'] } }
+			}
+		}
+	},
+	{
+		files: ['scripts/**/*.ts'],
+		rules: {
+			'no-restricted-syntax': [
+				'error',
+				{
+					selector: 'TSNonNullExpression',
+					message: 'Handle the missing value instead of asserting it with !.'
+				}
+			]
+		}
+	},
+	{
+		files: ['tests/e2e/**/*.{spec,test}.ts'],
+		rules: { 'project/e2e-fixture': 'error' }
+	},
 	{
 		files: ['public/**/*.html'],
 		languageOptions: { parser: htmlParser },
@@ -74,12 +109,7 @@ export default [
 		},
 		rules: {
 			...restrictBrowserApis(storage, logging),
-			'project/explain-any': 'error',
 			'no-extend-native': 'error',
-			'no-warning-comments': [
-				'error',
-				{ terms: ['@ts-ignore', '@ts-expect-error', '@ts-nocheck'], decoration: ['*', '/'] }
-			],
 			'no-var': 'off',
 			'no-unused-vars': ['error', { caughtErrorsIgnorePattern: '^_' }],
 			'prefer-const': 'off'

@@ -2,13 +2,27 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { loadRuntime } from './runtime.ts';
 
+// The fields the tests inspect in the captured JSON.
+type ReportBody = {
+	token: string;
+	event: string;
+	properties: {
+		distinct_id: string;
+		$raw_user_agent: string;
+		$exception_list: { value: string; mechanism: { handled: boolean } }[];
+		breadcrumbs: string[];
+		player?: string;
+		suppressed_before?: number;
+	};
+};
+
 /**
  * Loads core/app.js and errors.js on the given host, with a fake
  * XMLHttpRequest that records what would be sent to PostHog.
  */
 function setup(hostname: string) {
 	const clock = { now: 1_000_000 };
-	const sent: { url: string; body: any }[] = [];
+	const sent: { url: string; body: ReportBody }[] = [];
 	const storage = new Map<string, string>();
 	class FakeXhr {
 		url = '';
@@ -116,7 +130,7 @@ test('keeps uncaught errors without details as breadcrumbs only', () => {
 
 	assert.equal(sent.length, 1);
 	assert.deepEqual(
-		sent[0].body.properties.breadcrumbs.map((crumb: string) => crumb.slice(9)),
+		sent[0].body.properties.breadcrumbs.map((crumb) => crumb.slice(9)),
 		['Ignored: Script error.', 'Ignored: ResizeObserver loop limit exceeded']
 	);
 });
@@ -131,11 +145,11 @@ test('sends breadcrumbs, earlier errors and context with each report', () => {
 
 	const [first, second] = sent.map((report) => report.body.properties);
 	assert.deepEqual(
-		first.breadcrumbs.map((crumb: string) => crumb.slice(9)),
+		first.breadcrumbs.map((crumb) => crumb.slice(9)),
 		['Page: home']
 	);
 	assert.deepEqual(
-		second.breadcrumbs.map((crumb: string) => crumb.slice(9)),
+		second.breadcrumbs.map((crumb) => crumb.slice(9)),
 		['Page: home', 'Error: First.']
 	);
 	assert.equal(first.player, undefined);

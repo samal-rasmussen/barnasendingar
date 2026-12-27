@@ -29,8 +29,8 @@ test.beforeEach(async ({ page }) => {
 		window.BS.logError = (message: string, details: unknown) =>
 			window.testLogged.push(`${message} ${details}`);
 		window.testRecoveries = 0;
-		const recoverMediaError = (window as any).Hls.prototype.recoverMediaError;
-		(window as any).Hls.prototype.recoverMediaError = function () {
+		const recoverMediaError = window.Hls.prototype.recoverMediaError;
+		window.Hls.prototype.recoverMediaError = function () {
 			window.testRecoveries += 1;
 			return recoverMediaError.call(this);
 		};
@@ -68,8 +68,8 @@ test('reports no levels when loading, then the stream levels', async ({ page }) 
 
 test('keeps the buffer small enough for Samsung TVs', async ({ page }) => {
 	await page.evaluate(() => {
-		const loadSource = (window as any).Hls.prototype.loadSource;
-		(window as any).Hls.prototype.loadSource = function (src: string) {
+		const loadSource = window.Hls.prototype.loadSource;
+		window.Hls.prototype.loadSource = function (src: string) {
 			window.testHlsConfig = this.config;
 			return loadSource.call(this, src);
 		};
@@ -192,8 +192,12 @@ for (const { browser, refuse } of [
 		// Such as the LG's: a prefixed method that returns nothing, and an event.
 		browser: 'an old browser',
 		refuse: () => {
-			(Element.prototype as any).requestFullscreen = undefined;
-			(Element.prototype as any).webkitRequestFullscreen = function () {
+			const legacy: {
+				requestFullscreen?: () => Promise<void>;
+				webkitRequestFullscreen?: (this: Element) => void;
+			} = Element.prototype;
+			legacy.requestFullscreen = undefined;
+			legacy.webkitRequestFullscreen = function () {
 				setTimeout(() => this.dispatchEvent(new Event('webkitfullscreenerror', { bubbles: true })));
 			};
 		}

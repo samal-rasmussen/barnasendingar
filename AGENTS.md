@@ -108,7 +108,8 @@ Format only the files you changed, with `npx prettier --write <files>`. `node --
 
 ### What the tools check
 
-- ESLint checks runtime JS and HTML. [The config](eslint.config.js) scopes the [project rules](scripts/eslint-rules.js) and the exceptions for logging and storage. It catches direct access across component boundaries, markup built with HTML setters, title assignments, prototype extensions, type suppression comments and missing explanations for JSDoc `any`. TypeScript files are outside ESLint's scope.
+- ESLint checks runtime JS and HTML. [The config](eslint.config.js) scopes the [project rules](scripts/eslint-rules.js) and the exceptions for logging and storage. It catches direct access across component boundaries, markup built with HTML setters, title assignments, prototype extensions, type suppression comments and missing explanations for JSDoc `any`.
+- ESLint also parses TypeScript in `scripts/`, `tests/` and `playwright.config.ts`. Explain each explicit `any` on the same line or directly above it. Type suppression directives are forbidden. Only `scripts/` forbids non-null assertions (`value!`). E2E specs must import `test` and `expect` from [the app fixture](tests/e2e/app.ts). Type imports such as `Page` can come from Playwright.
 - The [component model](docs/component-model.md#automatic-checks) lists template and registration checks. Unit tests also check Chrome 38 compatibility, CSS scope, animation pairs, the documentation index and local Markdown links.
 - Review the meaning of types and comments, Faroese wording, focus, remote navigation, cleanup and animation quality yourself. Passing the checks can't establish those.
 

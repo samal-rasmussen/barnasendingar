@@ -1,32 +1,44 @@
 import { hash } from 'node:crypto';
 import { readFileSync } from 'node:fs';
-import { basename, dirname } from 'node:path';
+import { basename, dirname, resolve } from 'node:path';
 import { parse } from 'comment-parser';
 
-// Casts often follow code on their line (var BS = ...), so look above
-// the line, ignoring trailing comments on other statements and directives.
-function hasCommentAbove(source, comment, above) {
-	if (!above || above.loc.end.line !== comment.loc.start.line - 1) return false;
-	const { line, column } = above.loc.start;
-	if (source.lines[line - 1].slice(0, column).trim()) return false;
-	const text = above.value.replace(/^\*+/, '').trim();
+function hasExplanation(comment) {
+	const text = comment.value.replace(/^\s*\*+/gm, '').trim();
 	return text.length > 0 && !/^(@|eslint\b)/.test(text);
 }
 
-// Check for a reason beside each explicit JSDoc any. Whether that reason
+// Casts often follow code on their line (var BS = ...), so look above
+// the line, ignoring trailing comments on other statements and directives.
+function hasCommentAbove(source, node, above) {
+	if (!above || above.loc.end.line !== node.loc.start.line - 1) return false;
+	const { line, column } = above.loc.start;
+	if (source.lines[line - 1].slice(0, column).trim()) return false;
+	return hasExplanation(above);
+}
+
+// Check for a reason beside each explicit any. Whether that reason
 // justifies giving up type checking is still a question for review.
 const explainAny = {
 	meta: {
 		type: 'problem',
 		messages: {
-			missing: 'Explain why this type needs any in the JSDoc or a comment directly above it.'
+			missing: 'Explain why this type needs any in a comment beside it or directly above it.'
 		}
 	},
 	create(context) {
 		const source = context.sourceCode;
+		const comments = source.getAllComments();
 		return {
+			TSAnyKeyword(node) {
+				const explained = comments.some(
+					(comment) =>
+						hasCommentAbove(source, node, comment) ||
+						(comment.loc.start.line === node.loc.start.line && hasExplanation(comment))
+				);
+				if (!explained) context.report({ node, messageId: 'missing' });
+			},
 			Program() {
-				const comments = source.getAllComments();
 				for (const [index, comment] of comments.entries()) {
 					if (comment.type !== 'Block' || !comment.value.startsWith('*')) continue;
 					const [doc] = parse(source.getText(comment));
@@ -45,6 +57,70 @@ const explainAny = {
 						);
 						context.report({ loc: { line, column }, messageId: 'missing' });
 					}
+				}
+			}
+		};
+	}
+};
+
+// A directive can be on the last line of a multi-line comment, even
+// when the comment starts with prose. Check line starts, not mentions.
+const noTypeSuppression = {
+	meta: { type: 'problem' },
+	create(context) {
+		return {
+			Program() {
+				for (const comment of context.sourceCode.getAllComments()) {
+					const directive = comment.value.match(
+						/^[\s*/]*(@ts-(?:ignore|expect-error|nocheck))\b/im
+					);
+					if (directive)
+						context.report({
+							node: comment,
+							message: 'Fix the type error instead of suppressing it with {{directive}}.',
+							data: { directive: directive[1] }
+						});
+				}
+			}
+		};
+	}
+};
+
+// The fixture replaces the catalogue and blocks outside requests. Type
+// imports (such as Page) can still come directly from Playwright.
+const e2eFixture = {
+	meta: { type: 'problem' },
+	create(context) {
+		const fixture = resolve(import.meta.dirname, '../tests/e2e/app.ts');
+		const required = new Set(['test', 'expect']);
+		let bypass;
+		return {
+			ImportDeclaration(node) {
+				if (node.importKind === 'type') return;
+				const from = node.source.value;
+				const isFixture =
+					from.startsWith('.') && resolve(dirname(context.filename), from) === fixture;
+				for (const specifier of node.specifiers) {
+					if (specifier.importKind === 'type') continue;
+					const name = specifier.imported?.name;
+					if (isFixture) {
+						required.delete(name);
+					} else if (
+						name === 'test' ||
+						name === 'expect' ||
+						(!name && ['@playwright/test', 'playwright/test'].includes(from))
+					) {
+						bypass = specifier;
+					}
+				}
+			},
+			'Program:exit'(node) {
+				if (bypass || required.size) {
+					context.report({
+						node: bypass || node,
+						message:
+							'Import test and expect from tests/e2e/app.ts to use the fixture catalogue and block outside requests.'
+					});
 				}
 			}
 		};
@@ -279,6 +355,8 @@ export default {
 	meta: { name: 'project', version: hash('sha256', readFileSync(import.meta.filename)) },
 	rules: {
 		'explain-any': explainAny,
+		'no-type-suppression': noTypeSuppression,
+		'e2e-fixture': e2eFixture,
 		'icon-button-labels': iconButtonLabels,
 		'no-component-state-access': noComponentStateAccess,
 		'no-direct-report': noDirectReport,

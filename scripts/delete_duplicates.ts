@@ -16,7 +16,6 @@ const showsUrl = new URL('../public/assets/shows.json', import.meta.url);
 const showsPath = fileURLToPath(showsUrl);
 const data: Show[] = JSON.parse(fs.readFileSync(showsUrl, 'utf8'));
 
-// eslint-disable-next-line @typescript-eslint/no-unused-vars
 function log(..._args: unknown[]) {
 	// console.log(...args);
 }

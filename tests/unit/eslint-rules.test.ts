@@ -83,13 +83,13 @@ test('visible text distinguishes a labelled button from a lone SVG', async () =>
 	assert.deepEqual(await lint('html', '<button data-ref="title"></button>'), []);
 });
 
-async function rules(file: string, code: string) {
-	const [result] = await eslint.lintText(code, { filePath: 'public/' + file });
+async function rules(filePath: string, code: string) {
+	const [result] = await eslint.lintText(code, { filePath });
 	return result.messages.map((message) => message.ruleId);
 }
 
-const component = 'components/tile/tile.js';
-const page = 'pages/demo/demo.js';
+const component = 'public/components/tile/tile.js';
+const page = 'public/pages/demo/demo.js';
 
 test('components get state and navigation from pages', async () => {
 	for (const key of ['router', 'pages', 'watched', 'data', 'limit']) {
@@ -105,10 +105,14 @@ test('components get state and navigation from pages', async () => {
 
 test('only the storage owners can use localStorage', async () => {
 	const code = '(function (window) { window.localStorage.clear(); })(window);';
-	for (const file of ['core/limit.js', 'core/watched.js', 'errors/errors.js']) {
+	for (const file of [
+		'public/core/limit.js',
+		'public/core/watched.js',
+		'public/errors/errors.js'
+	]) {
 		assert.deepEqual(await rules(file, code), []);
 	}
-	for (const file of [component, page, 'core/app.js']) {
+	for (const file of [component, page, 'public/core/app.js']) {
 		assert.deepEqual(await rules(file, code), ['no-restricted-properties']);
 		assert.deepEqual(await rules(file, 'localStorage.clear();'), ['no-restricted-globals']);
 	}
@@ -116,7 +120,7 @@ test('only the storage owners can use localStorage', async () => {
 
 test('runtime code uses the logging API', async () => {
 	const report = 'window.BS.errors.report("error");';
-	for (const file of [page, 'core/limit.js', 'errors/errors.js']) {
+	for (const file of [page, 'public/core/limit.js', 'public/errors/errors.js']) {
 		assert.deepEqual(await rules(file, 'console.log(1); window.console.error(2);'), [
 			'no-restricted-globals',
 			'no-restricted-properties'
@@ -124,8 +128,8 @@ test('runtime code uses the logging API', async () => {
 	}
 	assert.deepEqual(await rules(page, report), ['project/no-direct-report']);
 	assert.deepEqual(await rules(page, 'window.BS.logError("error");'), []);
-	assert.deepEqual(await rules('core/app.js', 'window.console.error(1);' + report), []);
-	assert.deepEqual(await rules('errors/errors.js', report), []);
+	assert.deepEqual(await rules('public/core/app.js', 'window.console.error(1);' + report), []);
+	assert.deepEqual(await rules('public/errors/errors.js', report), []);
 });
 
 test('templates own markup and BS.dom owns title changes', async () => {
@@ -143,19 +147,21 @@ test('templates own markup and BS.dom owns title changes', async () => {
 			[]
 		);
 	}
-	assert.deepEqual(await rules('core/templates.js', 'document.body.innerHTML = "x";'), []);
+	assert.deepEqual(await rules('public/core/templates.js', 'document.body.innerHTML = "x";'), []);
 });
 
 test('runtime scripts cannot suppress type errors or patch prototypes', async () => {
 	for (const directive of ['// @ts-ignore', '/* @ts-expect-error */', '// @ts-nocheck']) {
-		assert.deepEqual(await rules(page, directive + '\nwindow.bad();'), ['no-warning-comments']);
+		assert.deepEqual(await rules(page, directive + '\nwindow.bad();'), [
+			'project/no-type-suppression'
+		]);
 	}
 	assert.deepEqual(await rules(page, 'Array.prototype.extra = function () {};'), [
 		'no-extend-native'
 	]);
 });
 
-const template = 'components/tile/tile.html';
+const template = 'public/components/tile/tile.html';
 test('template IDs belong to their folder, refs to one template', async () => {
 	for (const id of ['', ' id="tiles"', ' id="tile-"']) {
 		assert.deepEqual(await rules(template, `<template${id}></template>`), [
@@ -185,13 +191,13 @@ test('controls are native and handlers live in JS', async () => {
 	assert.deepEqual(await rules(template, '<select></select><button>OK</button>'), []);
 	for (const script of ['<script>go()</script>', '<script src="/a.js"></script>']) {
 		assert.deepEqual(await rules(template, script), ['project/no-inline-scripts']);
-		assert.deepEqual(await rules('index.html', script), []);
+		assert.deepEqual(await rules('public/index.html', script), []);
 	}
 });
 
 test('only the icon sprite and the scene contain drawings', async () => {
 	const drawing = '<svg><path d="M1 2"/></svg>';
-	for (const file of ['components/scene/scene.html', 'components/icon/icon.html']) {
+	for (const file of ['public/components/scene/scene.html', 'public/components/icon/icon.html']) {
 		assert.deepEqual(await rules(file, drawing), []);
 	}
 	for (const code of [
@@ -202,4 +208,78 @@ test('only the icon sprite and the scene contain drawings', async () => {
 		assert.deepEqual(await rules(template, code), ['project/sprite-icons']);
 	}
 	assert.deepEqual(await rules(template, '<svg><use xlink:href="#icon-back"/></svg>'), []);
+});
+
+test('scripts handle missing values, tests can assert fixture values', async () => {
+	const code = 'const value = items.find(x => x.ready)!.name;';
+	assert.deepEqual(await rules('scripts/scrape.ts', code), ['no-restricted-syntax']);
+	assert.deepEqual(await rules('scripts/scrape.ts', 'if (!item) throw new Error("missing");'), []);
+	assert.deepEqual(await rules('tests/unit/load.test.ts', code), []);
+});
+
+test('TypeScript any needs a comment on its line or directly above', async () => {
+	for (const code of [
+		'type Result = Array<any>;',
+		'const value = input as any;',
+		'function get(x: any) {}'
+	]) {
+		assert.deepEqual(await rules('scripts/scrape.ts', code), ['project/explain-any']);
+		assert.deepEqual(await rules('scripts/scrape.ts', '// Untyped vendor API.\n' + code), []);
+		assert.deepEqual(await rules('scripts/scrape.ts', code + ' // Untyped vendor API.'), []);
+	}
+	const file = 'tests/globals.d.ts';
+	assert.deepEqual(
+		await rules(file, 'interface Window {\n// Untyped namespace.\n BS: any;\n Hls: any;\n}'),
+		['project/explain-any']
+	);
+	assert.deepEqual(await rules(file, '/**\n *\n */\ntype Result = any;'), ['project/explain-any']);
+	assert.deepEqual(await rules(file, "type Mode = 'any' | 'all';"), []);
+});
+
+test('TypeScript files cannot suppress type checking', async () => {
+	for (const file of [
+		'scripts/download-show.ts',
+		'tests/unit/load.test.ts',
+		'playwright.config.ts'
+	]) {
+		for (const directive of [
+			'// @ts-ignore',
+			'/* @ts-expect-error */',
+			'// @ts-nocheck',
+			'/* Reason\n * @ts-ignore */'
+		]) {
+			assert.deepEqual(await rules(file, directive + '\nconst x: number = null;'), [
+				'project/no-type-suppression'
+			]);
+		}
+		assert.deepEqual(
+			await rules(file, "// Avoid @ts-ignore.\nconst directive = '// @ts-ignore';"),
+			[]
+		);
+	}
+});
+
+test('e2e specs get test and expect from the app fixture', async () => {
+	const file = 'tests/e2e/demo.spec.ts';
+	const direct = "import { test, expect } from '@playwright/test';";
+	const fixture = "import { test, expect } from './app.ts';";
+	for (const code of [
+		direct,
+		"import { test } from './app.ts'; import { expect as check } from '@playwright/test';",
+		"import { test, expect } from '../other/app.ts';",
+		"import type { test, expect } from './app.ts';",
+		fixture + "import { test as base } from '@playwright/test';"
+	]) {
+		assert.deepEqual(await rules(file, code), ['project/e2e-fixture']);
+	}
+	assert.deepEqual(
+		await rules(file, "import type { Page } from '@playwright/test';" + fixture),
+		[]
+	);
+	assert.deepEqual(
+		await rules('tests/e2e/sub/page.test.ts', "import { test as run, expect } from '../app.ts';"),
+		[]
+	);
+	assert.deepEqual(await rules('tests/e2e/app.ts', direct), []);
+	assert.deepEqual(await rules('tests/component/player.spec.ts', direct), []);
 });

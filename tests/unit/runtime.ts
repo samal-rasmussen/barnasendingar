@@ -10,12 +10,12 @@ const publicDir = new URL('../../public/', import.meta.url);
  * expects. `globals` become globals inside the sandbox, for example a fake
  * `localStorage` or `location`.
  */
-export function loadRuntime(files: string[], globals: Record<string, unknown> = {}): any {
+export function loadRuntime(files: string[], globals: Record<string, unknown> = {}): vm.Context {
 	const context = vm.createContext({
 		document: {},
 		console: { error() {} },
 		...globals
-	}) as any;
+	});
 	context.window = context;
 
 	for (const file of ['core/app.js', ...files]) {

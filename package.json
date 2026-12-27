@@ -16,6 +16,8 @@
 		"download-show": "node scripts/download-show.ts"
 	},
 	"devDependencies": {
+		"@babel/core": "8.1.9",
+		"@babel/eslint-parser": "8.1.8",
 		"@eslint/js": "10.0.1",
 		"@html-eslint/parser": "0.70.0",
 		"@playwright/test": "1.66.1",

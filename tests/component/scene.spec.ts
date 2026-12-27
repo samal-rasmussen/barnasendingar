@@ -586,6 +586,7 @@ test('its sounds are real Web Audio, and quiet', async ({ page }) => {
 		for (const night of ['waves', 'ripples', 'wind']) {
 			const context = new OfflineAudioContext(1, 5 * 48000, 48000);
 			Object.defineProperty(context, 'state', { value: 'running' });
+			// The offline stand-in lacks the live AudioContext constructor's type.
 			(window as any).AudioContext = function () {
 				return context;
 			};
