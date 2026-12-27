@@ -1362,73 +1362,6 @@
 		]
 	},
 	{
-		"img": "https://kvf.fo/sites/default/files/styles/news_xtra_xtra_large_2/public/blikka_mynd.jpg?itok=RfdZTTfD",
-		"title": "Blikka",
-		"url": "https://kvf.fo/vit/sending/sv/blikka",
-		"episodes": [
-			{
-				"date": "2025-07-04T13:34:00+01:00",
-				"id": "blikka?sid=194019",
-				"img": "https://kvf.fo/sites/default/files/styles/news_xtra_xtra_large/public/screenshot_2025-07-04_134809.png?itok=sSdb0Zpt",
-				"mediaId": "BL1566_BAR00024_Blikka_1_20042012",
-				"showTitle": "Blikka",
-				"sortKey": "date: 2025-07-04T13:34:00+01:00 id: blikka?sid=194019",
-				"title": "Blikka (1:6)",
-				"url": "https://kvf.fo/vit/sending/sv/blikka?sid=194019"
-			},
-			{
-				"date": "2025-07-04T13:39:00+01:00",
-				"id": "blikka?sid=194020",
-				"img": "https://kvf.fo/sites/default/files/styles/news_xtra_xtra_large/public/screenshot_2025-07-04_135012.png?itok=x4DO_O65",
-				"mediaId": "BL1566_BAR00025_Blikka_2_27042012",
-				"showTitle": "Blikka",
-				"sortKey": "date: 2025-07-04T13:39:00+01:00 id: blikka?sid=194020",
-				"title": "Blikka (2:6)",
-				"url": "https://kvf.fo/vit/sending/sv/blikka?sid=194020"
-			},
-			{
-				"date": "2025-07-04T13:42:00+01:00",
-				"id": "blikka?sid=194021",
-				"img": "https://kvf.fo/sites/default/files/styles/news_xtra_xtra_large/public/screenshot_2025-07-04_135321.png?itok=Bl_EIR7I",
-				"mediaId": "BL1566_BAR00026_Blikka_3_04052012",
-				"showTitle": "Blikka",
-				"sortKey": "date: 2025-07-04T13:42:00+01:00 id: blikka?sid=194021",
-				"title": "Blikka (3:6)",
-				"url": "https://kvf.fo/vit/sending/sv/blikka?sid=194021"
-			},
-			{
-				"date": "2025-07-04T13:54:00+01:00",
-				"id": "blikka?sid=194022",
-				"img": "https://kvf.fo/sites/default/files/styles/news_xtra_xtra_large/public/screenshot_2025-07-04_135610.png?itok=cATnlYtT",
-				"mediaId": "BL1566_BAR00027_Blikka_4_11052012",
-				"showTitle": "Blikka",
-				"sortKey": "date: 2025-07-04T13:54:00+01:00 id: blikka?sid=194022",
-				"title": "Blikka (4:6)",
-				"url": "https://kvf.fo/vit/sending/sv/blikka?sid=194022"
-			},
-			{
-				"date": "2025-07-04T13:56:00+01:00",
-				"id": "blikka?sid=194023",
-				"img": "https://kvf.fo/sites/default/files/styles/news_xtra_xtra_large/public/screenshot_2025-07-04_135904.png?itok=3bB0OJnS",
-				"mediaId": "BL1566_BAR00028_Blikka_5_18052012",
-				"showTitle": "Blikka",
-				"sortKey": "date: 2025-07-04T13:56:00+01:00 id: blikka?sid=194023",
-				"title": "Blikka (5:6)",
-				"url": "https://kvf.fo/vit/sending/sv/blikka?sid=194023"
-			},
-			{
-				"date": "2025-07-04T13:59:00+01:00",
-				"id": "blikka?sid=194024",
-				"img": "https://kvf.fo/sites/default/files/styles/news_xtra_xtra_large/public/screenshot_2025-07-04_140146.png?itok=rz2exH2i",
-				"mediaId": "BL1567_BAR00029_Blikka_6_25052012",
-				"showTitle": "Blikka",
-				"sortKey": "date: 2025-07-04T13:59:00+01:00 id: blikka?sid=194024",
-				"title": "Blikka (6:6)",
-				"url": "https://kvf.fo/vit/sending/sv/blikka?sid=194024"
-			}
-		]
-	},
-	{
 		"img": "https://kvf.fo/sites/default/files/styles/news_xtra_xtra_large_2/public/bornini-syngja.jpg?itok=dmPQKR8O",
 		"title": "Børnini syngja",
 		"url": "https://kvf.fo/vit/sending/sv/sangir",
@@ -1452,6 +1385,26 @@
 				"sortKey": "date: 2015-09-10T10:15:00+01:00 id: sangir?sid=46015",
 				"title": "Krákan situr á steini",
 				"url": "https://kvf.fo/vit/sending/sv/sangir?sid=46015"
+			},
+			{
+				"date": "2015-09-10T10:30:00+01:00",
+				"id": "sangir?sid=46017",
+				"img": "https://kvf.fo/sites/default/files/styles/news_xtra_xtra_large/public/bornini-syngja.jpg?itok=NtiYp0gi",
+				"mediaId": "vit_sol_ut_inn",
+				"showTitle": "Børnini syngja",
+				"sortKey": "date: 2015-09-10T10:30:00+01:00 id: sangir?sid=46017",
+				"title": "Sól úti, sól inni",
+				"url": "https://kvf.fo/vit/sending/sv/sangir?sid=46017"
+			},
+			{
+				"date": "2015-09-10T10:30:00+01:00",
+				"id": "sangir?sid=46019",
+				"img": "https://kvf.fo/sites/default/files/styles/news_xtra_xtra_large/public/bornini-syngja.jpg?itok=NtiYp0gi",
+				"mediaId": "vit_sast_tu",
+				"showTitle": "Børnini syngja",
+				"sortKey": "date: 2015-09-10T10:30:00+01:00 id: sangir?sid=46019",
+				"title": "Sig mær sást tú tað",
+				"url": "https://kvf.fo/vit/sending/sv/sangir?sid=46019"
 			},
 			{
 				"date": "2015-09-10T10:30:00+01:00",
@@ -1906,6 +1859,203 @@
 				"sortKey": "date: 2012-11-30T18:00:00+00:00 id: ding-ding-pippting?sid=13676",
 				"title": "Horvin mjólk og mjólkapakkahús",
 				"url": "https://kvf.fo/vit/sending/sv/ding-ding-pippting?sid=13676"
+			}
+		]
+	},
+	{
+		"img": "https://kvf.fo/sites/default/files/styles/news_xtra_xtra_large_2/public/dolgarnir.jpg?itok=4-V78v4j",
+		"title": "Dólgarnir",
+		"url": "https://kvf.fo/vit/sending/sv/dolgarnir",
+		"episodes": [
+			{
+				"date": "2024-12-01T13:00:00+00:00",
+				"id": "dolgarnir?sid=16470",
+				"img": "https://kvf.fo/sites/default/files/styles/news_xtra_xtra_large/public/29bf09938a637a90c152c897e3e22841.png?itok=4E0iaDYD",
+				"mediaId": "DOL00001",
+				"showTitle": "Dólgarnir",
+				"sortKey": "date: 2024-12-01T13:00:00+00:00 id: dolgarnir?sid=16470",
+				"title": "Dólgarnir (01:19)",
+				"url": "https://kvf.fo/vit/sending/sv/dolgarnir?sid=16470"
+			},
+			{
+				"date": "2024-12-01T13:02:00+00:00",
+				"id": "dolgarnir?sid=16469",
+				"img": "https://kvf.fo/sites/default/files/styles/news_xtra_xtra_large/public/29bf09938a637a90c152c897e3e22841.png?itok=4E0iaDYD",
+				"mediaId": "DOL00002",
+				"showTitle": "Dólgarnir",
+				"sortKey": "date: 2024-12-01T13:02:00+00:00 id: dolgarnir?sid=16469",
+				"title": "Dólgarnir (02:19)",
+				"url": "https://kvf.fo/vit/sending/sv/dolgarnir?sid=16469"
+			},
+			{
+				"date": "2024-12-01T13:03:00+00:00",
+				"id": "dolgarnir?sid=16468",
+				"img": "https://kvf.fo/sites/default/files/styles/news_xtra_xtra_large/public/29bf09938a637a90c152c897e3e22841.png?itok=4E0iaDYD",
+				"mediaId": "DOL00003",
+				"showTitle": "Dólgarnir",
+				"sortKey": "date: 2024-12-01T13:03:00+00:00 id: dolgarnir?sid=16468",
+				"title": "Dólgarnir (03:19)",
+				"url": "https://kvf.fo/vit/sending/sv/dolgarnir?sid=16468"
+			},
+			{
+				"date": "2024-12-01T13:04:00+00:00",
+				"id": "dolgarnir?sid=16467",
+				"img": "https://kvf.fo/sites/default/files/styles/news_xtra_xtra_large/public/29bf09938a637a90c152c897e3e22841.png?itok=4E0iaDYD",
+				"mediaId": "DOL00004",
+				"showTitle": "Dólgarnir",
+				"sortKey": "date: 2024-12-01T13:04:00+00:00 id: dolgarnir?sid=16467",
+				"title": "Dólgarnir (04:19)",
+				"url": "https://kvf.fo/vit/sending/sv/dolgarnir?sid=16467"
+			},
+			{
+				"date": "2024-12-01T13:05:00+00:00",
+				"id": "dolgarnir?sid=16466",
+				"img": "https://kvf.fo/sites/default/files/styles/news_xtra_xtra_large/public/29bf09938a637a90c152c897e3e22841.png?itok=4E0iaDYD",
+				"mediaId": "DOL00005",
+				"showTitle": "Dólgarnir",
+				"sortKey": "date: 2024-12-01T13:05:00+00:00 id: dolgarnir?sid=16466",
+				"title": "Dólgarnir (05:19)",
+				"url": "https://kvf.fo/vit/sending/sv/dolgarnir?sid=16466"
+			},
+			{
+				"date": "2024-12-01T13:06:00+00:00",
+				"id": "dolgarnir?sid=16465",
+				"img": "https://kvf.fo/sites/default/files/styles/news_xtra_xtra_large/public/29bf09938a637a90c152c897e3e22841.png?itok=4E0iaDYD",
+				"mediaId": "DOL00006",
+				"showTitle": "Dólgarnir",
+				"sortKey": "date: 2024-12-01T13:06:00+00:00 id: dolgarnir?sid=16465",
+				"title": "Dólgarnir (06:19)",
+				"url": "https://kvf.fo/vit/sending/sv/dolgarnir?sid=16465"
+			},
+			{
+				"date": "2024-12-01T13:07:00+00:00",
+				"id": "dolgarnir?sid=16464",
+				"img": "https://kvf.fo/sites/default/files/styles/news_xtra_xtra_large/public/29bf09938a637a90c152c897e3e22841.png?itok=4E0iaDYD",
+				"mediaId": "DOL00007",
+				"showTitle": "Dólgarnir",
+				"sortKey": "date: 2024-12-01T13:07:00+00:00 id: dolgarnir?sid=16464",
+				"title": "Dólgarnir (07:19)",
+				"url": "https://kvf.fo/vit/sending/sv/dolgarnir?sid=16464"
+			},
+			{
+				"date": "2024-12-01T13:08:00+00:00",
+				"id": "dolgarnir?sid=16463",
+				"img": "https://kvf.fo/sites/default/files/styles/news_xtra_xtra_large/public/29bf09938a637a90c152c897e3e22841.png?itok=4E0iaDYD",
+				"mediaId": "DOL00008",
+				"showTitle": "Dólgarnir",
+				"sortKey": "date: 2024-12-01T13:08:00+00:00 id: dolgarnir?sid=16463",
+				"title": "Dólgarnir (08:19)",
+				"url": "https://kvf.fo/vit/sending/sv/dolgarnir?sid=16463"
+			},
+			{
+				"date": "2024-12-01T13:09:00+00:00",
+				"id": "dolgarnir?sid=16462",
+				"img": "https://kvf.fo/sites/default/files/styles/news_xtra_xtra_large/public/29bf09938a637a90c152c897e3e22841.png?itok=4E0iaDYD",
+				"mediaId": "DOL00009",
+				"showTitle": "Dólgarnir",
+				"sortKey": "date: 2024-12-01T13:09:00+00:00 id: dolgarnir?sid=16462",
+				"title": "Dólgarnir (09:19)",
+				"url": "https://kvf.fo/vit/sending/sv/dolgarnir?sid=16462"
+			},
+			{
+				"date": "2024-12-01T13:10:00+00:00",
+				"id": "dolgarnir?sid=16461",
+				"img": "https://kvf.fo/sites/default/files/styles/news_xtra_xtra_large/public/29bf09938a637a90c152c897e3e22841.png?itok=4E0iaDYD",
+				"mediaId": "DOL00010",
+				"showTitle": "Dólgarnir",
+				"sortKey": "date: 2024-12-01T13:10:00+00:00 id: dolgarnir?sid=16461",
+				"title": "Dólgarnir (10:19)",
+				"url": "https://kvf.fo/vit/sending/sv/dolgarnir?sid=16461"
+			},
+			{
+				"date": "2024-12-01T13:11:00+00:00",
+				"id": "dolgarnir?sid=16460",
+				"img": "https://kvf.fo/sites/default/files/styles/news_xtra_xtra_large/public/29bf09938a637a90c152c897e3e22841.png?itok=4E0iaDYD",
+				"mediaId": "DOL00011",
+				"showTitle": "Dólgarnir",
+				"sortKey": "date: 2024-12-01T13:11:00+00:00 id: dolgarnir?sid=16460",
+				"title": "Dólgarnir (11:19)",
+				"url": "https://kvf.fo/vit/sending/sv/dolgarnir?sid=16460"
+			},
+			{
+				"date": "2024-12-01T13:12:00+00:00",
+				"id": "dolgarnir?sid=16459",
+				"img": "https://kvf.fo/sites/default/files/styles/news_xtra_xtra_large/public/29bf09938a637a90c152c897e3e22841.png?itok=4E0iaDYD",
+				"mediaId": "DOL00012",
+				"showTitle": "Dólgarnir",
+				"sortKey": "date: 2024-12-01T13:12:00+00:00 id: dolgarnir?sid=16459",
+				"title": "Dólgarnir (12:19)",
+				"url": "https://kvf.fo/vit/sending/sv/dolgarnir?sid=16459"
+			},
+			{
+				"date": "2024-12-01T13:13:00+00:00",
+				"id": "dolgarnir?sid=16458",
+				"img": "https://kvf.fo/sites/default/files/styles/news_xtra_xtra_large/public/29bf09938a637a90c152c897e3e22841.png?itok=4E0iaDYD",
+				"mediaId": "DOL00013",
+				"showTitle": "Dólgarnir",
+				"sortKey": "date: 2024-12-01T13:13:00+00:00 id: dolgarnir?sid=16458",
+				"title": "Dólgarnir (13:19)",
+				"url": "https://kvf.fo/vit/sending/sv/dolgarnir?sid=16458"
+			},
+			{
+				"date": "2024-12-01T13:14:00+00:00",
+				"id": "dolgarnir?sid=16457",
+				"img": "https://kvf.fo/sites/default/files/styles/news_xtra_xtra_large/public/29bf09938a637a90c152c897e3e22841.png?itok=4E0iaDYD",
+				"mediaId": "DOL00014",
+				"showTitle": "Dólgarnir",
+				"sortKey": "date: 2024-12-01T13:14:00+00:00 id: dolgarnir?sid=16457",
+				"title": "Dólgarnir (14:19)",
+				"url": "https://kvf.fo/vit/sending/sv/dolgarnir?sid=16457"
+			},
+			{
+				"date": "2024-12-01T13:15:00+00:00",
+				"id": "dolgarnir?sid=16456",
+				"img": "https://kvf.fo/sites/default/files/styles/news_xtra_xtra_large/public/29bf09938a637a90c152c897e3e22841.png?itok=4E0iaDYD",
+				"mediaId": "DOL00015",
+				"showTitle": "Dólgarnir",
+				"sortKey": "date: 2024-12-01T13:15:00+00:00 id: dolgarnir?sid=16456",
+				"title": "Dólgarnir (15:19)",
+				"url": "https://kvf.fo/vit/sending/sv/dolgarnir?sid=16456"
+			},
+			{
+				"date": "2024-12-01T13:16:00+00:00",
+				"id": "dolgarnir?sid=16455",
+				"img": "https://kvf.fo/sites/default/files/styles/news_xtra_xtra_large/public/29bf09938a637a90c152c897e3e22841.png?itok=4E0iaDYD",
+				"mediaId": "DOL00016",
+				"showTitle": "Dólgarnir",
+				"sortKey": "date: 2024-12-01T13:16:00+00:00 id: dolgarnir?sid=16455",
+				"title": "Dólgarnir (16:19)",
+				"url": "https://kvf.fo/vit/sending/sv/dolgarnir?sid=16455"
+			},
+			{
+				"date": "2024-12-01T13:17:00+00:00",
+				"id": "dolgarnir?sid=16454",
+				"img": "https://kvf.fo/sites/default/files/styles/news_xtra_xtra_large/public/29bf09938a637a90c152c897e3e22841.png?itok=4E0iaDYD",
+				"mediaId": "DOL00017",
+				"showTitle": "Dólgarnir",
+				"sortKey": "date: 2024-12-01T13:17:00+00:00 id: dolgarnir?sid=16454",
+				"title": "Dólgarnir (17:19)",
+				"url": "https://kvf.fo/vit/sending/sv/dolgarnir?sid=16454"
+			},
+			{
+				"date": "2024-12-01T13:18:00+00:00",
+				"id": "dolgarnir?sid=16453",
+				"img": "https://kvf.fo/sites/default/files/styles/news_xtra_xtra_large/public/29bf09938a637a90c152c897e3e22841.png?itok=4E0iaDYD",
+				"mediaId": "DOL00018",
+				"showTitle": "Dólgarnir",
+				"sortKey": "date: 2024-12-01T13:18:00+00:00 id: dolgarnir?sid=16453",
+				"title": "Dólgarnir (18:19)",
+				"url": "https://kvf.fo/vit/sending/sv/dolgarnir?sid=16453"
+			},
+			{
+				"date": "2024-12-01T13:19:00+00:00",
+				"id": "dolgarnir?sid=16452",
+				"img": "https://kvf.fo/sites/default/files/styles/news_xtra_xtra_large/public/29bf09938a637a90c152c897e3e22841.png?itok=4E0iaDYD",
+				"mediaId": "DOL00019",
+				"showTitle": "Dólgarnir",
+				"sortKey": "date: 2024-12-01T13:19:00+00:00 id: dolgarnir?sid=16452",
+				"title": "Dólgarnir (19:19)",
+				"url": "https://kvf.fo/vit/sending/sv/dolgarnir?sid=16452"
 			}
 		]
 	},
@@ -2812,6 +2962,12 @@
 		]
 	},
 	{
+		"img": "https://kvf.fo/sites/default/files/styles/news_xtra_xtra_large_2/public/folk_og_dolgar_0_2.jpg?itok=ZXNcSrUX",
+		"title": "Fólk og Dólgar í Kardumummubýnum",
+		"url": "https://kvf.fo/vit/sending/sv/folk-og-dolgar-i-kardumummubynum",
+		"episodes": []
+	},
+	{
 		"img": "https://kvf.fo/sites/default/files/styles/news_xtra_xtra_large_2/public/hugo_mynd.png?itok=KQELJPT1",
 		"title": "Frumskógardjórið Hugo",
 		"url": "https://kvf.fo/vit/sending/sv/frumskogardjorid-hugo",
@@ -3386,6 +3542,46 @@
 				"sortKey": "date: 2026-10-30T10:00:00+00:00 id: hvat-gera-tit-2umfar?sid=215633",
 				"title": "Hvat gera tit?",
 				"url": "https://kvf.fo/vit/sending/sv/hvat-gera-tit-2umfar?sid=215633"
+			},
+			{
+				"date": "2026-11-06T15:15:00+00:00",
+				"id": "hvat-gera-tit-2umfar?sid=216021",
+				"img": "https://kvf.fo/sites/default/files/styles/news_xtra_xtra_large/public/hvat_gera_tit_ellisheimid_0.png?itok=Suu2Ez14",
+				"mediaId": "BAR00230_HGT_02_ELLISHEIMID_OK",
+				"showTitle": "Hvat gera tit - 2.umfar",
+				"sortKey": "date: 2026-11-06T15:15:00+00:00 id: hvat-gera-tit-2umfar?sid=216021",
+				"title": "Hvat gera tit 2.2",
+				"url": "https://kvf.fo/vit/sending/sv/hvat-gera-tit-2umfar?sid=216021"
+			},
+			{
+				"date": "2026-11-14T18:10:00+00:00",
+				"id": "hvat-gera-tit-2umfar?sid=216370",
+				"img": "https://kvf.fo/sites/default/files/styles/news_xtra_xtra_large/public/bakkafrostt.png?itok=1O0YV1qm",
+				"mediaId": "BAR00231_HGT_03_BAKKAFROST",
+				"showTitle": "Hvat gera tit - 2.umfar",
+				"sortKey": "date: 2026-11-14T18:10:00+00:00 id: hvat-gera-tit-2umfar?sid=216370",
+				"title": "Hvat gera tit 2. 3",
+				"url": "https://kvf.fo/vit/sending/sv/hvat-gera-tit-2umfar?sid=216370"
+			},
+			{
+				"date": "2026-11-25T09:20:00+00:00",
+				"id": "hvat-gera-tit-2umfar?sid=216840",
+				"img": "https://kvf.fo/sites/default/files/styles/news_xtra_xtra_large/public/marjun_heima.png?itok=KvLcovsw",
+				"mediaId": "BAR00232_HGT_04_MARJUN_HEIMA",
+				"showTitle": "Hvat gera tit - 2.umfar",
+				"sortKey": "date: 2026-11-25T09:20:00+00:00 id: hvat-gera-tit-2umfar?sid=216840",
+				"title": "Hvat gera tit 2 - 4",
+				"url": "https://kvf.fo/vit/sending/sv/hvat-gera-tit-2umfar?sid=216840"
+			},
+			{
+				"date": "2026-11-27T21:50:00+00:00",
+				"id": "hvat-gera-tit-2umfar?sid=217134",
+				"img": "https://kvf.fo/sites/default/files/styles/news_xtra_xtra_large/public/hvat_gera_tit_5.png?itok=gqq08CiR",
+				"mediaId": "BAR00233_HGT_05_SMYRIL",
+				"showTitle": "Hvat gera tit - 2.umfar",
+				"sortKey": "date: 2026-11-27T21:50:00+00:00 id: hvat-gera-tit-2umfar?sid=217134",
+				"title": "Hvat gera tit 2 - 5",
+				"url": "https://kvf.fo/vit/sending/sv/hvat-gera-tit-2umfar?sid=217134"
 			}
 		]
 	},
@@ -4050,14 +4246,1109 @@
 				"url": "https://kvf.fo/vit/sending/sv/i-mumidali?sid=215463"
 			},
 			{
-				"date": "2026-10-30T14:53:00+00:00",
-				"id": "i-mumidali?sid=215461",
+				"date": "2026-11-25T12:00:00+00:00",
+				"id": "i-mumidali?sid=215637",
 				"img": "https://kvf.fo/sites/default/files/styles/news_xtra_xtra_large/public/ep110_6-c.jpg?itok=C7rlQaKn",
-				"mediaId": "BTA00754_BL1849_I_Mumidali_8_07012027",
+				"mediaId": "BTA00756_BL1849_I_Mumidali_10_21012027",
 				"showTitle": "Í Mumidali",
-				"sortKey": "date: 2026-10-30T14:53:00+00:00 id: i-mumidali?sid=215461",
+				"sortKey": "date: 2026-11-25T12:00:00+00:00 id: i-mumidali?sid=215637",
 				"title": "Arbeiðsgentan",
-				"url": "https://kvf.fo/vit/sending/sv/i-mumidali?sid=215461"
+				"url": "https://kvf.fo/vit/sending/sv/i-mumidali?sid=215637"
+			}
+		]
+	},
+	{
+		"img": "https://kvf.fo/sites/default/files/styles/news_xtra_xtra_large_2/public/nov00123_bl1485_jol_i_svingi_1_2008_32.jpg?itok=v5F1G7sS",
+		"title": "Jól í Svingi",
+		"url": "https://kvf.fo/vit/sending/sv/jol-i-svingi",
+		"episodes": [
+			{
+				"date": "2015-11-30T14:30:00+00:00",
+				"id": "jol-i-svingi?sid=49314",
+				"img": "https://kvf.fo/sites/default/files/styles/news_xtra_xtra_large/public/nov00123_bl1485_jol_i_svingi_1_2008_32.jpg?itok=oPi7ktmV",
+				"mediaId": "NOV00135_BL1487_JOL_I_SVINGI_13_2008",
+				"showTitle": "Jól í Svingi",
+				"sortKey": "date: 2015-11-30T14:30:00+00:00 id: jol-i-svingi?sid=49314",
+				"title": "Jól í Svingi 13",
+				"url": "https://kvf.fo/vit/sending/sv/jol-i-svingi?sid=49314"
+			},
+			{
+				"date": "2015-11-30T15:30:00+00:00",
+				"id": "jol-i-svingi?sid=49324",
+				"img": "https://kvf.fo/sites/default/files/styles/news_xtra_xtra_large/public/nov00123_bl1485_jol_i_svingi_1_2008_32.jpg?itok=oPi7ktmV",
+				"mediaId": "NOV00136_BL1487_JOL_I_SVINGI_14_2008",
+				"showTitle": "Jól í Svingi",
+				"sortKey": "date: 2015-11-30T15:30:00+00:00 id: jol-i-svingi?sid=49324",
+				"title": "Jól í Svingi 14",
+				"url": "https://kvf.fo/vit/sending/sv/jol-i-svingi?sid=49324"
+			},
+			{
+				"date": "2015-11-30T15:30:00+00:00",
+				"id": "jol-i-svingi?sid=49325",
+				"img": "https://kvf.fo/sites/default/files/styles/news_xtra_xtra_large/public/nov00123_bl1485_jol_i_svingi_1_2008_32.jpg?itok=oPi7ktmV",
+				"mediaId": "NOV00124_BL1485_JOL_I_SVINGI_2_2008",
+				"showTitle": "Jól í Svingi",
+				"sortKey": "date: 2015-11-30T15:30:00+00:00 id: jol-i-svingi?sid=49325",
+				"title": "Jól í Svingi 2",
+				"url": "https://kvf.fo/vit/sending/sv/jol-i-svingi?sid=49325"
+			},
+			{
+				"date": "2015-11-30T15:45:00+00:00",
+				"id": "jol-i-svingi?sid=49326",
+				"img": "https://kvf.fo/sites/default/files/styles/news_xtra_xtra_large/public/nov00123_bl1485_jol_i_svingi_1_2008_32.jpg?itok=oPi7ktmV",
+				"mediaId": "NOV00125_BL1485_JOL_I_SVINGI_3_2008",
+				"showTitle": "Jól í Svingi",
+				"sortKey": "date: 2015-11-30T15:45:00+00:00 id: jol-i-svingi?sid=49326",
+				"title": "Jól í Svingi 3",
+				"url": "https://kvf.fo/vit/sending/sv/jol-i-svingi?sid=49326"
+			},
+			{
+				"date": "2015-11-30T15:45:00+00:00",
+				"id": "jol-i-svingi?sid=49327",
+				"img": "https://kvf.fo/sites/default/files/styles/news_xtra_xtra_large/public/nov00123_bl1485_jol_i_svingi_1_2008_32.jpg?itok=oPi7ktmV",
+				"mediaId": "NOV00126_BL1485_JOL_I_SVINGI_4_2008",
+				"showTitle": "Jól í Svingi",
+				"sortKey": "date: 2015-11-30T15:45:00+00:00 id: jol-i-svingi?sid=49327",
+				"title": "Jól í Svingi 4",
+				"url": "https://kvf.fo/vit/sending/sv/jol-i-svingi?sid=49327"
+			},
+			{
+				"date": "2015-11-30T15:45:00+00:00",
+				"id": "jol-i-svingi?sid=49328",
+				"img": "https://kvf.fo/sites/default/files/styles/news_xtra_xtra_large/public/nov00123_bl1485_jol_i_svingi_1_2008_32.jpg?itok=oPi7ktmV",
+				"mediaId": "NOV00127_BL1485_JOL_I_SVINGI_5_2008",
+				"showTitle": "Jól í Svingi",
+				"sortKey": "date: 2015-11-30T15:45:00+00:00 id: jol-i-svingi?sid=49328",
+				"title": "Jól í Svingi 5",
+				"url": "https://kvf.fo/vit/sending/sv/jol-i-svingi?sid=49328"
+			},
+			{
+				"date": "2015-11-30T15:45:00+00:00",
+				"id": "jol-i-svingi?sid=49329",
+				"img": "https://kvf.fo/sites/default/files/styles/news_xtra_xtra_large/public/nov00123_bl1485_jol_i_svingi_1_2008_32.jpg?itok=oPi7ktmV",
+				"mediaId": "NOV00128_BL1485_JOL_I_SVINGI_6_2008",
+				"showTitle": "Jól í Svingi",
+				"sortKey": "date: 2015-11-30T15:45:00+00:00 id: jol-i-svingi?sid=49329",
+				"title": "Jól í Svingi 6",
+				"url": "https://kvf.fo/vit/sending/sv/jol-i-svingi?sid=49329"
+			},
+			{
+				"date": "2015-11-30T15:45:00+00:00",
+				"id": "jol-i-svingi?sid=49330",
+				"img": "https://kvf.fo/sites/default/files/styles/news_xtra_xtra_large/public/nov00123_bl1485_jol_i_svingi_1_2008_32.jpg?itok=oPi7ktmV",
+				"mediaId": "NOV00129_BL1486_JOL_I_SVINGI_7_2008",
+				"showTitle": "Jól í Svingi",
+				"sortKey": "date: 2015-11-30T15:45:00+00:00 id: jol-i-svingi?sid=49330",
+				"title": "Jól í Svingi 7",
+				"url": "https://kvf.fo/vit/sending/sv/jol-i-svingi?sid=49330"
+			},
+			{
+				"date": "2015-11-30T15:45:00+00:00",
+				"id": "jol-i-svingi?sid=49332",
+				"img": "https://kvf.fo/sites/default/files/styles/news_xtra_xtra_large/public/nov00123_bl1485_jol_i_svingi_1_2008_32.jpg?itok=oPi7ktmV",
+				"mediaId": "NOV00130_BL1486_JOL_I_SVINGI_8_2008",
+				"showTitle": "Jól í Svingi",
+				"sortKey": "date: 2015-11-30T15:45:00+00:00 id: jol-i-svingi?sid=49332",
+				"title": "Jól í Svingi 8",
+				"url": "https://kvf.fo/vit/sending/sv/jol-i-svingi?sid=49332"
+			},
+			{
+				"date": "2015-11-30T15:45:00+00:00",
+				"id": "jol-i-svingi?sid=49333",
+				"img": "https://kvf.fo/sites/default/files/styles/news_xtra_xtra_large/public/nov00123_bl1485_jol_i_svingi_1_2008_32.jpg?itok=oPi7ktmV",
+				"mediaId": "NOV00131_BL1486_JOL_I_SVINGI_9_2008",
+				"showTitle": "Jól í Svingi",
+				"sortKey": "date: 2015-11-30T15:45:00+00:00 id: jol-i-svingi?sid=49333",
+				"title": "Jól í Svingi 9",
+				"url": "https://kvf.fo/vit/sending/sv/jol-i-svingi?sid=49333"
+			},
+			{
+				"date": "2015-11-30T15:45:00+00:00",
+				"id": "jol-i-svingi?sid=49334",
+				"img": "https://kvf.fo/sites/default/files/styles/news_xtra_xtra_large/public/nov00123_bl1485_jol_i_svingi_1_2008_32.jpg?itok=oPi7ktmV",
+				"mediaId": "NOV00132_BL1486_JOL_I_SVINGI_10_2008",
+				"showTitle": "Jól í Svingi",
+				"sortKey": "date: 2015-11-30T15:45:00+00:00 id: jol-i-svingi?sid=49334",
+				"title": "Jól í Svingi 10",
+				"url": "https://kvf.fo/vit/sending/sv/jol-i-svingi?sid=49334"
+			},
+			{
+				"date": "2015-11-30T16:00:00+00:00",
+				"id": "jol-i-svingi?sid=49335",
+				"img": "https://kvf.fo/sites/default/files/styles/news_xtra_xtra_large/public/nov00123_bl1485_jol_i_svingi_1_2008_32.jpg?itok=oPi7ktmV",
+				"mediaId": "NOV00133_BL1486_JOL_I_SVINGI_11_2008",
+				"showTitle": "Jól í Svingi",
+				"sortKey": "date: 2015-11-30T16:00:00+00:00 id: jol-i-svingi?sid=49335",
+				"title": "Jól í Svingi 11",
+				"url": "https://kvf.fo/vit/sending/sv/jol-i-svingi?sid=49335"
+			},
+			{
+				"date": "2015-11-30T16:00:00+00:00",
+				"id": "jol-i-svingi?sid=49336",
+				"img": "https://kvf.fo/sites/default/files/styles/news_xtra_xtra_large/public/nov00123_bl1485_jol_i_svingi_1_2008_32.jpg?itok=oPi7ktmV",
+				"mediaId": "NOV00134_BL1486_JOL_I_SVINGI_12_2008",
+				"showTitle": "Jól í Svingi",
+				"sortKey": "date: 2015-11-30T16:00:00+00:00 id: jol-i-svingi?sid=49336",
+				"title": "Jól í Svingi 12",
+				"url": "https://kvf.fo/vit/sending/sv/jol-i-svingi?sid=49336"
+			},
+			{
+				"date": "2015-11-30T16:15:00+00:00",
+				"id": "jol-i-svingi?sid=49338",
+				"img": "https://kvf.fo/sites/default/files/styles/news_xtra_xtra_large/public/nov00123_bl1485_jol_i_svingi_1_2008_32.jpg?itok=oPi7ktmV",
+				"mediaId": "NOV00137_BL1487_JOL_I_SVINGI_15_2008",
+				"showTitle": "Jól í Svingi",
+				"sortKey": "date: 2015-11-30T16:15:00+00:00 id: jol-i-svingi?sid=49338",
+				"title": "Jól í Svingi 15",
+				"url": "https://kvf.fo/vit/sending/sv/jol-i-svingi?sid=49338"
+			},
+			{
+				"date": "2015-11-30T16:30:00+00:00",
+				"id": "jol-i-svingi?sid=49341",
+				"img": "https://kvf.fo/sites/default/files/styles/news_xtra_xtra_large/public/nov00123_bl1485_jol_i_svingi_1_2008_32.jpg?itok=oPi7ktmV",
+				"mediaId": "NOV00138_BL1487_JOL_I_SVINGI_16_2008",
+				"showTitle": "Jól í Svingi",
+				"sortKey": "date: 2015-11-30T16:30:00+00:00 id: jol-i-svingi?sid=49341",
+				"title": "Jól í Svingi 16",
+				"url": "https://kvf.fo/vit/sending/sv/jol-i-svingi?sid=49341"
+			},
+			{
+				"date": "2015-11-30T17:15:00+00:00",
+				"id": "jol-i-svingi?sid=49343",
+				"img": "https://kvf.fo/sites/default/files/styles/news_xtra_xtra_large/public/nov00123_bl1485_jol_i_svingi_1_2008_32.jpg?itok=oPi7ktmV",
+				"mediaId": "NOV00139_BL1487_JOL_I_SVINGI_17_2008",
+				"showTitle": "Jól í Svingi",
+				"sortKey": "date: 2015-11-30T17:15:00+00:00 id: jol-i-svingi?sid=49343",
+				"title": "Jól í Svingi 17",
+				"url": "https://kvf.fo/vit/sending/sv/jol-i-svingi?sid=49343"
+			},
+			{
+				"date": "2015-11-30T17:30:00+00:00",
+				"id": "jol-i-svingi?sid=49346",
+				"img": "https://kvf.fo/sites/default/files/styles/news_xtra_xtra_large/public/nov00123_bl1485_jol_i_svingi_1_2008_32.jpg?itok=oPi7ktmV",
+				"mediaId": "NOV00123_BL1485_JOL_I_SVINGI_1_2008",
+				"showTitle": "Jól í Svingi",
+				"sortKey": "date: 2015-11-30T17:30:00+00:00 id: jol-i-svingi?sid=49346",
+				"title": "Jól í Svingi 1",
+				"url": "https://kvf.fo/vit/sending/sv/jol-i-svingi?sid=49346"
+			},
+			{
+				"date": "2015-12-01T09:00:00+00:00",
+				"id": "jol-i-svingi?sid=49371",
+				"img": "https://kvf.fo/sites/default/files/styles/news_xtra_xtra_large/public/nov00123_bl1485_jol_i_svingi_1_2008_32.jpg?itok=oPi7ktmV",
+				"mediaId": "NOV00140_BL1487_JOL_I_SVINGI_18_2008",
+				"showTitle": "Jól í Svingi",
+				"sortKey": "date: 2015-12-01T09:00:00+00:00 id: jol-i-svingi?sid=49371",
+				"title": "Jól í Svingi 18",
+				"url": "https://kvf.fo/vit/sending/sv/jol-i-svingi?sid=49371"
+			},
+			{
+				"date": "2015-12-03T10:00:00+00:00",
+				"id": "jol-i-svingi?sid=49449",
+				"img": "https://kvf.fo/sites/default/files/styles/news_xtra_xtra_large/public/nov00123_bl1485_jol_i_svingi_1_2008_32.jpg?itok=oPi7ktmV",
+				"mediaId": "NOV00141_BL1488_JOL_I_SVINGI_19_2008",
+				"showTitle": "Jól í Svingi",
+				"sortKey": "date: 2015-12-03T10:00:00+00:00 id: jol-i-svingi?sid=49449",
+				"title": "Jól í Svingi 19",
+				"url": "https://kvf.fo/vit/sending/sv/jol-i-svingi?sid=49449"
+			},
+			{
+				"date": "2015-12-03T10:15:00+00:00",
+				"id": "jol-i-svingi?sid=49453",
+				"img": "https://kvf.fo/sites/default/files/styles/news_xtra_xtra_large/public/nov00123_bl1485_jol_i_svingi_1_2008_32.jpg?itok=oPi7ktmV",
+				"mediaId": "NOV00142_BL1488_JOL_I_SVINGI_20_2008",
+				"showTitle": "Jól í Svingi",
+				"sortKey": "date: 2015-12-03T10:15:00+00:00 id: jol-i-svingi?sid=49453",
+				"title": "Jól í Svingi 20",
+				"url": "https://kvf.fo/vit/sending/sv/jol-i-svingi?sid=49453"
+			},
+			{
+				"date": "2015-12-03T11:00:00+00:00",
+				"id": "jol-i-svingi?sid=49459",
+				"img": "https://kvf.fo/sites/default/files/styles/news_xtra_xtra_large/public/nov00123_bl1485_jol_i_svingi_1_2008_32.jpg?itok=oPi7ktmV",
+				"mediaId": "NOV00143_BL1488_JOL_I_SVINGI_21_2008",
+				"showTitle": "Jól í Svingi",
+				"sortKey": "date: 2015-12-03T11:00:00+00:00 id: jol-i-svingi?sid=49459",
+				"title": "Jól í Svingi 21",
+				"url": "https://kvf.fo/vit/sending/sv/jol-i-svingi?sid=49459"
+			},
+			{
+				"date": "2015-12-03T12:30:00+00:00",
+				"id": "jol-i-svingi?sid=49466",
+				"img": "https://kvf.fo/sites/default/files/styles/news_xtra_xtra_large/public/nov00123_bl1485_jol_i_svingi_1_2008_32.jpg?itok=oPi7ktmV",
+				"mediaId": "NOV00144_BL1488_JOL_I_SVINGI_22_2008",
+				"showTitle": "Jól í Svingi",
+				"sortKey": "date: 2015-12-03T12:30:00+00:00 id: jol-i-svingi?sid=49466",
+				"title": "Jól í Svingi 22",
+				"url": "https://kvf.fo/vit/sending/sv/jol-i-svingi?sid=49466"
+			},
+			{
+				"date": "2015-12-03T13:15:00+00:00",
+				"id": "jol-i-svingi?sid=49468",
+				"img": "https://kvf.fo/sites/default/files/styles/news_xtra_xtra_large/public/nov00123_bl1485_jol_i_svingi_1_2008_32.jpg?itok=oPi7ktmV",
+				"mediaId": "NOV00145_BL1488_JOL_I_SVINGI_23_2008",
+				"showTitle": "Jól í Svingi",
+				"sortKey": "date: 2015-12-03T13:15:00+00:00 id: jol-i-svingi?sid=49468",
+				"title": "Jól í Svingi 23",
+				"url": "https://kvf.fo/vit/sending/sv/jol-i-svingi?sid=49468"
+			},
+			{
+				"date": "2015-12-03T15:00:00+00:00",
+				"id": "jol-i-svingi?sid=49475",
+				"img": "https://kvf.fo/sites/default/files/styles/news_xtra_xtra_large/public/nov00123_bl1485_jol_i_svingi_1_2008_32.jpg?itok=oPi7ktmV",
+				"mediaId": "NOV00146_BL1488_JOL_I_SVINGI_24_2008",
+				"showTitle": "Jól í Svingi",
+				"sortKey": "date: 2015-12-03T15:00:00+00:00 id: jol-i-svingi?sid=49475",
+				"title": "Jól í Svingi 24",
+				"url": "https://kvf.fo/vit/sending/sv/jol-i-svingi?sid=49475"
+			}
+		]
+	},
+	{
+		"img": "https://kvf.fo/sites/default/files/styles/news_xtra_xtra_large_2/public/jolagidd.png?itok=KiGTAvvR",
+		"title": "Jólagidd",
+		"url": "https://kvf.fo/vit/sending/sv/jolagidd",
+		"episodes": [
+			{
+				"date": "2026-12-18T09:46:00+00:00",
+				"id": "jolagidd?sid=218220",
+				"img": "https://kvf.fo/sites/default/files/styles/news_xtra_xtra_large/public/jolagidd.png?itok=1oXcd0_5",
+				"mediaId": "BL1363_Jolagidd_01_klipt",
+				"showTitle": "Jólagidd",
+				"sortKey": "date: 2026-12-18T09:46:00+00:00 id: jolagidd?sid=218220",
+				"title": " Jólagidd 1.partur",
+				"url": "https://kvf.fo/vit/sending/sv/jolagidd?sid=218220"
+			},
+			{
+				"date": "2026-12-18T10:32:00+00:00",
+				"id": "jolagidd?sid=218223",
+				"img": "https://kvf.fo/sites/default/files/styles/news_xtra_xtra_large/public/jolagidd.png?itok=1oXcd0_5",
+				"mediaId": "BL1364_Jolagidd_02_klipt",
+				"showTitle": "Jólagidd",
+				"sortKey": "date: 2026-12-18T10:32:00+00:00 id: jolagidd?sid=218223",
+				"title": "Jólagidd 2.partur",
+				"url": "https://kvf.fo/vit/sending/sv/jolagidd?sid=218223"
+			},
+			{
+				"date": "2026-12-18T10:33:00+00:00",
+				"id": "jolagidd?sid=218225",
+				"img": "https://kvf.fo/sites/default/files/styles/news_xtra_xtra_large/public/jolagidd.png?itok=1oXcd0_5",
+				"mediaId": "BL1365_Jolagidd_03_klipt",
+				"showTitle": "Jólagidd",
+				"sortKey": "date: 2026-12-18T10:33:00+00:00 id: jolagidd?sid=218225",
+				"title": "Jólagidd 3.partur",
+				"url": "https://kvf.fo/vit/sending/sv/jolagidd?sid=218225"
+			},
+			{
+				"date": "2026-12-18T10:34:00+00:00",
+				"id": "jolagidd?sid=218227",
+				"img": "https://kvf.fo/sites/default/files/styles/news_xtra_xtra_large/public/jolagidd.png?itok=1oXcd0_5",
+				"mediaId": "BL1366_Jolagidd_04_klipt",
+				"showTitle": "Jólagidd",
+				"sortKey": "date: 2026-12-18T10:34:00+00:00 id: jolagidd?sid=218227",
+				"title": "Jólagidd 4.partur",
+				"url": "https://kvf.fo/vit/sending/sv/jolagidd?sid=218227"
+			},
+			{
+				"date": "2026-12-18T10:35:00+00:00",
+				"id": "jolagidd?sid=218228",
+				"img": "https://kvf.fo/sites/default/files/styles/news_xtra_xtra_large/public/jolagidd.png?itok=1oXcd0_5",
+				"mediaId": "BL1367_Jolagidd_05_klipt",
+				"showTitle": "Jólagidd",
+				"sortKey": "date: 2026-12-18T10:35:00+00:00 id: jolagidd?sid=218228",
+				"title": "Jólagidd 5.partur",
+				"url": "https://kvf.fo/vit/sending/sv/jolagidd?sid=218228"
+			},
+			{
+				"date": "2026-12-18T10:36:00+00:00",
+				"id": "jolagidd?sid=218229",
+				"img": "https://kvf.fo/sites/default/files/styles/news_xtra_xtra_large/public/jolagidd.png?itok=1oXcd0_5",
+				"mediaId": "BL1368_Jolagidd_06_klipt",
+				"showTitle": "Jólagidd",
+				"sortKey": "date: 2026-12-18T10:36:00+00:00 id: jolagidd?sid=218229",
+				"title": "Jólagidd 6.partur",
+				"url": "https://kvf.fo/vit/sending/sv/jolagidd?sid=218229"
+			},
+			{
+				"date": "2026-12-18T10:37:00+00:00",
+				"id": "jolagidd?sid=218230",
+				"img": "https://kvf.fo/sites/default/files/styles/news_xtra_xtra_large/public/jolagidd.png?itok=1oXcd0_5",
+				"mediaId": "BL1369_Jolagidd_07_klipt",
+				"showTitle": "Jólagidd",
+				"sortKey": "date: 2026-12-18T10:37:00+00:00 id: jolagidd?sid=218230",
+				"title": "Jólagidd 7.partur",
+				"url": "https://kvf.fo/vit/sending/sv/jolagidd?sid=218230"
+			},
+			{
+				"date": "2026-12-18T10:38:00+00:00",
+				"id": "jolagidd?sid=218231",
+				"img": "https://kvf.fo/sites/default/files/styles/news_xtra_xtra_large/public/jolagidd.png?itok=1oXcd0_5",
+				"mediaId": "BL1370_Jolagidd_08_klipt",
+				"showTitle": "Jólagidd",
+				"sortKey": "date: 2026-12-18T10:38:00+00:00 id: jolagidd?sid=218231",
+				"title": "Jólagidd 8.partur",
+				"url": "https://kvf.fo/vit/sending/sv/jolagidd?sid=218231"
+			},
+			{
+				"date": "2026-12-18T10:39:00+00:00",
+				"id": "jolagidd?sid=218232",
+				"img": "https://kvf.fo/sites/default/files/styles/news_xtra_xtra_large/public/jolagidd.png?itok=1oXcd0_5",
+				"mediaId": "BL1371_Jolagidd_09_klipt",
+				"showTitle": "Jólagidd",
+				"sortKey": "date: 2026-12-18T10:39:00+00:00 id: jolagidd?sid=218232",
+				"title": "Jólagidd 9.partur",
+				"url": "https://kvf.fo/vit/sending/sv/jolagidd?sid=218232"
+			},
+			{
+				"date": "2026-12-18T10:40:00+00:00",
+				"id": "jolagidd?sid=218233",
+				"img": "https://kvf.fo/sites/default/files/styles/news_xtra_xtra_large/public/jolagidd.png?itok=1oXcd0_5",
+				"mediaId": "BL1372_Jolagidd_10_klipt",
+				"showTitle": "Jólagidd",
+				"sortKey": "date: 2026-12-18T10:40:00+00:00 id: jolagidd?sid=218233",
+				"title": "Jólagidd 10.partur",
+				"url": "https://kvf.fo/vit/sending/sv/jolagidd?sid=218233"
+			},
+			{
+				"date": "2026-12-18T10:51:00+00:00",
+				"id": "jolagidd?sid=218234",
+				"img": "https://kvf.fo/sites/default/files/styles/news_xtra_xtra_large/public/jolagidd.png?itok=1oXcd0_5",
+				"mediaId": "BL1373_Jolagidd_11_klipt",
+				"showTitle": "Jólagidd",
+				"sortKey": "date: 2026-12-18T10:51:00+00:00 id: jolagidd?sid=218234",
+				"title": "Jólagidd 11.partur",
+				"url": "https://kvf.fo/vit/sending/sv/jolagidd?sid=218234"
+			},
+			{
+				"date": "2026-12-18T10:52:00+00:00",
+				"id": "jolagidd?sid=218235",
+				"img": "https://kvf.fo/sites/default/files/styles/news_xtra_xtra_large/public/jolagidd.png?itok=1oXcd0_5",
+				"mediaId": "BL1374_Jolagidd_12_klipt",
+				"showTitle": "Jólagidd",
+				"sortKey": "date: 2026-12-18T10:52:00+00:00 id: jolagidd?sid=218235",
+				"title": "Jólagidd 12.partur",
+				"url": "https://kvf.fo/vit/sending/sv/jolagidd?sid=218235"
+			},
+			{
+				"date": "2026-12-18T10:53:00+00:00",
+				"id": "jolagidd?sid=218236",
+				"img": "https://kvf.fo/sites/default/files/styles/news_xtra_xtra_large/public/jolagidd.png?itok=1oXcd0_5",
+				"mediaId": "BL1375_Jolagidd_13_klipt",
+				"showTitle": "Jólagidd",
+				"sortKey": "date: 2026-12-18T10:53:00+00:00 id: jolagidd?sid=218236",
+				"title": "Jólagidd 13.partur",
+				"url": "https://kvf.fo/vit/sending/sv/jolagidd?sid=218236"
+			},
+			{
+				"date": "2026-12-18T10:54:00+00:00",
+				"id": "jolagidd?sid=218238",
+				"img": "https://kvf.fo/sites/default/files/styles/news_xtra_xtra_large/public/jolagidd.png?itok=1oXcd0_5",
+				"mediaId": "BL1376_Jolagidd_14_klipt",
+				"showTitle": "Jólagidd",
+				"sortKey": "date: 2026-12-18T10:54:00+00:00 id: jolagidd?sid=218238",
+				"title": "Jólagidd 14.partur",
+				"url": "https://kvf.fo/vit/sending/sv/jolagidd?sid=218238"
+			},
+			{
+				"date": "2026-12-18T10:55:00+00:00",
+				"id": "jolagidd?sid=218239",
+				"img": "https://kvf.fo/sites/default/files/styles/news_xtra_xtra_large/public/jolagidd.png?itok=1oXcd0_5",
+				"mediaId": "BL1377_Jolagidd_15_klipt",
+				"showTitle": "Jólagidd",
+				"sortKey": "date: 2026-12-18T10:55:00+00:00 id: jolagidd?sid=218239",
+				"title": "Jólagidd 15.partur",
+				"url": "https://kvf.fo/vit/sending/sv/jolagidd?sid=218239"
+			},
+			{
+				"date": "2026-12-18T10:56:00+00:00",
+				"id": "jolagidd?sid=218240",
+				"img": "https://kvf.fo/sites/default/files/styles/news_xtra_xtra_large/public/jolagidd.png?itok=1oXcd0_5",
+				"mediaId": "BL1378_Jolagidd_16_klipt",
+				"showTitle": "Jólagidd",
+				"sortKey": "date: 2026-12-18T10:56:00+00:00 id: jolagidd?sid=218240",
+				"title": "Jólagidd 16.partur",
+				"url": "https://kvf.fo/vit/sending/sv/jolagidd?sid=218240"
+			},
+			{
+				"date": "2026-12-18T10:57:00+00:00",
+				"id": "jolagidd?sid=218241",
+				"img": "https://kvf.fo/sites/default/files/styles/news_xtra_xtra_large/public/jolagidd.png?itok=1oXcd0_5",
+				"mediaId": "Jólagidd 17.partur",
+				"showTitle": "Jólagidd",
+				"sortKey": "date: 2026-12-18T10:57:00+00:00 id: jolagidd?sid=218241",
+				"title": "Jólagidd 17.partur",
+				"url": "https://kvf.fo/vit/sending/sv/jolagidd?sid=218241"
+			},
+			{
+				"date": "2026-12-18T11:08:00+00:00",
+				"id": "jolagidd?sid=218242",
+				"img": "https://kvf.fo/sites/default/files/styles/news_xtra_xtra_large/public/jolagidd.png?itok=1oXcd0_5",
+				"mediaId": "BL1380_Jolagidd_18_klipt",
+				"showTitle": "Jólagidd",
+				"sortKey": "date: 2026-12-18T11:08:00+00:00 id: jolagidd?sid=218242",
+				"title": "Jólagidd 18.partur",
+				"url": "https://kvf.fo/vit/sending/sv/jolagidd?sid=218242"
+			},
+			{
+				"date": "2026-12-18T11:19:00+00:00",
+				"id": "jolagidd?sid=218243",
+				"img": "https://kvf.fo/sites/default/files/styles/news_xtra_xtra_large/public/jolagidd.png?itok=1oXcd0_5",
+				"mediaId": "BL1381_Jolagidd_19_klipt",
+				"showTitle": "Jólagidd",
+				"sortKey": "date: 2026-12-18T11:19:00+00:00 id: jolagidd?sid=218243",
+				"title": "Jólagidd 19.partur",
+				"url": "https://kvf.fo/vit/sending/sv/jolagidd?sid=218243"
+			},
+			{
+				"date": "2026-12-18T11:20:00+00:00",
+				"id": "jolagidd?sid=218244",
+				"img": "https://kvf.fo/sites/default/files/styles/news_xtra_xtra_large/public/jolagidd.png?itok=1oXcd0_5",
+				"mediaId": "BL1382_Jolagidd_20_klipt",
+				"showTitle": "Jólagidd",
+				"sortKey": "date: 2026-12-18T11:20:00+00:00 id: jolagidd?sid=218244",
+				"title": "Jólagidd 20.partur",
+				"url": "https://kvf.fo/vit/sending/sv/jolagidd?sid=218244"
+			},
+			{
+				"date": "2026-12-18T11:21:00+00:00",
+				"id": "jolagidd?sid=218245",
+				"img": "https://kvf.fo/sites/default/files/styles/news_xtra_xtra_large/public/jolagidd.png?itok=1oXcd0_5",
+				"mediaId": "BL1383_Jolagidd_21_klipt",
+				"showTitle": "Jólagidd",
+				"sortKey": "date: 2026-12-18T11:21:00+00:00 id: jolagidd?sid=218245",
+				"title": "Jólagidd 21.partur",
+				"url": "https://kvf.fo/vit/sending/sv/jolagidd?sid=218245"
+			},
+			{
+				"date": "2026-12-18T11:22:00+00:00",
+				"id": "jolagidd?sid=218246",
+				"img": "https://kvf.fo/sites/default/files/styles/news_xtra_xtra_large/public/jolagidd.png?itok=1oXcd0_5",
+				"mediaId": "BL1384_Jolagidd_22_klipt",
+				"showTitle": "Jólagidd",
+				"sortKey": "date: 2026-12-18T11:22:00+00:00 id: jolagidd?sid=218246",
+				"title": "Jólagidd 22.partur",
+				"url": "https://kvf.fo/vit/sending/sv/jolagidd?sid=218246"
+			},
+			{
+				"date": "2026-12-18T11:23:00+00:00",
+				"id": "jolagidd?sid=218247",
+				"img": "https://kvf.fo/sites/default/files/styles/news_xtra_xtra_large/public/jolagidd.png?itok=1oXcd0_5",
+				"mediaId": "BL1385_Jolagidd_23_klipt",
+				"showTitle": "Jólagidd",
+				"sortKey": "date: 2026-12-18T11:23:00+00:00 id: jolagidd?sid=218247",
+				"title": "Jólagidd 23.partur",
+				"url": "https://kvf.fo/vit/sending/sv/jolagidd?sid=218247"
+			},
+			{
+				"date": "2026-12-18T11:24:00+00:00",
+				"id": "jolagidd?sid=218248",
+				"img": "https://kvf.fo/sites/default/files/styles/news_xtra_xtra_large/public/jolagidd.png?itok=1oXcd0_5",
+				"mediaId": "BL1386_Jolagidd_24_24122004_klipt",
+				"showTitle": "Jólagidd",
+				"sortKey": "date: 2026-12-18T11:24:00+00:00 id: jolagidd?sid=218248",
+				"title": "Jólagidd 24.partur",
+				"url": "https://kvf.fo/vit/sending/sv/jolagidd?sid=218248"
+			}
+		]
+	},
+	{
+		"img": "https://kvf.fo/sites/default/files/styles/news_xtra_xtra_large_2/public/c05996f05d7087ba19865e7f15ed9d62.png?itok=Zztxu36J",
+		"title": "Jólagøtan",
+		"url": "https://kvf.fo/vit/sending/sv/jolagotan",
+		"episodes": [
+			{
+				"date": "2015-11-23T09:00:00+00:00",
+				"id": "jolagotan?sid=48997",
+				"img": "https://kvf.fo/sites/default/files/styles/news_xtra_xtra_large/public/jol00001_bl1419_jolagotan_1_2005_53.jpg?itok=pe1oxGGm",
+				"mediaId": "JOL00001_BL1419_Jolagotan_1_2005",
+				"showTitle": "Jólagøtan",
+				"sortKey": "date: 2015-11-23T09:00:00+00:00 id: jolagotan?sid=48997",
+				"title": "1. partur",
+				"url": "https://kvf.fo/vit/sending/sv/jolagotan?sid=48997"
+			},
+			{
+				"date": "2015-11-23T09:15:00+00:00",
+				"id": "jolagotan?sid=48998",
+				"img": "https://kvf.fo/sites/default/files/styles/news_xtra_xtra_large/public/jol00001_bl1419_jolagotan_1_2005_53.jpg?itok=pe1oxGGm",
+				"mediaId": "JOL00002_BL1420_Jolagotan_2_2005",
+				"showTitle": "Jólagøtan",
+				"sortKey": "date: 2015-11-23T09:15:00+00:00 id: jolagotan?sid=48998",
+				"title": "2. partur",
+				"url": "https://kvf.fo/vit/sending/sv/jolagotan?sid=48998"
+			},
+			{
+				"date": "2015-11-23T09:30:00+00:00",
+				"id": "jolagotan?sid=49000",
+				"img": "https://kvf.fo/sites/default/files/styles/news_xtra_xtra_large/public/jol00001_bl1419_jolagotan_1_2005_53.jpg?itok=pe1oxGGm",
+				"mediaId": "JOL00003_BL1421_Jolagotan_3_2005",
+				"showTitle": "Jólagøtan",
+				"sortKey": "date: 2015-11-23T09:30:00+00:00 id: jolagotan?sid=49000",
+				"title": "3. partur",
+				"url": "https://kvf.fo/vit/sending/sv/jolagotan?sid=49000"
+			},
+			{
+				"date": "2015-11-23T10:15:00+00:00",
+				"id": "jolagotan?sid=49003",
+				"img": "https://kvf.fo/sites/default/files/styles/news_xtra_xtra_large/public/jol00001_bl1419_jolagotan_1_2005_53.jpg?itok=pe1oxGGm",
+				"mediaId": "JOL00004_BL1422_Jolagotan_4_2005",
+				"showTitle": "Jólagøtan",
+				"sortKey": "date: 2015-11-23T10:15:00+00:00 id: jolagotan?sid=49003",
+				"title": "4. partur",
+				"url": "https://kvf.fo/vit/sending/sv/jolagotan?sid=49003"
+			},
+			{
+				"date": "2015-11-23T10:15:00+00:00",
+				"id": "jolagotan?sid=49006",
+				"img": "https://kvf.fo/sites/default/files/styles/news_xtra_xtra_large/public/jol00001_bl1419_jolagotan_1_2005_53.jpg?itok=pe1oxGGm",
+				"mediaId": "JOL00005_BL1423_Jolagotan_5_2005",
+				"showTitle": "Jólagøtan",
+				"sortKey": "date: 2015-11-23T10:15:00+00:00 id: jolagotan?sid=49006",
+				"title": "5. partur",
+				"url": "https://kvf.fo/vit/sending/sv/jolagotan?sid=49006"
+			},
+			{
+				"date": "2015-11-23T11:15:00+00:00",
+				"id": "jolagotan?sid=49012",
+				"img": "https://kvf.fo/sites/default/files/styles/news_xtra_xtra_large/public/jol00001_bl1419_jolagotan_1_2005_53.jpg?itok=pe1oxGGm",
+				"mediaId": "JOL00006_BL1424_Jolagotan_6_2005",
+				"showTitle": "Jólagøtan",
+				"sortKey": "date: 2015-11-23T11:15:00+00:00 id: jolagotan?sid=49012",
+				"title": "6. partur",
+				"url": "https://kvf.fo/vit/sending/sv/jolagotan?sid=49012"
+			},
+			{
+				"date": "2015-11-23T11:30:00+00:00",
+				"id": "jolagotan?sid=49013",
+				"img": "https://kvf.fo/sites/default/files/styles/news_xtra_xtra_large/public/jol00001_bl1419_jolagotan_1_2005_53.jpg?itok=pe1oxGGm",
+				"mediaId": "JOL00007_BL1425_Jolagotan_7_2005",
+				"showTitle": "Jólagøtan",
+				"sortKey": "date: 2015-11-23T11:30:00+00:00 id: jolagotan?sid=49013",
+				"title": "7. partur",
+				"url": "https://kvf.fo/vit/sending/sv/jolagotan?sid=49013"
+			},
+			{
+				"date": "2015-11-23T12:15:00+00:00",
+				"id": "jolagotan?sid=49016",
+				"img": "https://kvf.fo/sites/default/files/styles/news_xtra_xtra_large/public/jol00001_bl1419_jolagotan_1_2005_53.jpg?itok=pe1oxGGm",
+				"mediaId": "JOL00008_BL1426_Jolagotan_8_2005",
+				"showTitle": "Jólagøtan",
+				"sortKey": "date: 2015-11-23T12:15:00+00:00 id: jolagotan?sid=49016",
+				"title": "8. partur",
+				"url": "https://kvf.fo/vit/sending/sv/jolagotan?sid=49016"
+			},
+			{
+				"date": "2015-11-23T12:45:00+00:00",
+				"id": "jolagotan?sid=49017",
+				"img": "https://kvf.fo/sites/default/files/styles/news_xtra_xtra_large/public/jol00001_bl1419_jolagotan_1_2005_53.jpg?itok=pe1oxGGm",
+				"mediaId": "JOL00009_BL1427_Jolagotan_9_2005",
+				"showTitle": "Jólagøtan",
+				"sortKey": "date: 2015-11-23T12:45:00+00:00 id: jolagotan?sid=49017",
+				"title": "9. partur",
+				"url": "https://kvf.fo/vit/sending/sv/jolagotan?sid=49017"
+			},
+			{
+				"date": "2015-11-23T13:30:00+00:00",
+				"id": "jolagotan?sid=49027",
+				"img": "https://kvf.fo/sites/default/files/styles/news_xtra_xtra_large/public/jol00001_bl1419_jolagotan_1_2005_53.jpg?itok=pe1oxGGm",
+				"mediaId": "JOL00010_BL1428_Jolagotan_10_2005",
+				"showTitle": "Jólagøtan",
+				"sortKey": "date: 2015-11-23T13:30:00+00:00 id: jolagotan?sid=49027",
+				"title": "10. partur",
+				"url": "https://kvf.fo/vit/sending/sv/jolagotan?sid=49027"
+			},
+			{
+				"date": "2015-11-23T14:00:00+00:00",
+				"id": "jolagotan?sid=49028",
+				"img": "https://kvf.fo/sites/default/files/styles/news_xtra_xtra_large/public/jol00001_bl1419_jolagotan_1_2005_53.jpg?itok=pe1oxGGm",
+				"mediaId": "JOL00011_BL1429_Jolagotan_11_2005",
+				"showTitle": "Jólagøtan",
+				"sortKey": "date: 2015-11-23T14:00:00+00:00 id: jolagotan?sid=49028",
+				"title": "11. partur",
+				"url": "https://kvf.fo/vit/sending/sv/jolagotan?sid=49028"
+			},
+			{
+				"date": "2015-11-23T14:15:00+00:00",
+				"id": "jolagotan?sid=49030",
+				"img": "https://kvf.fo/sites/default/files/styles/news_xtra_xtra_large/public/jol00001_bl1419_jolagotan_1_2005_53.jpg?itok=pe1oxGGm",
+				"mediaId": "JOL00012_BL1430_Jolagotan_12_2005",
+				"showTitle": "Jólagøtan",
+				"sortKey": "date: 2015-11-23T14:15:00+00:00 id: jolagotan?sid=49030",
+				"title": "12. partur",
+				"url": "https://kvf.fo/vit/sending/sv/jolagotan?sid=49030"
+			},
+			{
+				"date": "2015-11-23T15:45:00+00:00",
+				"id": "jolagotan?sid=49036",
+				"img": "https://kvf.fo/sites/default/files/styles/news_xtra_xtra_large/public/jol00001_bl1419_jolagotan_1_2005_53.jpg?itok=pe1oxGGm",
+				"mediaId": "JOL00013_BL1431_Jolagotan_13_2005",
+				"showTitle": "Jólagøtan",
+				"sortKey": "date: 2015-11-23T15:45:00+00:00 id: jolagotan?sid=49036",
+				"title": "13. partur",
+				"url": "https://kvf.fo/vit/sending/sv/jolagotan?sid=49036"
+			},
+			{
+				"date": "2015-11-23T16:00:00+00:00",
+				"id": "jolagotan?sid=49039",
+				"img": "https://kvf.fo/sites/default/files/styles/news_xtra_xtra_large/public/jol00001_bl1419_jolagotan_1_2005_53.jpg?itok=pe1oxGGm",
+				"mediaId": "JOL00014_BL1432_Jolagotan_14_2005",
+				"showTitle": "Jólagøtan",
+				"sortKey": "date: 2015-11-23T16:00:00+00:00 id: jolagotan?sid=49039",
+				"title": "14. partur",
+				"url": "https://kvf.fo/vit/sending/sv/jolagotan?sid=49039"
+			},
+			{
+				"date": "2015-11-23T16:30:00+00:00",
+				"id": "jolagotan?sid=49041",
+				"img": "https://kvf.fo/sites/default/files/styles/news_xtra_xtra_large/public/jol00001_bl1419_jolagotan_1_2005_53.jpg?itok=pe1oxGGm",
+				"mediaId": "JOL00015_BL1433_Jolagotan_15_2005",
+				"showTitle": "Jólagøtan",
+				"sortKey": "date: 2015-11-23T16:30:00+00:00 id: jolagotan?sid=49041",
+				"title": "15. partur",
+				"url": "https://kvf.fo/vit/sending/sv/jolagotan?sid=49041"
+			},
+			{
+				"date": "2015-11-24T09:15:00+00:00",
+				"id": "jolagotan?sid=49065",
+				"img": "https://kvf.fo/sites/default/files/styles/news_xtra_xtra_large/public/jol00001_bl1419_jolagotan_1_2005_53.jpg?itok=pe1oxGGm",
+				"mediaId": "JOL00016_BL1434_Jolagotan_16_2005",
+				"showTitle": "Jólagøtan",
+				"sortKey": "date: 2015-11-24T09:15:00+00:00 id: jolagotan?sid=49065",
+				"title": "16. partur",
+				"url": "https://kvf.fo/vit/sending/sv/jolagotan?sid=49065"
+			},
+			{
+				"date": "2015-11-24T10:00:00+00:00",
+				"id": "jolagotan?sid=49067",
+				"img": "https://kvf.fo/sites/default/files/styles/news_xtra_xtra_large/public/jol00001_bl1419_jolagotan_1_2005_53.jpg?itok=pe1oxGGm",
+				"mediaId": "JOL00017_BL1435_Jolagotan_17_2005",
+				"showTitle": "Jólagøtan",
+				"sortKey": "date: 2015-11-24T10:00:00+00:00 id: jolagotan?sid=49067",
+				"title": "17. partur",
+				"url": "https://kvf.fo/vit/sending/sv/jolagotan?sid=49067"
+			},
+			{
+				"date": "2015-11-25T09:30:00+00:00",
+				"id": "jolagotan?sid=49109",
+				"img": "https://kvf.fo/sites/default/files/styles/news_xtra_xtra_large/public/jol00001_bl1419_jolagotan_1_2005_53.jpg?itok=pe1oxGGm",
+				"mediaId": "JOL00018_BL1436_Jolagotan_18_2005",
+				"showTitle": "Jólagøtan",
+				"sortKey": "date: 2015-11-25T09:30:00+00:00 id: jolagotan?sid=49109",
+				"title": "18. partur",
+				"url": "https://kvf.fo/vit/sending/sv/jolagotan?sid=49109"
+			},
+			{
+				"date": "2015-11-25T10:15:00+00:00",
+				"id": "jolagotan?sid=49111",
+				"img": "https://kvf.fo/sites/default/files/styles/news_xtra_xtra_large/public/jol00001_bl1419_jolagotan_1_2005_53.jpg?itok=pe1oxGGm",
+				"mediaId": "JOL00019_BL1437_Jolagotan_19_2005",
+				"showTitle": "Jólagøtan",
+				"sortKey": "date: 2015-11-25T10:15:00+00:00 id: jolagotan?sid=49111",
+				"title": "19. partur",
+				"url": "https://kvf.fo/vit/sending/sv/jolagotan?sid=49111"
+			},
+			{
+				"date": "2015-11-25T10:45:00+00:00",
+				"id": "jolagotan?sid=49113",
+				"img": "https://kvf.fo/sites/default/files/styles/news_xtra_xtra_large/public/jol00001_bl1419_jolagotan_1_2005_53.jpg?itok=pe1oxGGm",
+				"mediaId": "JOL00020_BL1438_Jolagotan_20_2005",
+				"showTitle": "Jólagøtan",
+				"sortKey": "date: 2015-11-25T10:45:00+00:00 id: jolagotan?sid=49113",
+				"title": "20. partur",
+				"url": "https://kvf.fo/vit/sending/sv/jolagotan?sid=49113"
+			},
+			{
+				"date": "2015-11-25T11:15:00+00:00",
+				"id": "jolagotan?sid=49115",
+				"img": "https://kvf.fo/sites/default/files/styles/news_xtra_xtra_large/public/jol00001_bl1419_jolagotan_1_2005_53.jpg?itok=pe1oxGGm",
+				"mediaId": "JOL00021_BL1439_Jolagotan_21_2005",
+				"showTitle": "Jólagøtan",
+				"sortKey": "date: 2015-11-25T11:15:00+00:00 id: jolagotan?sid=49115",
+				"title": "21. partur",
+				"url": "https://kvf.fo/vit/sending/sv/jolagotan?sid=49115"
+			},
+			{
+				"date": "2015-11-25T12:00:00+00:00",
+				"id": "jolagotan?sid=49116",
+				"img": "https://kvf.fo/sites/default/files/styles/news_xtra_xtra_large/public/jol00001_bl1419_jolagotan_1_2005_53.jpg?itok=pe1oxGGm",
+				"mediaId": "JOL00022_BL1440_Jolagotan_22_2005",
+				"showTitle": "Jólagøtan",
+				"sortKey": "date: 2015-11-25T12:00:00+00:00 id: jolagotan?sid=49116",
+				"title": "22. partur",
+				"url": "https://kvf.fo/vit/sending/sv/jolagotan?sid=49116"
+			},
+			{
+				"date": "2015-11-25T12:15:00+00:00",
+				"id": "jolagotan?sid=49118",
+				"img": "https://kvf.fo/sites/default/files/styles/news_xtra_xtra_large/public/jol00001_bl1419_jolagotan_1_2005_53.jpg?itok=pe1oxGGm",
+				"mediaId": "JOL00023_BL1441_Jolagotan_23_2005",
+				"showTitle": "Jólagøtan",
+				"sortKey": "date: 2015-11-25T12:15:00+00:00 id: jolagotan?sid=49118",
+				"title": "23. partur",
+				"url": "https://kvf.fo/vit/sending/sv/jolagotan?sid=49118"
+			},
+			{
+				"date": "2026-12-11T13:05:00+00:00",
+				"id": "jolagotan?sid=217882",
+				"img": "https://kvf.fo/sites/default/files/styles/news_xtra_xtra_large/public/jol00001_bl1419_jolagotan_1_2005_53.jpg?itok=pe1oxGGm",
+				"mediaId": "JOL00024_BL1442_Jolagotan_24_2005_klipt",
+				"showTitle": "Jólagøtan",
+				"sortKey": "date: 2026-12-11T13:05:00+00:00 id: jolagotan?sid=217882",
+				"title": "24. partur",
+				"url": "https://kvf.fo/vit/sending/sv/jolagotan?sid=217882"
+			}
+		]
+	},
+	{
+		"img": "https://kvf.fo/sites/default/files/styles/news_xtra_xtra_large_2/public/185805.jpg?itok=Ob_19Wpc",
+		"title": "Jólakongur",
+		"url": "https://kvf.fo/vit/sending/sv/jolakongur",
+		"episodes": [
+			{
+				"date": "2020-12-01T12:00:00+00:00",
+				"id": "jolakongur?sid=117024",
+				"img": "https://kvf.fo/sites/default/files/styles/news_xtra_xtra_large/public/185805.jpg?itok=tSJC4uwd",
+				"mediaId": "JKO00001",
+				"showTitle": "Jólakongur",
+				"sortKey": "date: 2020-12-01T12:00:00+00:00 id: jolakongur?sid=117024",
+				"title": "Jólakongur 1",
+				"url": "https://kvf.fo/vit/sending/sv/jolakongur?sid=117024"
+			},
+			{
+				"date": "2020-12-02T12:12:00+00:00",
+				"id": "jolakongur?sid=117060",
+				"img": "https://kvf.fo/sites/default/files/styles/news_xtra_xtra_large/public/185805.jpg?itok=tSJC4uwd",
+				"mediaId": "JKO00002",
+				"showTitle": "Jólakongur",
+				"sortKey": "date: 2020-12-02T12:12:00+00:00 id: jolakongur?sid=117060",
+				"title": "Jólakongur 2",
+				"url": "https://kvf.fo/vit/sending/sv/jolakongur?sid=117060"
+			},
+			{
+				"date": "2020-12-03T12:00:00+00:00",
+				"id": "jolakongur?sid=117056",
+				"img": "https://kvf.fo/sites/default/files/styles/news_xtra_xtra_large/public/185805.jpg?itok=tSJC4uwd",
+				"mediaId": "JKO00003",
+				"showTitle": "Jólakongur",
+				"sortKey": "date: 2020-12-03T12:00:00+00:00 id: jolakongur?sid=117056",
+				"title": "Jólakongur 3",
+				"url": "https://kvf.fo/vit/sending/sv/jolakongur?sid=117056"
+			},
+			{
+				"date": "2020-12-04T12:00:00+00:00",
+				"id": "jolakongur?sid=117058",
+				"img": "https://kvf.fo/sites/default/files/styles/news_xtra_xtra_large/public/185805.jpg?itok=tSJC4uwd",
+				"mediaId": "JKO00004",
+				"showTitle": "Jólakongur",
+				"sortKey": "date: 2020-12-04T12:00:00+00:00 id: jolakongur?sid=117058",
+				"title": "Jólakongur 4",
+				"url": "https://kvf.fo/vit/sending/sv/jolakongur?sid=117058"
+			},
+			{
+				"date": "2020-12-05T12:00:00+00:00",
+				"id": "jolakongur?sid=117061",
+				"img": "https://kvf.fo/sites/default/files/styles/news_xtra_xtra_large/public/185805.jpg?itok=tSJC4uwd",
+				"mediaId": "JKO00005",
+				"showTitle": "Jólakongur",
+				"sortKey": "date: 2020-12-05T12:00:00+00:00 id: jolakongur?sid=117061",
+				"title": "Jólakongur 5",
+				"url": "https://kvf.fo/vit/sending/sv/jolakongur?sid=117061"
+			},
+			{
+				"date": "2020-12-06T12:00:00+00:00",
+				"id": "jolakongur?sid=117062",
+				"img": "https://kvf.fo/sites/default/files/styles/news_xtra_xtra_large/public/185805.jpg?itok=tSJC4uwd",
+				"mediaId": "JKO00006",
+				"showTitle": "Jólakongur",
+				"sortKey": "date: 2020-12-06T12:00:00+00:00 id: jolakongur?sid=117062",
+				"title": "Jólakongur 6",
+				"url": "https://kvf.fo/vit/sending/sv/jolakongur?sid=117062"
+			},
+			{
+				"date": "2020-12-07T12:00:00+00:00",
+				"id": "jolakongur?sid=117063",
+				"img": "https://kvf.fo/sites/default/files/styles/news_xtra_xtra_large/public/185805.jpg?itok=tSJC4uwd",
+				"mediaId": "JKO00007",
+				"showTitle": "Jólakongur",
+				"sortKey": "date: 2020-12-07T12:00:00+00:00 id: jolakongur?sid=117063",
+				"title": "Jólakongur 7",
+				"url": "https://kvf.fo/vit/sending/sv/jolakongur?sid=117063"
+			},
+			{
+				"date": "2020-12-08T12:00:00+00:00",
+				"id": "jolakongur?sid=117064",
+				"img": "https://kvf.fo/sites/default/files/styles/news_xtra_xtra_large/public/185805.jpg?itok=tSJC4uwd",
+				"mediaId": "JKO00008",
+				"showTitle": "Jólakongur",
+				"sortKey": "date: 2020-12-08T12:00:00+00:00 id: jolakongur?sid=117064",
+				"title": "Jólakongur 8",
+				"url": "https://kvf.fo/vit/sending/sv/jolakongur?sid=117064"
+			},
+			{
+				"date": "2020-12-09T12:00:00+00:00",
+				"id": "jolakongur?sid=117065",
+				"img": "https://kvf.fo/sites/default/files/styles/news_xtra_xtra_large/public/185805.jpg?itok=tSJC4uwd",
+				"mediaId": "JKO00009",
+				"showTitle": "Jólakongur",
+				"sortKey": "date: 2020-12-09T12:00:00+00:00 id: jolakongur?sid=117065",
+				"title": "Jólakongur 9",
+				"url": "https://kvf.fo/vit/sending/sv/jolakongur?sid=117065"
+			},
+			{
+				"date": "2020-12-10T12:00:00+00:00",
+				"id": "jolakongur?sid=117076",
+				"img": "https://kvf.fo/sites/default/files/styles/news_xtra_xtra_large/public/185805.jpg?itok=tSJC4uwd",
+				"mediaId": "JKO00010",
+				"showTitle": "Jólakongur",
+				"sortKey": "date: 2020-12-10T12:00:00+00:00 id: jolakongur?sid=117076",
+				"title": "Jólakongur 10",
+				"url": "https://kvf.fo/vit/sending/sv/jolakongur?sid=117076"
+			},
+			{
+				"date": "2020-12-11T12:00:00+00:00",
+				"id": "jolakongur?sid=117077",
+				"img": "https://kvf.fo/sites/default/files/styles/news_xtra_xtra_large/public/185805.jpg?itok=tSJC4uwd",
+				"mediaId": "JKO00011",
+				"showTitle": "Jólakongur",
+				"sortKey": "date: 2020-12-11T12:00:00+00:00 id: jolakongur?sid=117077",
+				"title": "Jólakongur 11",
+				"url": "https://kvf.fo/vit/sending/sv/jolakongur?sid=117077"
+			},
+			{
+				"date": "2020-12-12T12:00:00+00:00",
+				"id": "jolakongur?sid=117078",
+				"img": "https://kvf.fo/sites/default/files/styles/news_xtra_xtra_large/public/185805.jpg?itok=tSJC4uwd",
+				"mediaId": "JKO00012",
+				"showTitle": "Jólakongur",
+				"sortKey": "date: 2020-12-12T12:00:00+00:00 id: jolakongur?sid=117078",
+				"title": "Jólakongur 12",
+				"url": "https://kvf.fo/vit/sending/sv/jolakongur?sid=117078"
+			},
+			{
+				"date": "2020-12-13T12:00:00+00:00",
+				"id": "jolakongur?sid=117079",
+				"img": "https://kvf.fo/sites/default/files/styles/news_xtra_xtra_large/public/185805.jpg?itok=tSJC4uwd",
+				"mediaId": "JKO00013",
+				"showTitle": "Jólakongur",
+				"sortKey": "date: 2020-12-13T12:00:00+00:00 id: jolakongur?sid=117079",
+				"title": "Jólakongur 13",
+				"url": "https://kvf.fo/vit/sending/sv/jolakongur?sid=117079"
+			},
+			{
+				"date": "2020-12-14T12:00:00+00:00",
+				"id": "jolakongur?sid=117080",
+				"img": "https://kvf.fo/sites/default/files/styles/news_xtra_xtra_large/public/185805.jpg?itok=tSJC4uwd",
+				"mediaId": "JKO00014",
+				"showTitle": "Jólakongur",
+				"sortKey": "date: 2020-12-14T12:00:00+00:00 id: jolakongur?sid=117080",
+				"title": "Jólakongur 14",
+				"url": "https://kvf.fo/vit/sending/sv/jolakongur?sid=117080"
+			},
+			{
+				"date": "2020-12-15T12:00:00+00:00",
+				"id": "jolakongur?sid=117081",
+				"img": "https://kvf.fo/sites/default/files/styles/news_xtra_xtra_large/public/185805.jpg?itok=tSJC4uwd",
+				"mediaId": "JKO00015",
+				"showTitle": "Jólakongur",
+				"sortKey": "date: 2020-12-15T12:00:00+00:00 id: jolakongur?sid=117081",
+				"title": "Jólakongur 15",
+				"url": "https://kvf.fo/vit/sending/sv/jolakongur?sid=117081"
+			},
+			{
+				"date": "2020-12-16T12:00:00+00:00",
+				"id": "jolakongur?sid=117082",
+				"img": "https://kvf.fo/sites/default/files/styles/news_xtra_xtra_large/public/185805.jpg?itok=tSJC4uwd",
+				"mediaId": "JKO00016",
+				"showTitle": "Jólakongur",
+				"sortKey": "date: 2020-12-16T12:00:00+00:00 id: jolakongur?sid=117082",
+				"title": "Jólakongur 16",
+				"url": "https://kvf.fo/vit/sending/sv/jolakongur?sid=117082"
+			},
+			{
+				"date": "2020-12-17T12:00:00+00:00",
+				"id": "jolakongur?sid=117083",
+				"img": "https://kvf.fo/sites/default/files/styles/news_xtra_xtra_large/public/185805.jpg?itok=tSJC4uwd",
+				"mediaId": "JKO00017",
+				"showTitle": "Jólakongur",
+				"sortKey": "date: 2020-12-17T12:00:00+00:00 id: jolakongur?sid=117083",
+				"title": "Jólakongur 17",
+				"url": "https://kvf.fo/vit/sending/sv/jolakongur?sid=117083"
+			},
+			{
+				"date": "2020-12-18T12:00:00+00:00",
+				"id": "jolakongur?sid=117084",
+				"img": "https://kvf.fo/sites/default/files/styles/news_xtra_xtra_large/public/185805.jpg?itok=tSJC4uwd",
+				"mediaId": "JKO00018",
+				"showTitle": "Jólakongur",
+				"sortKey": "date: 2020-12-18T12:00:00+00:00 id: jolakongur?sid=117084",
+				"title": "Jólakongur 18",
+				"url": "https://kvf.fo/vit/sending/sv/jolakongur?sid=117084"
+			},
+			{
+				"date": "2020-12-19T12:00:00+00:00",
+				"id": "jolakongur?sid=117085",
+				"img": "https://kvf.fo/sites/default/files/styles/news_xtra_xtra_large/public/185805.jpg?itok=tSJC4uwd",
+				"mediaId": "JKO00019",
+				"showTitle": "Jólakongur",
+				"sortKey": "date: 2020-12-19T12:00:00+00:00 id: jolakongur?sid=117085",
+				"title": "Jólakongur 19",
+				"url": "https://kvf.fo/vit/sending/sv/jolakongur?sid=117085"
+			},
+			{
+				"date": "2020-12-20T12:00:00+00:00",
+				"id": "jolakongur?sid=117086",
+				"img": "https://kvf.fo/sites/default/files/styles/news_xtra_xtra_large/public/185805.jpg?itok=tSJC4uwd",
+				"mediaId": "JKO00020",
+				"showTitle": "Jólakongur",
+				"sortKey": "date: 2020-12-20T12:00:00+00:00 id: jolakongur?sid=117086",
+				"title": "Jólakongur 20",
+				"url": "https://kvf.fo/vit/sending/sv/jolakongur?sid=117086"
+			},
+			{
+				"date": "2020-12-21T12:00:00+00:00",
+				"id": "jolakongur?sid=117087",
+				"img": "https://kvf.fo/sites/default/files/styles/news_xtra_xtra_large/public/185805.jpg?itok=tSJC4uwd",
+				"mediaId": "JKO00021",
+				"showTitle": "Jólakongur",
+				"sortKey": "date: 2020-12-21T12:00:00+00:00 id: jolakongur?sid=117087",
+				"title": "Jólakongur 21",
+				"url": "https://kvf.fo/vit/sending/sv/jolakongur?sid=117087"
+			},
+			{
+				"date": "2020-12-22T12:00:00+00:00",
+				"id": "jolakongur?sid=117088",
+				"img": "https://kvf.fo/sites/default/files/styles/news_xtra_xtra_large/public/185805.jpg?itok=tSJC4uwd",
+				"mediaId": "JKO00022",
+				"showTitle": "Jólakongur",
+				"sortKey": "date: 2020-12-22T12:00:00+00:00 id: jolakongur?sid=117088",
+				"title": "Jólakongur 22",
+				"url": "https://kvf.fo/vit/sending/sv/jolakongur?sid=117088"
+			},
+			{
+				"date": "2020-12-23T12:00:00+00:00",
+				"id": "jolakongur?sid=117089",
+				"img": "https://kvf.fo/sites/default/files/styles/news_xtra_xtra_large/public/185805.jpg?itok=tSJC4uwd",
+				"mediaId": "JKO00023",
+				"showTitle": "Jólakongur",
+				"sortKey": "date: 2020-12-23T12:00:00+00:00 id: jolakongur?sid=117089",
+				"title": "Jólakongur 23",
+				"url": "https://kvf.fo/vit/sending/sv/jolakongur?sid=117089"
+			},
+			{
+				"date": "2020-12-24T12:00:00+00:00",
+				"id": "jolakongur?sid=117090",
+				"img": "https://kvf.fo/sites/default/files/styles/news_xtra_xtra_large/public/185805.jpg?itok=tSJC4uwd",
+				"mediaId": "JKO00024",
+				"showTitle": "Jólakongur",
+				"sortKey": "date: 2020-12-24T12:00:00+00:00 id: jolakongur?sid=117090",
+				"title": "Jólakongur 24",
+				"url": "https://kvf.fo/vit/sending/sv/jolakongur?sid=117090"
+			}
+		]
+	},
+	{
+		"img": "https://kvf.fo/sites/default/files/styles/news_xtra_xtra_large_2/public/jolaoyggin.jpg?itok=jz1h4xJM",
+		"title": "Jólaløtan 1988",
+		"url": "https://kvf.fo/vit/sending/sv/jolalotan-1998",
+		"episodes": [
+			{
+				"date": "2016-11-30T13:45:00+00:00",
+				"id": "jolalotan-1998?sid=62066",
+				"img": "https://kvf.fo/sites/default/files/styles/news_xtra_xtra_large/public/jolaoyggin_0.jpg?itok=ADXtpSmf",
+				"mediaId": "BL233_Jolalotan_jolaaftan_10_24121988",
+				"showTitle": "Jólaløtan 1988",
+				"sortKey": "date: 2016-11-30T13:45:00+00:00 id: jolalotan-1998?sid=62066",
+				"title": "Jólaløtan 10. partur",
+				"url": "https://kvf.fo/vit/sending/sv/jolalotan-1998?sid=62066"
+			},
+			{
+				"date": "2016-11-30T13:45:00+00:00",
+				"id": "jolalotan-1998?sid=62067",
+				"img": "https://kvf.fo/sites/default/files/styles/news_xtra_xtra_large/public/jolaoyggin_0.jpg?itok=ADXtpSmf",
+				"mediaId": "BL232_Jolalotan_9_23121988",
+				"showTitle": "Jólaløtan 1988",
+				"sortKey": "date: 2016-11-30T13:45:00+00:00 id: jolalotan-1998?sid=62067",
+				"title": "Jólaløtan - 9. partur",
+				"url": "https://kvf.fo/vit/sending/sv/jolalotan-1998?sid=62067"
+			},
+			{
+				"date": "2016-11-30T13:45:00+00:00",
+				"id": "jolalotan-1998?sid=62069",
+				"img": "https://kvf.fo/sites/default/files/styles/news_xtra_xtra_large/public/jolaoyggin_0.jpg?itok=ADXtpSmf",
+				"mediaId": "BL231_Jolalotan_8_20121988",
+				"showTitle": "Jólaløtan 1988",
+				"sortKey": "date: 2016-11-30T13:45:00+00:00 id: jolalotan-1998?sid=62069",
+				"title": "Jólaløtan - 8. partur",
+				"url": "https://kvf.fo/vit/sending/sv/jolalotan-1998?sid=62069"
+			},
+			{
+				"date": "2016-11-30T14:00:00+00:00",
+				"id": "jolalotan-1998?sid=62070",
+				"img": "https://kvf.fo/sites/default/files/styles/news_xtra_xtra_large/public/jolaoyggin_0.jpg?itok=ADXtpSmf",
+				"mediaId": "BL230_Jolalotan_7_18121988",
+				"showTitle": "Jólaløtan 1988",
+				"sortKey": "date: 2016-11-30T14:00:00+00:00 id: jolalotan-1998?sid=62070",
+				"title": "Jólaløtan - 7. partur",
+				"url": "https://kvf.fo/vit/sending/sv/jolalotan-1998?sid=62070"
+			},
+			{
+				"date": "2016-11-30T14:00:00+00:00",
+				"id": "jolalotan-1998?sid=62071",
+				"img": "https://kvf.fo/sites/default/files/styles/news_xtra_xtra_large/public/jolaoyggin_0.jpg?itok=ADXtpSmf",
+				"mediaId": "BL229_Jolalotan_6_16121988",
+				"showTitle": "Jólaløtan 1988",
+				"sortKey": "date: 2016-11-30T14:00:00+00:00 id: jolalotan-1998?sid=62071",
+				"title": "Jólaløtan - 6. partur",
+				"url": "https://kvf.fo/vit/sending/sv/jolalotan-1998?sid=62071"
+			},
+			{
+				"date": "2016-11-30T14:00:00+00:00",
+				"id": "jolalotan-1998?sid=62072",
+				"img": "https://kvf.fo/sites/default/files/styles/news_xtra_xtra_large/public/jolaoyggin_0.jpg?itok=ADXtpSmf",
+				"mediaId": "BL228_Jolalotan_5_13121988",
+				"showTitle": "Jólaløtan 1988",
+				"sortKey": "date: 2016-11-30T14:00:00+00:00 id: jolalotan-1998?sid=62072",
+				"title": "Jólaløtan - 5. partur",
+				"url": "https://kvf.fo/vit/sending/sv/jolalotan-1998?sid=62072"
+			},
+			{
+				"date": "2016-11-30T14:00:00+00:00",
+				"id": "jolalotan-1998?sid=62073",
+				"img": "https://kvf.fo/sites/default/files/styles/news_xtra_xtra_large/public/jolaoyggin_0.jpg?itok=ADXtpSmf",
+				"mediaId": "BL227_Jolalotan_4_11121988",
+				"showTitle": "Jólaløtan 1988",
+				"sortKey": "date: 2016-11-30T14:00:00+00:00 id: jolalotan-1998?sid=62073",
+				"title": "Jólaløtan - 4. partur",
+				"url": "https://kvf.fo/vit/sending/sv/jolalotan-1998?sid=62073"
+			},
+			{
+				"date": "2016-11-30T14:00:00+00:00",
+				"id": "jolalotan-1998?sid=62074",
+				"img": "https://kvf.fo/sites/default/files/styles/news_xtra_xtra_large/public/jolaoyggin_0.jpg?itok=ADXtpSmf",
+				"mediaId": "BL226_Jolalotan_3_09121988_ok",
+				"showTitle": "Jólaløtan 1988",
+				"sortKey": "date: 2016-11-30T14:00:00+00:00 id: jolalotan-1998?sid=62074",
+				"title": "Jólaløtan 3",
+				"url": "https://kvf.fo/vit/sending/sv/jolalotan-1998?sid=62074"
+			},
+			{
+				"date": "2016-11-30T14:00:00+00:00",
+				"id": "jolalotan-1998?sid=62075",
+				"img": "https://kvf.fo/sites/default/files/styles/news_xtra_xtra_large/public/jolaoyggin_0.jpg?itok=ADXtpSmf",
+				"mediaId": "BL225_Jolalotan_2_06121988",
+				"showTitle": "Jólaløtan 1988",
+				"sortKey": "date: 2016-11-30T14:00:00+00:00 id: jolalotan-1998?sid=62075",
+				"title": "Jólaløtan 2",
+				"url": "https://kvf.fo/vit/sending/sv/jolalotan-1998?sid=62075"
+			},
+			{
+				"date": "2016-11-30T14:00:00+00:00",
+				"id": "jolalotan-1998?sid=62076",
+				"img": "https://kvf.fo/sites/default/files/styles/news_xtra_xtra_large/public/jolaoyggin_0.jpg?itok=ADXtpSmf",
+				"mediaId": "BL223_Jolalotan_1_02121988",
+				"showTitle": "Jólaløtan 1988",
+				"sortKey": "date: 2016-11-30T14:00:00+00:00 id: jolalotan-1998?sid=62076",
+				"title": "Jólaløtan 1",
+				"url": "https://kvf.fo/vit/sending/sv/jolalotan-1998?sid=62076"
 			}
 		]
 	},
@@ -4396,6 +5687,16 @@
 		"episodes": [
 			{
 				"date": "2023-08-01T08:00:00+01:00",
+				"id": "klumparnir?sid=159959",
+				"img": "https://kvf.fo/sites/default/files/styles/news_xtra_xtra_large/public/ut285_1_hd_klumparnir_2016_0025.jpg?itok=M3Q5I-TW",
+				"mediaId": "UT285_1_HD_Klumparnir_2016",
+				"showTitle": "Klumparnir",
+				"sortKey": "date: 2023-08-01T08:00:00+01:00 id: klumparnir?sid=159959",
+				"title": "Stóri Pippepla-sunnudagur",
+				"url": "https://kvf.fo/vit/sending/sv/klumparnir?sid=159959"
+			},
+			{
+				"date": "2023-08-01T08:00:00+01:00",
 				"id": "klumparnir?sid=159960",
 				"img": "https://kvf.fo/sites/default/files/styles/news_xtra_xtra_large/public/ut285_2_hd_klumparnir_2016_0076.jpg?itok=B2vblYb-",
 				"mediaId": "UT285_2_HD_Klumparnir_2016",
@@ -4436,6 +5737,16 @@
 			},
 			{
 				"date": "2023-08-01T08:00:00+01:00",
+				"id": "klumparnir?sid=159965",
+				"img": "https://kvf.fo/sites/default/files/styles/news_xtra_xtra_large/public/ut285_6_hd_klumparnir_2016_0038.jpg?itok=pm1p6AX5",
+				"mediaId": "UT285_6_HD_Klumparnir_2016",
+				"showTitle": "Klumparnir",
+				"sortKey": "date: 2023-08-01T08:00:00+01:00 id: klumparnir?sid=159965",
+				"title": "Fiólkongur",
+				"url": "https://kvf.fo/vit/sending/sv/klumparnir?sid=159965"
+			},
+			{
+				"date": "2023-08-01T08:00:00+01:00",
 				"id": "klumparnir?sid=159966",
 				"img": "https://kvf.fo/sites/default/files/styles/news_xtra_xtra_large/public/ut285_7_hd_klumparnir_2016_0103.jpg?itok=YghtPa2W",
 				"mediaId": "UT285_7_HD_Klumparnir_2016",
@@ -4443,6 +5754,66 @@
 				"sortKey": "date: 2023-08-01T08:00:00+01:00 id: klumparnir?sid=159966",
 				"title": "Smílandi pipp-bollar",
 				"url": "https://kvf.fo/vit/sending/sv/klumparnir?sid=159966"
+			},
+			{
+				"date": "2023-08-01T08:00:00+01:00",
+				"id": "klumparnir?sid=159969",
+				"img": "https://kvf.fo/system/files/styles/news_xtra_xtra_large/private/ut285_8_hd_klumparnir_2016_0028.jpg?itok=hP-kSy4v",
+				"mediaId": "UT285_8_HD_Klumparnir_2016",
+				"showTitle": "Klumparnir",
+				"sortKey": "date: 2023-08-01T08:00:00+01:00 id: klumparnir?sid=159969",
+				"title": "Super klumpibumpurin",
+				"url": "https://kvf.fo/vit/sending/sv/klumparnir?sid=159969"
+			},
+			{
+				"date": "2023-08-01T08:00:00+01:00",
+				"id": "klumparnir?sid=159970",
+				"img": "https://kvf.fo/sites/default/files/styles/news_xtra_xtra_large/public/ut285_9_hd_klumparnir_2016_0048.jpg?itok=hB7ZGTW_",
+				"mediaId": "UT285_9_HD_Klumparnir_2016",
+				"showTitle": "Klumparnir",
+				"sortKey": "date: 2023-08-01T08:00:00+01:00 id: klumparnir?sid=159970",
+				"title": "Klumpfarsótt",
+				"url": "https://kvf.fo/vit/sending/sv/klumparnir?sid=159970"
+			},
+			{
+				"date": "2023-08-01T08:00:00+01:00",
+				"id": "klumparnir?sid=159972",
+				"img": "https://kvf.fo/sites/default/files/styles/news_xtra_xtra_large/public/ut285_10_hd_klumparnir_2016_0085.jpg?itok=YEnaWp9v",
+				"mediaId": "UT285_10_HD_Klumparnir_2016",
+				"showTitle": "Klumparnir",
+				"sortKey": "date: 2023-08-01T08:00:00+01:00 id: klumparnir?sid=159972",
+				"title": "Grava eftir pippeplum",
+				"url": "https://kvf.fo/vit/sending/sv/klumparnir?sid=159972"
+			},
+			{
+				"date": "2023-08-01T08:00:00+01:00",
+				"id": "klumparnir?sid=159974",
+				"img": "https://kvf.fo/sites/default/files/styles/news_xtra_xtra_large/public/ut285_11_hd_klumparnir_2016_0037.jpg?itok=01ui_x_y",
+				"mediaId": "UT285_11_HD_Klumparnir_2016",
+				"showTitle": "Klumparnir",
+				"sortKey": "date: 2023-08-01T08:00:00+01:00 id: klumparnir?sid=159974",
+				"title": "Gandur",
+				"url": "https://kvf.fo/vit/sending/sv/klumparnir?sid=159974"
+			},
+			{
+				"date": "2023-08-01T08:00:00+01:00",
+				"id": "klumparnir?sid=159975",
+				"img": "https://kvf.fo/sites/default/files/styles/news_xtra_xtra_large/public/ut285_12_hd_klumparnir_2016_0138.jpg?itok=pWNp1SVT",
+				"mediaId": "UT285_12_HD_Klumparnir_2016",
+				"showTitle": "Klumparnir",
+				"sortKey": "date: 2023-08-01T08:00:00+01:00 id: klumparnir?sid=159975",
+				"title": "Prinsessan og pippeplið",
+				"url": "https://kvf.fo/vit/sending/sv/klumparnir?sid=159975"
+			},
+			{
+				"date": "2023-08-01T08:00:00+01:00",
+				"id": "klumparnir?sid=159976",
+				"img": "https://kvf.fo/sites/default/files/styles/news_xtra_xtra_large/public/ut285_13_hd_klumparnir_2016_0042.jpg?itok=J8u5K0Xv",
+				"mediaId": "UT285_13_HD_Klumparnir_2016",
+				"showTitle": "Klumparnir",
+				"sortKey": "date: 2023-08-01T08:00:00+01:00 id: klumparnir?sid=159976",
+				"title": "Ein skattur",
+				"url": "https://kvf.fo/vit/sending/sv/klumparnir?sid=159976"
 			},
 			{
 				"date": "2023-08-01T08:00:00+01:00",
@@ -4546,6 +5917,16 @@
 			},
 			{
 				"date": "2023-08-01T08:00:00+01:00",
+				"id": "klumparnir?sid=159993",
+				"img": "https://kvf.fo/sites/default/files/styles/news_xtra_xtra_large/public/ut285_25_hd_klumparnir_2016_0058.jpg?itok=dAJZHrfw",
+				"mediaId": "UT285_25_HD_Klumparnir_2016",
+				"showTitle": "Klumparnir",
+				"sortKey": "date: 2023-08-01T08:00:00+01:00 id: klumparnir?sid=159993",
+				"title": "Loyniveitslan",
+				"url": "https://kvf.fo/vit/sending/sv/klumparnir?sid=159993"
+			},
+			{
+				"date": "2023-08-01T08:00:00+01:00",
 				"id": "klumparnir?sid=160022",
 				"img": "https://kvf.fo/sites/default/files/styles/news_xtra_xtra_large/public/ut285_26_hd_klumparnir_2016_0107.jpg?itok=AK5QPus3",
 				"mediaId": "UT285_26_HD_Klumparnir_2016",
@@ -4553,6 +5934,16 @@
 				"sortKey": "date: 2023-08-01T08:00:00+01:00 id: klumparnir?sid=160022",
 				"title": "Kipp orðnar",
 				"url": "https://kvf.fo/vit/sending/sv/klumparnir?sid=160022"
+			},
+			{
+				"date": "2023-08-01T08:00:00+01:00",
+				"id": "klumparnir?sid=160036",
+				"img": "https://kvf.fo/sites/default/files/styles/news_xtra_xtra_large/public/ut285_24_hd_klumparnir_2016_0064.jpg?itok=Vu1OpUI9",
+				"mediaId": "UT285_24_HD_Klumparnir_2016",
+				"showTitle": "Klumparnir",
+				"sortKey": "date: 2023-08-01T08:00:00+01:00 id: klumparnir?sid=160036",
+				"title": "Dinsmoredagur",
+				"url": "https://kvf.fo/vit/sending/sv/klumparnir?sid=160036"
 			}
 		]
 	},
@@ -6072,6 +7463,23 @@
 				"sortKey": "date: 2009-11-20T16:30:00+00:00 id: mass-heini?sid=16597",
 				"title": "Mass Heini 12",
 				"url": "https://kvf.fo/vit/sending/sv/mass-heini?sid=16597"
+			}
+		]
+	},
+	{
+		"img": "https://kvf.fo/sites/default/files/styles/news_xtra_xtra_large_2/public/medan_vit_bida_2026_1.1.9.jpg?itok=Arn9GufG",
+		"title": "Meðan vit bíða",
+		"url": "https://kvf.fo/vit/sending/sv/medan-vit-bida",
+		"episodes": [
+			{
+				"date": "2026-12-24T14:00:00+00:00",
+				"id": "medan-vit-bida?sid=218425",
+				"img": "https://kvf.fo/sites/default/files/styles/news_xtra_xtra_large/public/eivor_2_0.jpg?itok=dh3V2pEF",
+				"mediaId": "BAR00234_Medan_vit_bida_2026",
+				"showTitle": "Meðan vit bíða",
+				"sortKey": "date: 2026-12-24T14:00:00+00:00 id: medan-vit-bida?sid=218425",
+				"title": "Meðan vit bíða 2026",
+				"url": "https://kvf.fo/vit/sending/sv/medan-vit-bida?sid=218425"
 			}
 		]
 	},
@@ -8139,6 +9547,253 @@
 		]
 	},
 	{
+		"img": "https://kvf.fo/sites/default/files/styles/news_xtra_xtra_large_2/public/bl1387_pjoppa_og_goffi_1_2004_0050.jpg?itok=gCXJcTQb",
+		"title": "Pjøppa og Goffi",
+		"url": "https://kvf.fo/node/166616",
+		"episodes": [
+			{
+				"date": "2004-12-01T13:00:00+00:00",
+				"id": "166616?sid=166663",
+				"img": "https://kvf.fo/sites/default/files/styles/news_xtra_xtra_large/public/bl1387_pjoppa_og_goffi_1_2004_0131.jpg?itok=HLldWFH1",
+				"mediaId": "BL1387_Pjoppa_og_goffi_1_2004",
+				"showTitle": "Pjøppa og Goffi",
+				"sortKey": "date: 2004-12-01T13:00:00+00:00 id: 166616?sid=166663",
+				"title": "Pjøppa og Goffi 1. partur (1:24)",
+				"url": "https://kvf.fo/node/166616?sid=166663"
+			},
+			{
+				"date": "2004-12-02T12:00:00+00:00",
+				"id": "166616?sid=166664",
+				"img": "https://kvf.fo/sites/default/files/styles/news_xtra_xtra_large/public/bl1387_pjoppa_og_goffi_2_2004_0022.jpg?itok=5ajY-sW5",
+				"mediaId": "BL1387_Pjoppa_og_goffi_2_2004",
+				"showTitle": "Pjøppa og Goffi",
+				"sortKey": "date: 2004-12-02T12:00:00+00:00 id: 166616?sid=166664",
+				"title": "Pjøppa og Goffi 2. partur (2:24)",
+				"url": "https://kvf.fo/node/166616?sid=166664"
+			},
+			{
+				"date": "2004-12-03T13:00:00+00:00",
+				"id": "166616?sid=166665",
+				"img": "https://kvf.fo/sites/default/files/styles/news_xtra_xtra_large/public/bl1387_pjoppa_og_goffi_3_2004_0012.jpg?itok=vXXz7Uj8",
+				"mediaId": "BL1387_Pjoppa_og_goffi_3_2004",
+				"showTitle": "Pjøppa og Goffi",
+				"sortKey": "date: 2004-12-03T13:00:00+00:00 id: 166616?sid=166665",
+				"title": "Pjøppa og Goffi 3. partur (3:24)",
+				"url": "https://kvf.fo/node/166616?sid=166665"
+			},
+			{
+				"date": "2004-12-04T13:00:00+00:00",
+				"id": "166616?sid=166666",
+				"img": "https://kvf.fo/sites/default/files/styles/news_xtra_xtra_large/public/bl1387_pjoppa_og_goffi_4_2004_0033.jpg?itok=0wgDgxqN",
+				"mediaId": "BL1387_Pjoppa_og_goffi_4_2004",
+				"showTitle": "Pjøppa og Goffi",
+				"sortKey": "date: 2004-12-04T13:00:00+00:00 id: 166616?sid=166666",
+				"title": "Pjøppa og Goffi 4. partur (4:24)",
+				"url": "https://kvf.fo/node/166616?sid=166666"
+			},
+			{
+				"date": "2004-12-05T13:00:00+00:00",
+				"id": "166616?sid=166667",
+				"img": "https://kvf.fo/sites/default/files/styles/news_xtra_xtra_large/public/bl1387_pjoppa_og_goffi_5_2004_0050.jpg?itok=jlifeZnT",
+				"mediaId": "BL1387_Pjoppa_og_goffi_5_2004",
+				"showTitle": "Pjøppa og Goffi",
+				"sortKey": "date: 2004-12-05T13:00:00+00:00 id: 166616?sid=166667",
+				"title": "Pjøppa og Goffi 5. partur (5:24)",
+				"url": "https://kvf.fo/node/166616?sid=166667"
+			},
+			{
+				"date": "2004-12-06T13:00:00+00:00",
+				"id": "166616?sid=166668",
+				"img": "https://kvf.fo/sites/default/files/styles/news_xtra_xtra_large/public/bl1387_pjoppa_og_goffi_6_2004_0058.jpg?itok=fA_4MrTv",
+				"mediaId": "BL1387_Pjoppa_og_goffi_6_2004",
+				"showTitle": "Pjøppa og Goffi",
+				"sortKey": "date: 2004-12-06T13:00:00+00:00 id: 166616?sid=166668",
+				"title": "Pjøppa og Goffi 6. partur (6:24)",
+				"url": "https://kvf.fo/node/166616?sid=166668"
+			},
+			{
+				"date": "2004-12-07T13:00:00+00:00",
+				"id": "166616?sid=166669",
+				"img": "https://kvf.fo/sites/default/files/styles/news_xtra_xtra_large/public/bl1387_pjoppa_og_goffi_7_2004_0072.jpg?itok=sr_oA4oD",
+				"mediaId": "BL1387_Pjoppa_og_goffi_7_2004",
+				"showTitle": "Pjøppa og Goffi",
+				"sortKey": "date: 2004-12-07T13:00:00+00:00 id: 166616?sid=166669",
+				"title": "Pjøppa og Goffi 7. partur (7:24)",
+				"url": "https://kvf.fo/node/166616?sid=166669"
+			},
+			{
+				"date": "2004-12-08T13:00:00+00:00",
+				"id": "166616?sid=166670",
+				"img": "https://kvf.fo/sites/default/files/styles/news_xtra_xtra_large/public/bl1387_pjoppa_og_goffi_8_2004_0029.jpg?itok=lbSsBFtn",
+				"mediaId": "BL1387_Pjoppa_og_goffi_8_2004",
+				"showTitle": "Pjøppa og Goffi",
+				"sortKey": "date: 2004-12-08T13:00:00+00:00 id: 166616?sid=166670",
+				"title": "Pjøppa og Goffi 8. partur (8:24)",
+				"url": "https://kvf.fo/node/166616?sid=166670"
+			},
+			{
+				"date": "2004-12-09T13:00:00+00:00",
+				"id": "166616?sid=166671",
+				"img": "https://kvf.fo/sites/default/files/styles/news_xtra_xtra_large/public/bl1387_pjoppa_og_goffi_9_2004_0034.jpg?itok=kA2kpskd",
+				"mediaId": "BL1387_Pjoppa_og_goffi_9_2004",
+				"showTitle": "Pjøppa og Goffi",
+				"sortKey": "date: 2004-12-09T13:00:00+00:00 id: 166616?sid=166671",
+				"title": "Pjøppa og Goffi 9. partur (9:24)",
+				"url": "https://kvf.fo/node/166616?sid=166671"
+			},
+			{
+				"date": "2004-12-10T13:00:00+00:00",
+				"id": "166616?sid=166672",
+				"img": "https://kvf.fo/sites/default/files/styles/news_xtra_xtra_large/public/bl1387_pjoppa_og_goffi_10_2004_0028.jpg?itok=w9WlcjPu",
+				"mediaId": "BL1387_Pjoppa_og_goffi_10_2004",
+				"showTitle": "Pjøppa og Goffi",
+				"sortKey": "date: 2004-12-10T13:00:00+00:00 id: 166616?sid=166672",
+				"title": "Pjøppa og Goffi 10. partur (10:24)",
+				"url": "https://kvf.fo/node/166616?sid=166672"
+			},
+			{
+				"date": "2004-12-11T13:00:00+00:00",
+				"id": "166616?sid=166674",
+				"img": "https://kvf.fo/sites/default/files/styles/news_xtra_xtra_large/public/bl1387_pjoppa_og_goffi_11_2004_0020.jpg?itok=YzlJ66Qj",
+				"mediaId": "BL1387_Pjoppa_og_goffi_11_2004",
+				"showTitle": "Pjøppa og Goffi",
+				"sortKey": "date: 2004-12-11T13:00:00+00:00 id: 166616?sid=166674",
+				"title": "Pjøppa og Goffi 11. partur (11:24)",
+				"url": "https://kvf.fo/node/166616?sid=166674"
+			},
+			{
+				"date": "2004-12-12T13:00:00+00:00",
+				"id": "166616?sid=166675",
+				"img": "https://kvf.fo/sites/default/files/styles/news_xtra_xtra_large/public/bl1387_pjoppa_og_goffi_12_2004_0012.jpg?itok=FPRbdx29",
+				"mediaId": "BL1387_Pjoppa_og_goffi_12_2004",
+				"showTitle": "Pjøppa og Goffi",
+				"sortKey": "date: 2004-12-12T13:00:00+00:00 id: 166616?sid=166675",
+				"title": "Pjøppa og Goffi 12. partur (12:24)",
+				"url": "https://kvf.fo/node/166616?sid=166675"
+			},
+			{
+				"date": "2004-12-13T13:00:00+00:00",
+				"id": "166616?sid=166676",
+				"img": "https://kvf.fo/sites/default/files/styles/news_xtra_xtra_large/public/bl1387_pjoppa_og_goffi_13_2004_0011.jpg?itok=Mj1crBwB",
+				"mediaId": "BL1387_Pjoppa_og_goffi_13_2004",
+				"showTitle": "Pjøppa og Goffi",
+				"sortKey": "date: 2004-12-13T13:00:00+00:00 id: 166616?sid=166676",
+				"title": "Pjøppa og Goffi 13. partur (13:24)",
+				"url": "https://kvf.fo/node/166616?sid=166676"
+			},
+			{
+				"date": "2004-12-14T13:00:00+00:00",
+				"id": "166616?sid=166679",
+				"img": "https://kvf.fo/sites/default/files/styles/news_xtra_xtra_large/public/bl1387_pjoppa_og_goffi_14_2004_0017.jpg?itok=fEglqgG0",
+				"mediaId": "BL1387_Pjoppa_og_goffi_14_2004",
+				"showTitle": "Pjøppa og Goffi",
+				"sortKey": "date: 2004-12-14T13:00:00+00:00 id: 166616?sid=166679",
+				"title": "Pjøppa og Goffi 14. partur (14:24)",
+				"url": "https://kvf.fo/node/166616?sid=166679"
+			},
+			{
+				"date": "2004-12-15T13:00:00+00:00",
+				"id": "166616?sid=166680",
+				"img": "https://kvf.fo/sites/default/files/styles/news_xtra_xtra_large/public/bl1387_pjoppa_og_goffi_15_2004_0018.jpg?itok=mkmcKdVx",
+				"mediaId": "BL1387_Pjoppa_og_goffi_15_2004",
+				"showTitle": "Pjøppa og Goffi",
+				"sortKey": "date: 2004-12-15T13:00:00+00:00 id: 166616?sid=166680",
+				"title": "Pjøppa og Goffi 15. partur (15:24)",
+				"url": "https://kvf.fo/node/166616?sid=166680"
+			},
+			{
+				"date": "2004-12-16T13:00:00+00:00",
+				"id": "166616?sid=166681",
+				"img": "https://kvf.fo/sites/default/files/styles/news_xtra_xtra_large/public/bl1387_pjoppa_og_goffi_16_2004_0030.jpg?itok=gwuKJo9W",
+				"mediaId": "BL1387_Pjoppa_og_goffi_16_2004",
+				"showTitle": "Pjøppa og Goffi",
+				"sortKey": "date: 2004-12-16T13:00:00+00:00 id: 166616?sid=166681",
+				"title": "Pjøppa og Goffi 16. partur (16:24)",
+				"url": "https://kvf.fo/node/166616?sid=166681"
+			},
+			{
+				"date": "2004-12-17T13:00:00+00:00",
+				"id": "166616?sid=166682",
+				"img": "https://kvf.fo/sites/default/files/styles/news_xtra_xtra_large/public/bl1387_pjoppa_og_goffi_17_2004_0071.jpg?itok=gse1t1zn",
+				"mediaId": "BL1387_Pjoppa_og_goffi_17_2004",
+				"showTitle": "Pjøppa og Goffi",
+				"sortKey": "date: 2004-12-17T13:00:00+00:00 id: 166616?sid=166682",
+				"title": "Pjøppa og Goffi 17. partur (17:24)",
+				"url": "https://kvf.fo/node/166616?sid=166682"
+			},
+			{
+				"date": "2004-12-18T13:00:00+00:00",
+				"id": "166616?sid=166683",
+				"img": "https://kvf.fo/sites/default/files/styles/news_xtra_xtra_large/public/bl1387_pjoppa_og_goffi_18_2004_0014.jpg?itok=OY-qVzbr",
+				"mediaId": "BL1387_Pjoppa_og_goffi_18_2004",
+				"showTitle": "Pjøppa og Goffi",
+				"sortKey": "date: 2004-12-18T13:00:00+00:00 id: 166616?sid=166683",
+				"title": "Pjøppa og Goffi 18. partur (18:24)",
+				"url": "https://kvf.fo/node/166616?sid=166683"
+			},
+			{
+				"date": "2004-12-19T13:00:00+00:00",
+				"id": "166616?sid=166684",
+				"img": "https://kvf.fo/sites/default/files/styles/news_xtra_xtra_large/public/bl1387_pjoppa_og_goffi_19_2004_0008.jpg?itok=3-FtwiwA",
+				"mediaId": "BL1387_Pjoppa_og_goffi_19_2004",
+				"showTitle": "Pjøppa og Goffi",
+				"sortKey": "date: 2004-12-19T13:00:00+00:00 id: 166616?sid=166684",
+				"title": "Pjøppa og Goffi 19. partur (19:24)",
+				"url": "https://kvf.fo/node/166616?sid=166684"
+			},
+			{
+				"date": "2004-12-20T13:00:00+00:00",
+				"id": "166616?sid=166685",
+				"img": "https://kvf.fo/sites/default/files/styles/news_xtra_xtra_large/public/bl1387_pjoppa_og_goffi_20_2004_0008.jpg?itok=Q3zOg8RJ",
+				"mediaId": "BL1387_Pjoppa_og_goffi_20_2004",
+				"showTitle": "Pjøppa og Goffi",
+				"sortKey": "date: 2004-12-20T13:00:00+00:00 id: 166616?sid=166685",
+				"title": "Pjøppa og Goffi 20. partur (20:24)",
+				"url": "https://kvf.fo/node/166616?sid=166685"
+			},
+			{
+				"date": "2004-12-21T13:00:00+00:00",
+				"id": "166616?sid=166686",
+				"img": "https://kvf.fo/sites/default/files/styles/news_xtra_xtra_large/public/bl1387_pjoppa_og_goffi_21_2004_0034.jpg?itok=MjoIfMbz",
+				"mediaId": "BL1387_Pjoppa_og_goffi_21_2004",
+				"showTitle": "Pjøppa og Goffi",
+				"sortKey": "date: 2004-12-21T13:00:00+00:00 id: 166616?sid=166686",
+				"title": "Pjøppa og Goffi 21. partur (21:24)",
+				"url": "https://kvf.fo/node/166616?sid=166686"
+			},
+			{
+				"date": "2004-12-22T13:00:00+00:00",
+				"id": "166616?sid=166687",
+				"img": "https://kvf.fo/sites/default/files/styles/news_xtra_xtra_large/public/bl1387_pjoppa_og_goffi_22_2004_0006.jpg?itok=rEFBdTdt",
+				"mediaId": "BL1387_Pjoppa_og_goffi_22_2004",
+				"showTitle": "Pjøppa og Goffi",
+				"sortKey": "date: 2004-12-22T13:00:00+00:00 id: 166616?sid=166687",
+				"title": "Pjøppa og Goffi 22. partur (22:24)",
+				"url": "https://kvf.fo/node/166616?sid=166687"
+			},
+			{
+				"date": "2004-12-23T13:00:00+00:00",
+				"id": "166616?sid=166688",
+				"img": "https://kvf.fo/sites/default/files/styles/news_xtra_xtra_large/public/bl1387_pjoppa_og_goffi_23_2004_0040.jpg?itok=t54ywfFK",
+				"mediaId": "BL1387_Pjoppa_og_goffi_23_2004",
+				"showTitle": "Pjøppa og Goffi",
+				"sortKey": "date: 2004-12-23T13:00:00+00:00 id: 166616?sid=166688",
+				"title": "Pjøppa og Goffi 23. partur (23:24)",
+				"url": "https://kvf.fo/node/166616?sid=166688"
+			},
+			{
+				"date": "2004-12-24T13:00:00+00:00",
+				"id": "166616?sid=166690",
+				"img": "https://kvf.fo/sites/default/files/styles/news_xtra_xtra_large/public/bl1387_pjoppa_og_goffi_24_2004_0119.jpg?itok=SqAwokoq",
+				"mediaId": "BL1387_Pjoppa_og_goffi_24_2004",
+				"showTitle": "Pjøppa og Goffi",
+				"sortKey": "date: 2004-12-24T13:00:00+00:00 id: 166616?sid=166690",
+				"title": "Pjøppa og Goffi 24. partur (24:24)",
+				"url": "https://kvf.fo/node/166616?sid=166690"
+			}
+		]
+	},
+	{
 		"img": "https://kvf.fo/sites/default/files/styles/news_xtra_xtra_large_2/public/06ed7782ef3d8cae0f373ead379bb379.png?itok=VToXygNH",
 		"title": "Rógvi og drekin",
 		"url": "https://kvf.fo/vit/sending/sv/rogvi-og-drekin",
@@ -9733,34 +11388,74 @@
 				"url": "https://kvf.fo/vit/sending/sv/smaborn?sid=162240"
 			},
 			{
-				"date": "2026-10-08T13:26:00+01:00",
-				"id": "smaborn?sid=214490",
-				"img": "https://kvf.fo/sites/default/files/styles/news_xtra_xtra_large/public/bta00612_bl1804_smaborn_1_05092023_0061.jpg?itok=1d75ts8m",
-				"mediaId": "BTA00728_SMABORN_S3_EP01",
+				"date": "2026-11-18T12:09:00+00:00",
+				"id": "smaborn?sid=216606",
+				"img": "https://kvf.fo/sites/default/files/styles/news_xtra_xtra_large/public/smaborn_7.png?itok=ijqoYJwt",
+				"mediaId": "BTA00735_BL1804_3_Smaborn_7_23112026_new",
 				"showTitle": "Smábørn",
-				"sortKey": "date: 2026-10-08T13:26:00+01:00 id: smaborn?sid=214490",
-				"title": "Smábørn 3.1",
-				"url": "https://kvf.fo/vit/sending/sv/smaborn?sid=214490"
+				"sortKey": "date: 2026-11-18T12:09:00+00:00 id: smaborn?sid=216606",
+				"title": "Smábørn 3, 7.partur",
+				"url": "https://kvf.fo/vit/sending/sv/smaborn?sid=216606"
 			},
 			{
-				"date": "2026-10-08T13:33:00+01:00",
-				"id": "smaborn?sid=214491",
-				"img": "https://kvf.fo/sites/default/files/styles/news_xtra_xtra_large/public/bta00614_bl1804_smaborn_3_19092023_0067.jpg?itok=_wSmxQwQ",
-				"mediaId": "BTA00730_SMABORN_S3_EP02",
+				"date": "2026-11-18T12:18:00+00:00",
+				"id": "smaborn?sid=216612",
+				"img": "https://kvf.fo/sites/default/files/styles/news_xtra_xtra_large/public/smaborn_mynd_1.partur.png?itok=S5xJsWIt",
+				"mediaId": "BTA00728_BL1804_3_Smaborn_1_12102026_new",
 				"showTitle": "Smábørn",
-				"sortKey": "date: 2026-10-08T13:33:00+01:00 id: smaborn?sid=214491",
-				"title": "Smábørn 3.2",
-				"url": "https://kvf.fo/vit/sending/sv/smaborn?sid=214491"
+				"sortKey": "date: 2026-11-18T12:18:00+00:00 id: smaborn?sid=216612",
+				"title": "Smábørn 3, 1.partur",
+				"url": "https://kvf.fo/vit/sending/sv/smaborn?sid=216612"
 			},
 			{
-				"date": "2026-10-08T13:33:00+01:00",
-				"id": "smaborn?sid=214492",
-				"img": "https://kvf.fo/sites/default/files/styles/news_xtra_xtra_large/public/bta00615_bl1804_smaborn_4_26092023_0066.jpg?itok=VzFnOdCc",
-				"mediaId": "BTA00731_SMABORN_S3_EP03",
+				"date": "2026-11-18T12:19:00+00:00",
+				"id": "smaborn?sid=216608",
+				"img": "https://kvf.fo/sites/default/files/styles/news_xtra_xtra_large/public/smaborn_mynd_2.partur.png?itok=pV3R_v8m",
+				"mediaId": "BTA00730_BL1804_3_Smaborn_2_19102026_new",
 				"showTitle": "Smábørn",
-				"sortKey": "date: 2026-10-08T13:33:00+01:00 id: smaborn?sid=214492",
-				"title": "Smábørn 3.3",
-				"url": "https://kvf.fo/vit/sending/sv/smaborn?sid=214492"
+				"sortKey": "date: 2026-11-18T12:19:00+00:00 id: smaborn?sid=216608",
+				"title": "Smábørn 3, 2.partur",
+				"url": "https://kvf.fo/vit/sending/sv/smaborn?sid=216608"
+			},
+			{
+				"date": "2026-11-18T12:20:00+00:00",
+				"id": "smaborn?sid=216610",
+				"img": "https://kvf.fo/sites/default/files/styles/news_xtra_xtra_large/public/smaborn_mynd_3.partur.png?itok=8IE307gD",
+				"mediaId": "BTA00731_BL1804_3_Smaborn_3_26102026_new",
+				"showTitle": "Smábørn",
+				"sortKey": "date: 2026-11-18T12:20:00+00:00 id: smaborn?sid=216610",
+				"title": "Smábørn 3, 3.partur",
+				"url": "https://kvf.fo/vit/sending/sv/smaborn?sid=216610"
+			},
+			{
+				"date": "2026-11-18T12:21:00+00:00",
+				"id": "smaborn?sid=216607",
+				"img": "https://kvf.fo/sites/default/files/styles/news_xtra_xtra_large/public/smaborn_mynd_4.partur_0.png?itok=lJerFTZU",
+				"mediaId": "BTA00732_BL1804_3_Smaborn_4_02112026_new",
+				"showTitle": "Smábørn",
+				"sortKey": "date: 2026-11-18T12:21:00+00:00 id: smaborn?sid=216607",
+				"title": "Smábørn 3, 4.partur",
+				"url": "https://kvf.fo/vit/sending/sv/smaborn?sid=216607"
+			},
+			{
+				"date": "2026-11-18T12:22:00+00:00",
+				"id": "smaborn?sid=216614",
+				"img": "https://kvf.fo/sites/default/files/styles/news_xtra_xtra_large/public/smaborn_6_partur_0.png?itok=L1qsX0j5",
+				"mediaId": "BTA00734_BL1804_3_Smaborn_6_16112026_new",
+				"showTitle": "Smábørn",
+				"sortKey": "date: 2026-11-18T12:22:00+00:00 id: smaborn?sid=216614",
+				"title": "Smábørn 3, 6.partur",
+				"url": "https://kvf.fo/vit/sending/sv/smaborn?sid=216614"
+			},
+			{
+				"date": "2026-11-18T12:25:00+00:00",
+				"id": "smaborn?sid=216611",
+				"img": "https://kvf.fo/sites/default/files/styles/news_xtra_xtra_large/public/smaborn_5_partur_mynd.png?itok=Gjd0LymS",
+				"mediaId": "BTA00733_BL1804_3_Smaborn_5_09112026_new",
+				"showTitle": "Smábørn",
+				"sortKey": "date: 2026-11-18T12:25:00+00:00 id: smaborn?sid=216611",
+				"title": "Smábørn 3, 5.partur",
+				"url": "https://kvf.fo/vit/sending/sv/smaborn?sid=216611"
 			}
 		]
 	},
@@ -9998,6 +11693,46 @@
 				"sortKey": "date: 2026-10-28T09:50:00+00:00 id: snipp-snapp?sid=215501",
 				"title": "Snipp Snapp",
 				"url": "https://kvf.fo/vit/sending/sv/snipp-snapp?sid=215501"
+			},
+			{
+				"date": "2026-11-04T13:50:00+00:00",
+				"id": "snipp-snapp?sid=215893",
+				"img": "https://kvf.fo/sites/default/files/styles/news_xtra_xtra_large/public/mona_og_aria_ro.png?itok=wROmi_Q0",
+				"mediaId": "SNI00386_BL1851_Snipp_snapp_4_05112026",
+				"showTitle": "Snipp Snapp",
+				"sortKey": "date: 2026-11-04T13:50:00+00:00 id: snipp-snapp?sid=215893",
+				"title": "Snipp Snapp",
+				"url": "https://kvf.fo/vit/sending/sv/snipp-snapp?sid=215893"
+			},
+			{
+				"date": "2026-11-11T13:30:00+00:00",
+				"id": "snipp-snapp?sid=216250",
+				"img": "https://kvf.fo/sites/default/files/styles/news_xtra_xtra_large/public/aria_ro_og_aura.png?itok=ASvojMXw",
+				"mediaId": "SNI00387_BL1851_Snipp_snapp_5_11112026",
+				"showTitle": "Snipp Snapp",
+				"sortKey": "date: 2026-11-11T13:30:00+00:00 id: snipp-snapp?sid=216250",
+				"title": "Snipp Snapp",
+				"url": "https://kvf.fo/vit/sending/sv/snipp-snapp?sid=216250"
+			},
+			{
+				"date": "2026-11-18T11:25:00+00:00",
+				"id": "snipp-snapp?sid=216559",
+				"img": "https://kvf.fo/sites/default/files/styles/news_xtra_xtra_large/public/aura_og_eir.png?itok=gJvL-Lje",
+				"mediaId": "SNI00388_BL1851_Snipp_snapp_6_18112026",
+				"showTitle": "Snipp Snapp",
+				"sortKey": "date: 2026-11-18T11:25:00+00:00 id: snipp-snapp?sid=216559",
+				"title": "Snipp snapp",
+				"url": "https://kvf.fo/vit/sending/sv/snipp-snapp?sid=216559"
+			},
+			{
+				"date": "2026-11-25T21:15:00+00:00",
+				"id": "snipp-snapp?sid=216947",
+				"img": "https://kvf.fo/sites/default/files/styles/news_xtra_xtra_large/public/eir_og_herborg.png?itok=zTj2zybA",
+				"mediaId": "SNI00389_BL1851_Snipp_snapp_7_25112026",
+				"showTitle": "Snipp Snapp",
+				"sortKey": "date: 2026-11-25T21:15:00+00:00 id: snipp-snapp?sid=216947",
+				"title": "Snipp Snapp",
+				"url": "https://kvf.fo/vit/sending/sv/snipp-snapp?sid=216947"
 			},
 			{
 				"date": "zzzzzzzzzzzzzzzzzzzzzzzzz",
@@ -12168,6 +13903,253 @@
 				"sortKey": "date: 2015-09-29T11:30:00+01:00 id: vit-visa?sid=46906",
 				"title": "Ger súreplafuglar",
 				"url": "https://kvf.fo/vit/sending/sv/vit-visa?sid=46906"
+			}
+		]
+	},
+	{
+		"img": "https://kvf.fo/sites/default/files/styles/news_xtra_xtra_large_2/public/jk19_vitin_bg_720x1280.jpg?itok=iS53RIOR",
+		"title": "Vitin",
+		"url": "https://kvf.fo/vit/sending/sv/vitin",
+		"episodes": [
+			{
+				"date": "2006-12-01T17:00:00+00:00",
+				"id": "vitin?sid=101561",
+				"img": "https://kvf.fo/sites/default/files/styles/news_xtra_xtra_large/public/vitin_mynd.jpg?itok=NrpLyc30",
+				"mediaId": "BL1471_Vitin_1_01122006",
+				"showTitle": "Vitin",
+				"sortKey": "date: 2006-12-01T17:00:00+00:00 id: vitin?sid=101561",
+				"title": "Vitin 1. partur (1:24)",
+				"url": "https://kvf.fo/vit/sending/sv/vitin?sid=101561"
+			},
+			{
+				"date": "2006-12-02T17:01:00+00:00",
+				"id": "vitin?sid=101562",
+				"img": "https://kvf.fo/sites/default/files/styles/news_xtra_xtra_large/public/vitin_mynd_0.jpg?itok=ATP8kZ5P",
+				"mediaId": "BL1471_Vitin_2_02122006",
+				"showTitle": "Vitin",
+				"sortKey": "date: 2006-12-02T17:01:00+00:00 id: vitin?sid=101562",
+				"title": "Vitin 2. partur (2:24)",
+				"url": "https://kvf.fo/vit/sending/sv/vitin?sid=101562"
+			},
+			{
+				"date": "2006-12-03T14:25:00+00:00",
+				"id": "vitin?sid=185303",
+				"img": "https://kvf.fo/sites/default/files/styles/news_xtra_xtra_large/public/vitin_mynd_20.jpg?itok=dDOwzer9",
+				"mediaId": "BL1471_Vitin_3_03122006",
+				"showTitle": "Vitin",
+				"sortKey": "date: 2006-12-03T14:25:00+00:00 id: vitin?sid=185303",
+				"title": "Vitin 3. partur (3:24)",
+				"url": "https://kvf.fo/vit/sending/sv/vitin?sid=185303"
+			},
+			{
+				"date": "2006-12-04T13:00:00+00:00",
+				"id": "vitin?sid=101566",
+				"img": "https://kvf.fo/sites/default/files/styles/news_xtra_xtra_large/public/vitin_mynd_2.jpg?itok=wmmUBF_m",
+				"mediaId": "BL1471_Vitin_4_04122006",
+				"showTitle": "Vitin",
+				"sortKey": "date: 2006-12-04T13:00:00+00:00 id: vitin?sid=101566",
+				"title": "Vitin 4. partur (4:24)",
+				"url": "https://kvf.fo/vit/sending/sv/vitin?sid=101566"
+			},
+			{
+				"date": "2006-12-05T13:00:00+00:00",
+				"id": "vitin?sid=101568",
+				"img": "https://kvf.fo/sites/default/files/styles/news_xtra_xtra_large/public/vitin_mynd_3.jpg?itok=trnhgiae",
+				"mediaId": "BL1471_Vitin_5_05122006",
+				"showTitle": "Vitin",
+				"sortKey": "date: 2006-12-05T13:00:00+00:00 id: vitin?sid=101568",
+				"title": "Vitin 5. partur (5:24)",
+				"url": "https://kvf.fo/vit/sending/sv/vitin?sid=101568"
+			},
+			{
+				"date": "2006-12-06T13:00:00+00:00",
+				"id": "vitin?sid=101569",
+				"img": "https://kvf.fo/sites/default/files/styles/news_xtra_xtra_large/public/vitin_mynd_4.jpg?itok=bFSs5W0I",
+				"mediaId": "BL1471_Vitin_6_06122006",
+				"showTitle": "Vitin",
+				"sortKey": "date: 2006-12-06T13:00:00+00:00 id: vitin?sid=101569",
+				"title": "Vitin 6. partur (6:24)",
+				"url": "https://kvf.fo/vit/sending/sv/vitin?sid=101569"
+			},
+			{
+				"date": "2006-12-07T13:00:00+00:00",
+				"id": "vitin?sid=101570",
+				"img": "https://kvf.fo/sites/default/files/styles/news_xtra_xtra_large/public/vitin_mynd_5.jpg?itok=GNEpHXLw",
+				"mediaId": "BL1471_Vitin_7_07122006",
+				"showTitle": "Vitin",
+				"sortKey": "date: 2006-12-07T13:00:00+00:00 id: vitin?sid=101570",
+				"title": "Vitin 7. partur (7:24)",
+				"url": "https://kvf.fo/vit/sending/sv/vitin?sid=101570"
+			},
+			{
+				"date": "2006-12-08T13:00:00+00:00",
+				"id": "vitin?sid=101571",
+				"img": "https://kvf.fo/sites/default/files/styles/news_xtra_xtra_large/public/vitin_mynd_6.jpg?itok=dMudqK9X",
+				"mediaId": "BL1471_Vitin_8_08122006",
+				"showTitle": "Vitin",
+				"sortKey": "date: 2006-12-08T13:00:00+00:00 id: vitin?sid=101571",
+				"title": "Vitin 8. partur (8:24)",
+				"url": "https://kvf.fo/vit/sending/sv/vitin?sid=101571"
+			},
+			{
+				"date": "2006-12-09T13:00:00+00:00",
+				"id": "vitin?sid=101572",
+				"img": "https://kvf.fo/sites/default/files/styles/news_xtra_xtra_large/public/vitin_mynd_7.jpg?itok=sCjg4NQ0",
+				"mediaId": "BL1471_Vitin_9_09122006",
+				"showTitle": "Vitin",
+				"sortKey": "date: 2006-12-09T13:00:00+00:00 id: vitin?sid=101572",
+				"title": "Vitin 9. partur (9:24)",
+				"url": "https://kvf.fo/vit/sending/sv/vitin?sid=101572"
+			},
+			{
+				"date": "2006-12-10T13:00:00+00:00",
+				"id": "vitin?sid=101594",
+				"img": "https://kvf.fo/sites/default/files/styles/news_xtra_xtra_large/public/vitin_mynd_8.jpg?itok=K0j_tnMG",
+				"mediaId": "BL1471_Vitin_10_10122006",
+				"showTitle": "Vitin",
+				"sortKey": "date: 2006-12-10T13:00:00+00:00 id: vitin?sid=101594",
+				"title": "Vitin 10.partur (10:24)",
+				"url": "https://kvf.fo/vit/sending/sv/vitin?sid=101594"
+			},
+			{
+				"date": "2006-12-11T13:00:00+00:00",
+				"id": "vitin?sid=101599",
+				"img": "https://kvf.fo/sites/default/files/styles/news_xtra_xtra_large/public/vitin_mynd_9.jpg?itok=wV6339C2",
+				"mediaId": "BL1471_Vitin_11_11122006",
+				"showTitle": "Vitin",
+				"sortKey": "date: 2006-12-11T13:00:00+00:00 id: vitin?sid=101599",
+				"title": "Vitin 11. partur (11:24)",
+				"url": "https://kvf.fo/vit/sending/sv/vitin?sid=101599"
+			},
+			{
+				"date": "2006-12-12T13:00:00+00:00",
+				"id": "vitin?sid=101602",
+				"img": "https://kvf.fo/sites/default/files/styles/news_xtra_xtra_large/public/vitin_mynd_10.jpg?itok=g1Cr52UN",
+				"mediaId": "BL1472_Vitin_12_12122006",
+				"showTitle": "Vitin",
+				"sortKey": "date: 2006-12-12T13:00:00+00:00 id: vitin?sid=101602",
+				"title": "Vitin 12. partur (12:24)",
+				"url": "https://kvf.fo/vit/sending/sv/vitin?sid=101602"
+			},
+			{
+				"date": "2006-12-13T13:00:00+00:00",
+				"id": "vitin?sid=101603",
+				"img": "https://kvf.fo/sites/default/files/styles/news_xtra_xtra_large/public/vitin_mynd_11.jpg?itok=jWmBHxXv",
+				"mediaId": "BL1472_Vitin_13_13122006",
+				"showTitle": "Vitin",
+				"sortKey": "date: 2006-12-13T13:00:00+00:00 id: vitin?sid=101603",
+				"title": "Vitin 13. partur (13:24)",
+				"url": "https://kvf.fo/vit/sending/sv/vitin?sid=101603"
+			},
+			{
+				"date": "2006-12-14T13:00:00+00:00",
+				"id": "vitin?sid=101604",
+				"img": "https://kvf.fo/sites/default/files/styles/news_xtra_xtra_large/public/vitin_mynd_12.jpg?itok=v5tBEYfc",
+				"mediaId": "BL1472_Vitin_14_14122006",
+				"showTitle": "Vitin",
+				"sortKey": "date: 2006-12-14T13:00:00+00:00 id: vitin?sid=101604",
+				"title": "Vitin 14. partur (14:24)",
+				"url": "https://kvf.fo/vit/sending/sv/vitin?sid=101604"
+			},
+			{
+				"date": "2006-12-15T13:00:00+00:00",
+				"id": "vitin?sid=101606",
+				"img": "https://kvf.fo/sites/default/files/styles/news_xtra_xtra_large/public/vitin_mynd_13.jpg?itok=3yjMWTRH",
+				"mediaId": "BL1472_Vitin_15_15122006",
+				"showTitle": "Vitin",
+				"sortKey": "date: 2006-12-15T13:00:00+00:00 id: vitin?sid=101606",
+				"title": "Vitin 15. partur (15:24)",
+				"url": "https://kvf.fo/vit/sending/sv/vitin?sid=101606"
+			},
+			{
+				"date": "2006-12-16T13:00:00+00:00",
+				"id": "vitin?sid=101608",
+				"img": "https://kvf.fo/sites/default/files/styles/news_xtra_xtra_large/public/vitin_mynd_14.jpg?itok=PeuH0BIB",
+				"mediaId": "BL1472_Vitin_16_16122006",
+				"showTitle": "Vitin",
+				"sortKey": "date: 2006-12-16T13:00:00+00:00 id: vitin?sid=101608",
+				"title": "Vitin 16. partur (16:24)",
+				"url": "https://kvf.fo/vit/sending/sv/vitin?sid=101608"
+			},
+			{
+				"date": "2006-12-17T13:00:00+00:00",
+				"id": "vitin?sid=101609",
+				"img": "https://kvf.fo/sites/default/files/styles/news_xtra_xtra_large/public/vitin_mynd_15.jpg?itok=5D2tY_ag",
+				"mediaId": "BL1472_Vitin_17_17122006",
+				"showTitle": "Vitin",
+				"sortKey": "date: 2006-12-17T13:00:00+00:00 id: vitin?sid=101609",
+				"title": "Vitin 17. partur (17:24)",
+				"url": "https://kvf.fo/vit/sending/sv/vitin?sid=101609"
+			},
+			{
+				"date": "2006-12-18T13:00:00+00:00",
+				"id": "vitin?sid=102113",
+				"img": "https://kvf.fo/sites/default/files/styles/news_xtra_xtra_large/public/vitin_mynd_20.jpg?itok=dDOwzer9",
+				"mediaId": "BL1472_Vitin18",
+				"showTitle": "Vitin",
+				"sortKey": "date: 2006-12-18T13:00:00+00:00 id: vitin?sid=102113",
+				"title": "Vitin 18. partur (18:24)",
+				"url": "https://kvf.fo/vit/sending/sv/vitin?sid=102113"
+			},
+			{
+				"date": "2006-12-19T13:00:00+00:00",
+				"id": "vitin?sid=101610",
+				"img": "https://kvf.fo/sites/default/files/styles/news_xtra_xtra_large/public/vitin_mynd_16.jpg?itok=qX4UgW3O",
+				"mediaId": "BL1472_Vitin_19_19122006",
+				"showTitle": "Vitin",
+				"sortKey": "date: 2006-12-19T13:00:00+00:00 id: vitin?sid=101610",
+				"title": "Vitin 19. partur (19:24)",
+				"url": "https://kvf.fo/vit/sending/sv/vitin?sid=101610"
+			},
+			{
+				"date": "2006-12-20T13:00:00+00:00",
+				"id": "vitin?sid=101611",
+				"img": "https://kvf.fo/sites/default/files/styles/news_xtra_xtra_large/public/vitin_mynd_17.jpg?itok=Cb_bomtJ",
+				"mediaId": "BL1472_Vitin_20_20122006",
+				"showTitle": "Vitin",
+				"sortKey": "date: 2006-12-20T13:00:00+00:00 id: vitin?sid=101611",
+				"title": "Vitin 20. partur (20:24)",
+				"url": "https://kvf.fo/vit/sending/sv/vitin?sid=101611"
+			},
+			{
+				"date": "2006-12-21T13:00:00+00:00",
+				"id": "vitin?sid=101612",
+				"img": "https://kvf.fo/sites/default/files/styles/news_xtra_xtra_large/public/vitin_mynd_18.jpg?itok=MuMgkLAY",
+				"mediaId": "BL1472_Vitin_21_21122006",
+				"showTitle": "Vitin",
+				"sortKey": "date: 2006-12-21T13:00:00+00:00 id: vitin?sid=101612",
+				"title": "Vitin 21. partur (21:24)",
+				"url": "https://kvf.fo/vit/sending/sv/vitin?sid=101612"
+			},
+			{
+				"date": "2006-12-22T13:00:00+00:00",
+				"id": "vitin?sid=101613",
+				"img": "https://kvf.fo/sites/default/files/styles/news_xtra_xtra_large/public/vitin_mynd_19.jpg?itok=dqRF6w8G",
+				"mediaId": "BL1472_Vitin_22_27122006",
+				"showTitle": "Vitin",
+				"sortKey": "date: 2006-12-22T13:00:00+00:00 id: vitin?sid=101613",
+				"title": "Vitin 22. partur (22:24)",
+				"url": "https://kvf.fo/vit/sending/sv/vitin?sid=101613"
+			},
+			{
+				"date": "2006-12-23T13:00:00+00:00",
+				"id": "vitin?sid=102112",
+				"img": "https://kvf.fo/sites/default/files/styles/news_xtra_xtra_large/public/vitin_mynd_20.jpg?itok=dDOwzer9",
+				"mediaId": "BL1473_Vitin_23_23122006",
+				"showTitle": "Vitin",
+				"sortKey": "date: 2006-12-23T13:00:00+00:00 id: vitin?sid=102112",
+				"title": "Vitin 23. partur (23:24)",
+				"url": "https://kvf.fo/vit/sending/sv/vitin?sid=102112"
+			},
+			{
+				"date": "2006-12-24T13:00:00+00:00",
+				"id": "vitin?sid=101614",
+				"img": "https://kvf.fo/sites/default/files/styles/news_xtra_xtra_large/public/vitin_mynd_20.jpg?itok=dDOwzer9",
+				"mediaId": "BL1472_Vitin_24_24122006",
+				"showTitle": "Vitin",
+				"sortKey": "date: 2006-12-24T13:00:00+00:00 id: vitin?sid=101614",
+				"title": "Vitin 24. partur (24:24)",
+				"url": "https://kvf.fo/vit/sending/sv/vitin?sid=101614"
 			}
 		]
 	}
