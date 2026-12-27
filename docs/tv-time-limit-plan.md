@@ -1,6 +1,6 @@
 # TV Time Limit Plan
 
-> **Status: chunks 1 to 5 are implemented.** The TV test of chunk 1 has been run on the Samsung, with one open failure (the test page stopped after its second episode), and not yet on the LG. Its result decides how chunk 6 is built, so nothing after chunk 5 starts before it is settled.
+> **Status: chunks 1 to 6 are implemented.** Chunk 6 has not been on a TV yet. The TV test of chunk 1 passed on the Samsung, with one finding: a tone played while the next episode is loaded and waiting leaves that episode's position stuck at 0, so nothing makes sound during an interlude. The test has not been run on the LG, and chunks 4 to 6 are built as if it passes there.
 
 ## Goal
 
@@ -353,6 +353,7 @@ How it is built (decisions 14, 20 and 21):
 ## Chunk 9: Cleanup
 
 - Delete `pages/tv-test/`, its route and its `<script>`.
+- The episode page's fullscreen request at render is refused on the Samsung every time, and the player's request when the stream is ready then works. A refusal of the first request becomes a breadcrumb instead of an error report. A refusal of the second is still reported.
 - `AGENTS.md`: the limit, the trip and the scenes in "Runtime Architecture"; the `limit` key next to `watched`; the sleep and parents pages in the list of pages; the fullscreen container in the player's description.
 - [`component-model.md`](component-model.md), if the `scene` component added anything to the model, such as the overlay slot.
 - Mark this plan as implemented, with the TV checks that are still open.

@@ -80,10 +80,10 @@ Styles and other content are added in the order the files were registered, which
 
 Ask one question: does it have behaviour or data of its own?
 
-| Kind         | When                                                                          | Examples                                | What its folder holds                                 |
-| ------------ | ----------------------------------------------------------------------------- | --------------------------------------- | ----------------------------------------------------- |
-| **CSS only** | It only looks a certain way. A native element plus classes is enough.         | `button`, `icon`, `select`              | `<style>` (and the sprite, for icons), one-line `.js` |
-| **Factory**  | It builds DOM from data, keeps state that changes, or owns outside resources. | `tile`, `grid`, `limitSelect`, `player` | `<style>`, `<template>`s and a factory function       |
+| Kind         | When                                                                          | Examples                                         | What its folder holds                                 |
+| ------------ | ----------------------------------------------------------------------------- | ------------------------------------------------ | ----------------------------------------------------- |
+| **CSS only** | It only looks a certain way. A native element plus classes is enough.         | `button`, `icon`, `select`                       | `<style>` (and the sprite, for icons), one-line `.js` |
+| **Factory**  | It builds DOM from data, keeps state that changes, or owns outside resources. | `tile`, `grid`, `limitSelect`, `scene`, `player` | `<style>`, `<template>`s and a factory function       |
 
 Only make a component for UI that is actually reused, or that is complex enough to need its own folder (like the player).
 
@@ -111,7 +111,7 @@ view.refs.back.onclick = function () {
 Rules:
 
 - Icon-only buttons always have both `aria-label` and `title`.
-- Icons come only from the `icon` component's sprite, as `<symbol id="icon-<name>">`. Use them with `xlink:href`, not `href`, because plain `href` on `<use>` is newer than Chrome 38. No other SVG or icon-like text characters (such as `⇦`) in pages or components.
+- Icons come only from the `icon` component's sprite, as `<symbol id="icon-<name>">`. Use them with `xlink:href`, not `href`, because plain `href` on `<use>` is newer than Chrome 38. No other SVG or icon-like text characters (such as `⇦`) in pages or components. The pictures in the `scene` component are the one exception: they are drawings, not icons.
 
 ### Factory components
 
@@ -159,6 +159,7 @@ Rules:
 - **Data in, callbacks out.** Options carry data and callbacks such as `onActivate` or `onChange`. A component never reads `BS.data`, calls the router or knows which page it is on. The page decides what happens.
 - **Methods for change, not re-creation.** If something changes after creation (watched state, quality levels, a message), add a method like `setWatched` instead of rebuilding the component.
 - **`destroy()` only when needed.** Listeners on the component's own elements go away with the elements. Add `destroy()` only when the component holds something outside itself: an hls.js instance, a timer, a listener on `document` or `window`.
+- **Over the video:** `player.showOverlay(element)` shows an element over the video, also in fullscreen. The page puts a component there, such as `scene`, and destroys it when it calls `hideOverlay()`.
 - **Build on native elements**, so focus and Enter/OK work without key handling.
 
 ## Templates

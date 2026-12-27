@@ -24,6 +24,7 @@ test.beforeEach(async ({ page }) => {
 		window.testLevels = [];
 		window.testEnded = 0;
 		window.testTimes = [];
+		window.testFullscreenChanges = [];
 		window.testLogged = [];
 		window.BS.logError = (message: string, details: unknown) =>
 			window.testLogged.push(`${message} ${details}`);
@@ -37,7 +38,8 @@ test.beforeEach(async ({ page }) => {
 			onLevels: (levels: Array<{ height?: number }>) =>
 				window.testLevels.push(levels.map((level) => level.height)),
 			onEnded: () => (window.testEnded += 1),
-			onTime: (position: number, duration: number) => window.testTimes.push([position, duration])
+			onTime: (position: number, duration: number) => window.testTimes.push([position, duration]),
+			onFullscreenChange: (fullscreen: boolean) => window.testFullscreenChanges.push(fullscreen)
 		});
 		document.getElementById('root')!.appendChild(window.testPlayer.element);
 	});
@@ -201,6 +203,42 @@ test('shows an overlay over the whole player, with the controls off', async ({ p
 	await page.evaluate(() => window.testPlayer.hideOverlay());
 	await expect(page.getByText('Seinna')).toHaveCount(0);
 	await expect(video).toHaveJSProperty('controls', true);
+});
+
+test('plays nothing behind an overlay, whatever starts it', async ({ page }) => {
+	const video = page.locator('video');
+	const pauses = () => page.evaluate(() => window.testPauses);
+	await load(page, 'https://video.test/a/master.m3u8');
+	await page.evaluate(() => {
+		window.testPauses = 0;
+		HTMLMediaElement.prototype.pause = () => {
+			window.testPauses += 1;
+		};
+		window.testPlayer.showOverlay(document.createElement('div'));
+	});
+
+	// As when the remote's play key reaches the video.
+	await video.evaluate((video) => video.dispatchEvent(new Event('play')));
+	expect(await pauses()).toBe(1);
+	await page.evaluate(() => window.testPlayer.hideOverlay());
+	await video.evaluate((video) => video.dispatchEvent(new Event('play')));
+	expect(await pauses()).toBe(1);
+});
+
+test('says when it enters and leaves fullscreen, until destroyed', async ({ page }) => {
+	const change = (fullscreen: boolean) =>
+		page.evaluate((fullscreen) => {
+			Object.defineProperty(document, 'fullscreenElement', {
+				value: fullscreen ? window.testPlayer.element : null,
+				configurable: true
+			});
+			document.dispatchEvent(new Event('fullscreenchange'));
+		}, fullscreen);
+	await change(true);
+	await change(false);
+	await page.evaluate(() => window.testPlayer.destroy());
+	await change(true);
+	expect(await page.evaluate(() => window.testFullscreenChanges)).toEqual([true, false]);
 });
 
 test('waits for play() when loaded with autoplay: false', async ({ page }) => {

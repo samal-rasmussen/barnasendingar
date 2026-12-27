@@ -1,5 +1,5 @@
 // @ts-check
-(function (window) {
+(function (window, document) {
 	'use strict';
 
 	// The global namespace is built up across many files and has no type.
@@ -36,6 +36,15 @@
 		var videoDuration = NaN;
 		var playedSec = 0;
 		var endCounted = false;
+		// The scene that shows over the video, if any: a component, which has
+		// no shared type. tripOver is true once it shows the end of the trip,
+		// and stopWaiting then stops waiting for the app to wake.
+		/** @type {any} */
+		var scene = null;
+		var tripOver = false;
+		var fullscreen = false;
+		/** @type {?(() => void)} */
+		var stopWaiting = null;
 		var quality = BS.components.qualitySelect({
 			id: 'quality-selector',
 			/** @param {number} level */
@@ -58,15 +67,30 @@
 					BS.limit.played(step);
 				}
 			},
+			/** @param {boolean} isFullscreen */
+			onFullscreenChange: function (isFullscreen) {
+				fullscreen = isFullscreen;
+				if (tripOver && !fullscreen) {
+					showSleepPage();
+				}
+			},
 			onEnded: function () {
 				var nextEpisode = BS.data.getNextEpisode(show, currentEpisode);
-				var nextParams;
+				var episodesBefore = countedEpisodes();
+				var tookStep;
+				// Nothing plays behind a scene, so this can only be a stray event.
+				if (scene) {
+					return;
+				}
 				BS.watched.setWatched(show, currentEpisode);
 				if (isUncounted()) {
 					BS.limit.ended(currentLength());
 				}
 				endCounted = true;
 				playedSec = 0;
+				// Not when an end is seen again and counts only once, and not when
+				// the count couldn't be saved.
+				tookStep = countedEpisodes() > episodesBefore;
 				// After the last episode of the show, the trip goes on only if
 				// another one like it would fit, as BS.limit.plan() assumes.
 				if (!BS.limit.mayStart(nextEpisode || currentEpisode)) {
@@ -74,24 +98,152 @@
 					// Still awake if that couldn't be saved. Then the episodes go
 					// on as if there were no limit.
 					if (BS.limit.status() === 'asleep') {
-						player.exitFullscreen();
-						BS.router.refresh();
+						endTrip(tookStep);
 						return;
 					}
+					tookStep = false;
 				}
-				if (!nextEpisode) {
-					return;
+				if (tookStep) {
+					showScene(nextEpisode, 1);
 				}
-				nextParams = { show: show.title, episode: nextEpisode.title };
-				if (nextEpisode.mediaId) {
+				if (nextEpisode && nextEpisode.mediaId) {
 					// Same player, new address: keeps fullscreen (see player.load).
-					BS.router.go('episode', nextParams, { replace: true, render: false });
+					BS.router.go('episode', episodeParams(nextEpisode), { replace: true, render: false });
 					showEpisode(nextEpisode);
-					return;
+					if (scene) {
+						scene.step(playAfterScene);
+					}
+				} else if (scene) {
+					scene.step(function () {
+						hideScene();
+						openWithoutVideo(nextEpisode);
+					});
+				} else {
+					openWithoutVideo(nextEpisode);
 				}
-				BS.router.go('episode', nextParams, { replace: true });
 			}
 		});
+
+		/**
+		 * @param {Episode} episode
+		 * @returns {{show: string, episode: string}}
+		 */
+		function episodeParams(episode) {
+			return { show: show.title, episode: episode.title };
+		}
+
+		/**
+		 * Opens an episode without video, which says so. After the last episode
+		 * of the show, the page stays as it is.
+		 *
+		 * @param {Episode|undefined} nextEpisode
+		 */
+		function openWithoutVideo(nextEpisode) {
+			if (nextEpisode) {
+				BS.router.go('episode', episodeParams(nextEpisode), { replace: true });
+			}
+		}
+
+		/**
+		 * @returns {number} how many episodes the trip has counted
+		 */
+		function countedEpisodes() {
+			var trip = BS.limit.getTrip();
+			return trip ? trip.episodes : 0;
+		}
+
+		/**
+		 * Shows the trip's scene over the video, unless there is no limit.
+		 *
+		 * @param {Episode|undefined} nextEpisode the next one to play
+		 * @param {number} stepsToTake how many of the steps counted so far the
+		 *   animal is still to take
+		 */
+		function showScene(nextEpisode, stepsToTake) {
+			var trip = BS.limit.getTrip();
+			var plan = BS.limit.plan(show, nextEpisode);
+			if (trip && plan) {
+				scene = BS.components.scene({
+					scene: trip.scene,
+					total: plan.total,
+					done: plan.done - stepsToTake
+				});
+				player.showOverlay(scene.element);
+			}
+		}
+
+		function hideScene() {
+			scene.destroy();
+			scene = null;
+			player.hideOverlay();
+		}
+
+		/**
+		 * Plays the episode that has loaded behind the scene.
+		 */
+		function playAfterScene() {
+			hideScene();
+			player.play();
+		}
+
+		/**
+		 * Shows the animal before the first episode of a trip.
+		 */
+		function showArrival() {
+			var trip;
+			if (episode.mediaId) {
+				BS.limit.started(episode);
+				trip = BS.limit.getTrip();
+				if (trip && trip.isNew) {
+					showScene(episode, 0);
+				}
+			}
+		}
+
+		/**
+		 * Shows the animal coming home and falling asleep. It stays in
+		 * fullscreen until somebody leaves that, or the rest is over.
+		 *
+		 * @param {boolean} tookStep false when there is no step to show
+		 */
+		function endTrip(tookStep) {
+			tripOver = true;
+			if (tookStep) {
+				showScene(undefined, 1);
+			}
+			if (!scene) {
+				showSleepPage();
+				return;
+			}
+			stopWaiting = BS.pages.sleep.whenAwake(showSleepPage);
+			scene.step(function () {
+				scene.fallAsleep(function () {
+					if (!fullscreen) {
+						showSleepPage();
+					}
+				});
+			});
+		}
+
+		/**
+		 * Goes to the sleep page, or to the show if the rest is already over,
+		 * so that this episode doesn't start again by itself.
+		 */
+		function showSleepPage() {
+			player.exitFullscreen();
+			if (BS.limit.status() === 'asleep') {
+				BS.router.refresh();
+			} else {
+				BS.router.go('show', { show: show.title }, { replace: true });
+			}
+		}
+
+		function onKeyDown() {
+			// Does nothing unless the animal is asleep.
+			if (scene) {
+				scene.stir();
+			}
+		}
 
 		/**
 		 * @returns {number|undefined} the current episode's length in seconds,
@@ -123,6 +275,9 @@
 		}
 
 		/**
+		 * Loads an episode. It plays as soon as it is ready, or waits for
+		 * playAfterScene() while a scene shows.
+		 *
 		 * @param {Episode} shownEpisode
 		 */
 		function showEpisode(shownEpisode) {
@@ -138,7 +293,8 @@
 				BS.limit.started(shownEpisode);
 				player.load({
 					src: BS.data.playlistUrl(shownEpisode.mediaId),
-					poster: shownEpisode.img
+					poster: shownEpisode.img,
+					autoplay: !scene
 				});
 			} else {
 				player.showMessage('Hesin parturin hevur einki video.');
@@ -155,8 +311,13 @@
 		BS.dom.replace(view.refs.quality, quality.element);
 		BS.dom.replace(view.refs.player, player.element);
 
+		document.addEventListener('keydown', onKeyDown);
 		root.appendChild(view.fragment);
+		showArrival();
 		showEpisode(episode);
+		if (scene) {
+			scene.arrive(playAfterScene);
+		}
 		if (player.focus()) {
 			// Already now, while the key press or click that opened the page
 			// still counts. The player asks again once the stream is ready.
@@ -167,6 +328,13 @@
 		}
 
 		return function () {
+			document.removeEventListener('keydown', onKeyDown);
+			if (stopWaiting) {
+				stopWaiting();
+			}
+			if (scene) {
+				scene.destroy();
+			}
 			if (isUncounted()) {
 				BS.limit.left(fractionPlayed());
 			}
@@ -174,4 +342,4 @@
 			quality.destroy();
 		};
 	};
-})(window);
+})(window, document);

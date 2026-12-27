@@ -6,7 +6,8 @@ const fixtureShows = fileURLToPath(new URL('../fixtures/shows.json', import.meta
 
 /**
  * The app running against tests/fixtures/shows.json, with every request
- * outside the local server blocked except fake HLS master playlists.
+ * outside the local server blocked except fake HLS master playlists, and
+ * with the scenes of the time limit speeded up.
  * `playlistRequests` collects the playlist URLs the player asked for.
  */
 export const test = base.extend<{ playlistRequests: string[] }>({
@@ -23,6 +24,7 @@ export const test = base.extend<{ playlistRequests: string[] }>({
 			return route.abort();
 		});
 		await page.route('**/assets/shows.json', (route) => route.fulfill({ path: fixtureShows }));
+		await setSceneSpeed(page, 100);
 		await use(page);
 	}
 });
@@ -40,9 +42,27 @@ export const qualityOptions = (page: Page) => page.locator('#quality-selector op
 export const storedWatched = (page: Page) =>
 	page.evaluate(() => JSON.parse(localStorage.getItem('watched') || '{}'));
 
-/** Fires the video's `ended` event, as if the episode played to the end. */
-export const endVideo = (page: Page) =>
-	page.locator('video').evaluate((video) => video.dispatchEvent(new Event('ended')));
+/** Makes the scenes this many times faster. Call before page.goto(). */
+export const setSceneSpeed = (page: Page, speed: number) =>
+	page.addInitScript((speed) => {
+		document.addEventListener('DOMContentLoaded', () => {
+			window.BS.components.scene.speed = speed;
+		});
+	}, speed);
+
+/** The scene of a trip, over the video or on the sleep page. */
+export const scene = (page: Page) => page.locator('.scene');
+
+/**
+ * Fires the video's `ended` event, as if the episode played to the end. Waits
+ * for a scene before the episode to be over, since nothing plays behind it.
+ */
+export const endVideo = async (page: Page) => {
+	// The episode page first, or there would be no scene yet to wait for.
+	await expect(page.locator('video')).toHaveCount(1);
+	await expect(scene(page)).toHaveCount(0);
+	await page.locator('video').evaluate((video) => video.dispatchEvent(new Event('ended')));
+};
 
 /**
  * Makes the player's fullscreen requests do nothing, for tests that use the
@@ -59,7 +79,8 @@ export const episodeTitle = (page: Page) => page.locator('.episode-heading p');
 /** How long the app sleeps after a trip: BS.limit.restMs. */
 export const restMs = 2 * 60 * 60 * 1000;
 
-export const sleepText = (page: Page) => page.getByText('Nú er liðugt. Vit síggjast aftur seinni.');
+/** The caption of the sleeping scene, over the video or on the sleep page. */
+export const sleepText = (page: Page) => page.getByText('Lundin svevur. Sov væl!');
 
 /** The time limit's settings, code and trip as the app stored them. */
 export const storedLimit = (page: Page) =>

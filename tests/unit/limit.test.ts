@@ -336,6 +336,26 @@ test('hasTrip() from the first episode until the trip is cleared or the rest is 
 	assert.equal(limit.hasTrip(), false);
 });
 
+test('getTrip() gives the scene, the count and whether anything has played', () => {
+	const { limit, clock, watch } = setup(episodes(1));
+	const trip = () => plain(limit.getTrip());
+	assert.equal(limit.getTrip(), null);
+	limit.started(ep(600));
+	assert.deepEqual(trip(), { scene: 'puffin', episodes: 0, isNew: true });
+	watch(5);
+	assert.deepEqual(trip(), { scene: 'puffin', episodes: 0, isNew: false });
+	limit.ended(600);
+	limit.sleep();
+	assert.deepEqual(trip(), { scene: 'puffin', episodes: 1, isNew: false });
+	clock.now += 2 * hourMs + 1;
+	assert.equal(limit.getTrip(), null);
+
+	const unlimited = setup(none(true)).limit;
+	unlimited.started(ep(600));
+	assert.equal(unlimited.getTrip().scene, undefined);
+	assert.equal(unlimited.plan({ title: 'Alfa', episodes: [] }, undefined), null);
+});
+
 test('stops asking at the start when the answer cannot be saved', () => {
 	const storage = fakeStorage({ unit: 'episodes', amount: 1, askAtStart: true });
 	const save = storage.setItem;

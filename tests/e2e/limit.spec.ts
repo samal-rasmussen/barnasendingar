@@ -10,6 +10,8 @@ import {
 	withoutFullscreen,
 	restMs,
 	sleepText,
+	scene,
+	setSceneSpeed,
 	episodeTitle as heading,
 	storedLimit,
 	setLimit,
@@ -37,11 +39,28 @@ const playPart = (page: Page, from: number, to: number) =>
 		[from, to]
 	);
 
-test('a trip of two episodes plays two and then shows the sleep page', async ({
+const isFullscreen = (page: Page) => page.evaluate(() => !!document.fullscreenElement);
+const lock = (page: Page) => page.getByRole('button', { name: 'Foreldur' });
+const lastPart = (page: Page) => page.getByText('Seinasti parturin');
+
+/**
+ * Notes for every call to the video's play() whether a scene showed then.
+ * Call before page.goto().
+ */
+const notePlays = (page: Page) =>
+	page.addInitScript(() => {
+		window.testPlays = [];
+		HTMLMediaElement.prototype.play = () => {
+			window.testPlays.push(!!document.querySelector('.scene'));
+			return Promise.resolve();
+		};
+	});
+const plays = (page: Page) => page.evaluate(() => window.testPlays);
+
+test('a trip of two episodes plays two and ends asleep in fullscreen, then on the sleep page', async ({
 	page,
 	playlistRequests
 }) => {
-	const isFullscreen = () => page.evaluate(() => !!document.fullscreenElement);
 	await setLimit(page, { unit: 'episodes', amount: 2 });
 	await page.goto('/' + showHash(show));
 	await page.getByRole('button', { name: 'Partur 1' }).click();
@@ -51,15 +70,130 @@ test('a trip of two episodes plays two and then shows the sleep page', async ({
 	await expect(heading(page)).toHaveText('Partur 2');
 	await expect(sleepText(page)).toHaveCount(0);
 	await expect(qualityOptions(page)).toHaveCount(3);
-	await expect.poll(isFullscreen).toBe(true);
+	await expect.poll(() => isFullscreen(page)).toBe(true);
 
 	await endVideo(page);
 	await expect(sleepText(page)).toBeVisible();
+	expect(await isFullscreen(page)).toBe(true);
+	await expect(page.locator('.player .scene')).toHaveCount(1);
+	await page.keyboard.press('Enter');
+	await expect(page.locator('.scene-stirring')).toHaveCount(1);
+	await expect(sleepText(page)).toBeVisible();
+
+	// As the remote's back key does.
+	await page.evaluate(() => document.exitFullscreen());
+	await expect(lock(page)).toBeFocused();
+	await expect(sleepText(page)).toBeVisible();
 	await expect(page.locator('video')).toHaveCount(0);
 	await expect(page).toHaveTitle('Barnasendingar');
-	await expect.poll(isFullscreen).toBe(false);
 	expect(playlistRequests).toHaveLength(2);
 	expect(await storedTrip(page)).toMatchObject({ episodes: 2, asleep: true });
+});
+
+test('the scene shows before the first episode and between two, which then play by themselves', async ({
+	page,
+	playlistRequests
+}) => {
+	await notePlays(page);
+	await withoutFullscreen(page);
+	await setSceneSpeed(page, 5);
+	await setLimit(page, { unit: 'episodes', amount: 2 });
+	await page.goto('/' + episodeHash(show, 'Partur 1'));
+
+	// The arrival, while the stream loads behind it.
+	await expect(scene(page)).toBeVisible();
+	await expect(page.locator('.scene-arc')).toHaveCount(2);
+	await expect.poll(() => playlistRequests).toHaveLength(1);
+	await expect(qualityOptions(page)).toHaveCount(3);
+	expect(await plays(page)).toEqual([]);
+	// No key skips it.
+	for (const key of ['Enter', 'Space', 'ArrowRight']) {
+		await page.keyboard.press(key);
+	}
+	await expect(scene(page)).toBeVisible();
+	expect(await plays(page)).toEqual([]);
+	await expect(scene(page)).toHaveCount(0);
+	expect(await plays(page)).toEqual([false]);
+
+	await endVideo(page);
+	await expect(scene(page)).toBeVisible();
+	await expect(heading(page)).toHaveText('Partur 2');
+	await expect(qualityOptions(page)).toHaveCount(3);
+	await page.keyboard.press('Enter');
+	await expect(lastPart(page)).toBeVisible();
+	expect(await plays(page)).toEqual([false]);
+	await expect(scene(page)).toHaveCount(0);
+	expect(await plays(page)).toEqual([false, false]);
+	expect(playlistRequests).toHaveLength(2);
+	await expect(page.locator('video')).toHaveJSProperty('controls', true);
+});
+
+test('the scene shows before the first episode only, also after leaving the arrival', async ({
+	page
+}) => {
+	await withoutFullscreen(page);
+	await setSceneSpeed(page, 1);
+	await setLimit(page, { unit: 'episodes', amount: 3 });
+	const back = page.getByRole('button', { name: 'Aftur' });
+	await page.goto('/' + episodeHash(show, 'Partur 1'));
+	await expect(scene(page)).toBeVisible();
+	await back.click();
+	// Nothing has played, so the animal still has to arrive.
+	await page.getByRole('button', { name: 'Partur 2' }).click();
+	await expect(scene(page)).toBeVisible();
+	await playPart(page, 0, 5);
+	await back.click();
+	await page.getByRole('button', { name: 'Partur 3' }).click();
+	await expect(heading(page)).toHaveText('Partur 3');
+	await expect(scene(page)).toHaveCount(0);
+	expect(await storedTrip(page)).toMatchObject({ episodes: 0, asleep: false });
+});
+
+test('leaving fullscreen while the animal flies home shows the sleep page', async ({ page }) => {
+	await setSceneSpeed(page, 1);
+	await setLimit(page, {
+		unit: 'episodes',
+		amount: 2,
+		trip: { episodes: 1, lastPlayedAt: Date.now() }
+	});
+	await page.goto('/' + showHash(show));
+	await page.getByRole('button', { name: 'Partur 1' }).click();
+	await expect.poll(() => isFullscreen(page)).toBe(true);
+	await endVideo(page);
+	await expect(scene(page)).toBeVisible();
+	await page.evaluate(() => document.exitFullscreen());
+	await expect(lock(page)).toBeFocused();
+	await expect(sleepText(page)).toBeVisible();
+});
+
+test('when the rest is over in fullscreen, the show is back and nothing plays', async ({
+	page,
+	playlistRequests
+}) => {
+	await page.clock.install();
+	await setLimit(page, { unit: 'episodes', amount: 1 });
+	await page.goto('/' + showHash(show));
+	await page.getByRole('button', { name: 'Partur 1' }).click();
+	await endVideo(page);
+	await expect(sleepText(page)).toBeVisible();
+	expect(await isFullscreen(page)).toBe(true);
+
+	await page.clock.fastForward(restMs + 60_000);
+	await expect(tileTitles(page)).toHaveText(['Partur 1', 'Partur 2', 'Partur 3']);
+	await expect.poll(() => isFullscreen(page)).toBe(false);
+	expect(playlistRequests).toHaveLength(1);
+});
+
+test('after the last episode of a show the animal takes its step, and the page stays', async ({
+	page
+}) => {
+	await setSceneSpeed(page, 20);
+	await setLimit(page, { unit: 'episodes', amount: 5 });
+	await page.goto('/' + episodeHash(show, 'Partur 3'));
+	await endVideo(page);
+	await expect(page.locator('.scene-arc')).toHaveCount(5);
+	await expect(scene(page)).toHaveCount(0);
+	expect(await page.evaluate(() => location.hash)).toBe(episodeHash(show, 'Partur 3'));
 });
 
 test('every address shows the sleep page while asleep, except the parents page and the TV test', async ({

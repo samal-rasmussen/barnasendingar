@@ -25,12 +25,15 @@
 	 * @param {{
 	 *   onEnded: () => void,
 	 *   onLevels: (levels: Level[]) => void,
-	 *   onTime?: (position: number, duration: number) => void
+	 *   onTime?: (position: number, duration: number) => void,
+	 *   onFullscreenChange?: (fullscreen: boolean) => void
 	 * }} options
 	 *   onLevels gets the quality levels of the stream: none when a source
 	 *   starts loading, then the stream's levels once hls.js has read them.
 	 *   onTime is called several times a second during playback, and after a
 	 *   seek, with the position and the duration (NaN until known) in seconds.
+	 *   onFullscreenChange is called when the player has entered or left
+	 *   fullscreen, whoever asked for it.
 	 * @returns {{
 	 *   element: HTMLElement,
 	 *   load: (source: {src: string, poster?: string, autoplay?: boolean}) => void,
@@ -95,8 +98,15 @@
 		// In the capture phase, so the controls are back in time to handle
 		// the same key press.
 		document.addEventListener('keydown', showControls, true);
-		document.addEventListener('fullscreenchange', showControls);
-		document.addEventListener('webkitfullscreenchange', showControls);
+		document.addEventListener('fullscreenchange', onFullscreenChange);
+		document.addEventListener('webkitfullscreenchange', onFullscreenChange);
+
+		function onFullscreenChange() {
+			showControls();
+			if (options.onFullscreenChange) {
+				options.onFullscreenChange(isFullscreen(element));
+			}
+		}
 
 		/**
 		 * Shows the browser's controls and the pointer, and hides them again
@@ -129,6 +139,13 @@
 			}
 		}
 
+		video.onplay = function () {
+			// A play key on the remote reaches the video without the controls.
+			// Nothing may play unseen behind an overlay.
+			if (!overlay.hidden) {
+				video.pause();
+			}
+		};
 		video.onended = function () {
 			// Some TVs (Samsung Tizen) fire `ended` when playback fails. Moving
 			// on then would skip episode after episode, so the video stays put.
@@ -382,7 +399,8 @@
 			/**
 			 * Shows an element over the video, filling the player, also in
 			 * fullscreen. Replaces the overlay that shows, if any. The
-			 * browser's controls are off until hideOverlay().
+			 * browser's controls are off until hideOverlay(), and the video
+			 * can't be played.
 			 *
 			 * @param {Element} content
 			 */
@@ -437,10 +455,11 @@
 
 			destroy: function () {
 				document.removeEventListener('keydown', showControls, true);
-				document.removeEventListener('fullscreenchange', showControls);
-				document.removeEventListener('webkitfullscreenchange', showControls);
+				document.removeEventListener('fullscreenchange', onFullscreenChange);
+				document.removeEventListener('webkitfullscreenchange', onFullscreenChange);
 				stopIdleTimer();
 				video.onmousemove = null;
+				video.onplay = null;
 				video.onended = null;
 				video.onerror = null;
 				video.onplaying = null;

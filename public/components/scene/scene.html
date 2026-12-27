@@ -1,0 +1,504 @@
+<style>
+	/*
+	 * Fills its container, which must be positioned. The picture is drawn in a
+	 * box of 960 by 540, the stage, which scene.js scales to fit with one
+	 * transform. Everything that moves is a layer of its own that only changes
+	 * transform and opacity.
+	 */
+	.scene {
+		position: absolute;
+		top: 0;
+		right: 0;
+		bottom: 0;
+		left: 0;
+		overflow: hidden;
+		background: #000000;
+	}
+
+	.scene-stage {
+		position: absolute;
+		top: 0;
+		left: 0;
+		width: 960px;
+		height: 540px;
+		overflow: hidden;
+		transform-origin: 0 0;
+	}
+
+	.scene-layer {
+		position: absolute;
+		top: 0;
+		left: 0;
+		transform-origin: 0 0;
+	}
+
+	.scene svg {
+		position: absolute;
+		display: block;
+	}
+
+	/* The sky, by how far the trip has come. */
+	.scene-day,
+	.scene-dusk,
+	.scene-night {
+		position: absolute;
+		top: 0;
+		left: 0;
+		width: 960px;
+		height: 540px;
+	}
+
+	.scene-day {
+		background: linear-gradient(#6dbcf0 0, #dcf3ff 300px);
+	}
+
+	.scene-dusk {
+		background: linear-gradient(#5a5f9e 0, #f0a08a 200px, #ffcf87 300px);
+		opacity: 0;
+		will-change: opacity;
+	}
+
+	/*
+	 * In front of the sea and the land, so that it darkens them as well: they
+	 * show through its lower part.
+	 */
+	.scene-night {
+		background: linear-gradient(
+			#0b1330 0,
+			rgba(20, 30, 74, 0.97) 230px,
+			rgba(24, 38, 86, 0.72) 300px,
+			rgba(12, 22, 56, 0.62) 540px
+		);
+		opacity: 0;
+		will-change: opacity;
+	}
+
+	.scene-stars {
+		opacity: 0;
+		will-change: opacity;
+	}
+
+	.scene-caption {
+		position: absolute;
+		top: 28px;
+		left: 28px;
+		padding: 8px 22px;
+		border-radius: 30px;
+		background: #ffffff;
+		color: #17252b;
+		font-size: 30px;
+		line-height: 40px;
+		font-weight: 600;
+	}
+
+	/* The parts of the animals that change. */
+	.scene-flying .scene-sitting,
+	.scene-flight,
+	.scene-eye-shut,
+	.scene-eyes-shut .scene-eye-open,
+	.scene-zs {
+		display: none;
+	}
+
+	.scene-flying .scene-flight,
+	.scene-eyes-shut .scene-eye-shut,
+	.scene-asleep .scene-zs {
+		display: block;
+	}
+
+	/* One eye opens for a moment. The chick sleeps on. */
+	.scene-stirring .scene-animal .scene-eye-open {
+		display: block;
+	}
+
+	.scene-stirring .scene-animal .scene-eye-shut {
+		display: none;
+	}
+
+	.scene-settle,
+	.scene-breath {
+		transform-origin: 0 0;
+	}
+
+	.scene-asleep .scene-breath {
+		-webkit-animation: scene-breathe 4.6s ease-in-out infinite;
+		animation: scene-breathe 4.6s ease-in-out infinite;
+	}
+
+	@-webkit-keyframes scene-breathe {
+		0%,
+		100% {
+			transform: scale(1, 1);
+		}
+		40% {
+			transform: scale(1.04, 1.05);
+		}
+	}
+
+	@keyframes scene-breathe {
+		0%,
+		100% {
+			transform: scale(1, 1);
+		}
+		40% {
+			transform: scale(1.04, 1.05);
+		}
+	}
+
+	.scene-wing {
+		position: absolute;
+		top: -84px;
+		left: -8px;
+		transform-origin: 0 0;
+	}
+
+	.scene-flying .scene-wing {
+		-webkit-animation: scene-flap 0.3s ease-in-out infinite alternate;
+		animation: scene-flap 0.3s ease-in-out infinite alternate;
+	}
+
+	@-webkit-keyframes scene-flap {
+		from {
+			transform: scaleY(1);
+		}
+		to {
+			transform: scaleY(-0.8);
+		}
+	}
+
+	@keyframes scene-flap {
+		from {
+			transform: scaleY(1);
+		}
+		to {
+			transform: scaleY(-0.8);
+		}
+	}
+
+	.scene-z {
+		position: absolute;
+		color: #ffffff;
+		font-weight: 700;
+		line-height: 1;
+		opacity: 0;
+		-webkit-animation: scene-z 4.6s ease-in-out infinite;
+		animation: scene-z 4.6s ease-in-out infinite;
+	}
+
+	.scene-z:nth-child(1) {
+		top: -176px;
+		left: 44px;
+		font-size: 34px;
+	}
+
+	.scene-z:nth-child(2) {
+		top: -206px;
+		left: 66px;
+		font-size: 44px;
+		-webkit-animation-delay: 0.7s;
+		animation-delay: 0.7s;
+	}
+
+	.scene-z:nth-child(3) {
+		top: -246px;
+		left: 94px;
+		font-size: 56px;
+		-webkit-animation-delay: 1.4s;
+		animation-delay: 1.4s;
+	}
+
+	@-webkit-keyframes scene-z {
+		0% {
+			opacity: 0;
+			transform: translate(0, 8px);
+		}
+		35%,
+		55% {
+			opacity: 1;
+		}
+		100% {
+			opacity: 0;
+			transform: translate(8px, -14px);
+		}
+	}
+
+	@keyframes scene-z {
+		0% {
+			opacity: 0;
+			transform: translate(0, 8px);
+		}
+		35%,
+		55% {
+			opacity: 1;
+		}
+		100% {
+			opacity: 0;
+			transform: translate(8px, -14px);
+		}
+	}
+
+	/* The way ahead. A part of it that is done fades. */
+	.scene-arc path {
+		fill: none;
+		stroke: #ffffff;
+		stroke-width: 5;
+		stroke-linecap: round;
+		stroke-dasharray: 0.1 14;
+	}
+
+	.scene-arc-done {
+		opacity: 0.3;
+	}
+
+	.scene-islet {
+		position: absolute;
+		top: 0;
+		left: 0;
+		transform-origin: 0 0;
+	}
+
+	/* The first one is a bare rock. */
+	.scene-islet-first .scene-grass {
+		display: none;
+	}
+</style>
+
+<!-- Every drawing has its origin where it stands: the middle of its foot. -->
+
+<template id="scene">
+	<div class="scene">
+		<div class="scene-stage" data-ref="stage">
+			<div class="scene-day">
+				<svg width="960" height="300" viewBox="0 0 960 300" aria-hidden="true" focusable="false">
+					<g fill="#ffffff" fill-opacity="0.75">
+						<path
+							d="M330 118a22 22 0 0 1 4-43 34 34 0 0 1 62-12 26 26 0 0 1 42 16 20 20 0 0 1 2 39z"
+						/>
+						<path
+							d="M560 196a15 15 0 0 1 3-29 24 24 0 0 1 43-8 18 18 0 0 1 29 11 13 13 0 0 1 1 26z"
+						/>
+					</g>
+				</svg>
+			</div>
+			<div class="scene-dusk" data-ref="dusk"></div>
+			<div class="scene-layer" data-ref="sun">
+				<svg
+					width="112"
+					height="112"
+					viewBox="-56 -56 112 112"
+					style="left: -56px; top: -56px"
+					aria-hidden="true"
+					focusable="false"
+				>
+					<circle r="54" fill="#fffbe6" fill-opacity="0.45" />
+					<circle r="40" fill="#ffd95a" />
+				</svg>
+			</div>
+			<div data-ref="world"></div>
+			<div class="scene-night" data-ref="night"></div>
+			<div class="scene-layer scene-stars" data-ref="stars">
+				<svg width="960" height="260" viewBox="0 0 960 260" aria-hidden="true" focusable="false">
+					<path d="M582 52a44 44 0 1 0 46 66 38 38 0 1 1-46-66z" fill="#fff3c4" />
+					<g fill="#ffffff">
+						<circle cx="96" cy="140" r="3" />
+						<circle cx="210" cy="190" r="2.5" />
+						<circle cx="300" cy="118" r="3" />
+						<circle cx="392" cy="176" r="2.5" />
+						<circle cx="470" cy="60" r="3.5" />
+						<circle cx="840" cy="70" r="3" />
+						<circle cx="640" cy="48" r="2.5" />
+						<circle cx="700" cy="150" r="3" />
+						<circle cx="918" cy="180" r="2.5" />
+						<circle cx="740" cy="36" r="2" />
+					</g>
+				</svg>
+			</div>
+			<div data-ref="animal"></div>
+			<div class="scene-caption" data-ref="caption" hidden></div>
+		</div>
+	</div>
+</template>
+
+<template id="scene-puffin-world">
+	<div>
+		<svg
+			width="960"
+			height="240"
+			viewBox="0 0 960 240"
+			style="left: 0; top: 300px"
+			aria-hidden="true"
+			focusable="false"
+		>
+			<rect width="960" height="240" fill="#2b86ad" />
+			<rect width="960" height="60" fill="#3f9cc0" />
+			<g stroke="#ffffff" stroke-opacity="0.4" stroke-width="4" stroke-linecap="round" fill="none">
+				<path d="M60 40q14-9 28 0t28 0M430 34q14-9 28 0t28 0M250 62q12-8 24 0t24 0" />
+				<path d="M620 58q12-8 24 0t24 0M870 36q12-8 24 0t24 0" />
+				<path d="M110 178q16-10 32 0t32 0M350 206q16-10 32 0t32 0M560 172q16-10 32 0t32 0" />
+				<path d="M790 200q16-10 32 0t32 0" />
+			</g>
+		</svg>
+		<div class="scene-layer" data-ref="islets"></div>
+		<div class="scene-layer scene-home" data-ref="home">
+			<svg
+				width="260"
+				height="124"
+				viewBox="-130 -108 260 124"
+				style="left: -130px; top: -108px"
+				aria-hidden="true"
+				focusable="false"
+			>
+				<ellipse cy="3" rx="126" ry="11" fill="#ffffff" fill-opacity="0.45" />
+				<path d="M-120 4q-6-62 26-84 20-12 90-12t92 14q30 18 32 82-120 12-240 0z" fill="#6b717b" />
+				<path d="M-62 8q-10-40 4-78M8 10q8-20 2-34" stroke="#565c66" stroke-width="5" fill="none" />
+				<path
+					d="M-118-50q2-38 38-46 38-8 82-8 60 0 84 12 26 12 32 46-14-10-30-4-20 8-38-4-22-12-44 0-20 10-42-2-22-10-42 2-24 12-40 4z"
+					fill="#63b84f"
+				/>
+				<!-- The burrow, with the chick. -->
+				<path d="M20 4q-4-58 36-58t36 56q-36 6-72 2z" fill="#2b1d18" />
+				<circle cx="56" cy="-16" r="23" fill="#a9afb9" />
+				<ellipse cx="56" cy="-13" rx="15" ry="14" fill="#d5d9df" />
+				<path d="M50-10l12 0-6 9z" fill="#4a5160" />
+				<g class="scene-eye-open" fill="#17171d">
+					<circle cx="48" cy="-18" r="3.4" />
+					<circle cx="64" cy="-18" r="3.4" />
+				</g>
+				<path
+					class="scene-eye-shut"
+					d="M44-18q4 4 8 0M60-18q4 4 8 0"
+					stroke="#17171d"
+					stroke-width="2.6"
+					stroke-linecap="round"
+					fill="none"
+				/>
+			</svg>
+		</div>
+	</div>
+</template>
+
+<template id="scene-islet">
+	<div class="scene-islet">
+		<svg
+			width="156"
+			height="76"
+			viewBox="-78 -62 156 76"
+			style="left: -78px; top: -62px"
+			aria-hidden="true"
+			focusable="false"
+		>
+			<ellipse cy="2" rx="77" ry="9" fill="#ffffff" fill-opacity="0.45" />
+			<path d="M-70 3q4-40 26-52 20-10 48-9 34 1 46 20 14 18 18 41-70 9-138 0z" fill="#6b717b" />
+			<path d="M-20 6q-6-24 4-40M34 5q2-14-4-24" stroke="#565c66" stroke-width="4" fill="none" />
+			<path
+				class="scene-grass"
+				d="M-66-20q6-28 26-34 20-7 44-7 34 0 48 18 10 12 14 24-12-8-26-2-16 6-30-4-18-10-34 0-18 10-42 5z"
+				fill="#63b84f"
+			/>
+		</svg>
+	</div>
+</template>
+
+<template id="scene-arc">
+	<div class="scene-arc">
+		<svg data-ref="svg" aria-hidden="true" focusable="false">
+			<path data-ref="path" />
+		</svg>
+	</div>
+</template>
+
+<template id="scene-puffin">
+	<div class="scene-layer scene-animal">
+		<div class="scene-sitting">
+			<div class="scene-settle" data-ref="settle">
+				<div class="scene-breath">
+					<svg
+						width="130"
+						height="164"
+						viewBox="-50 -158 130 164"
+						style="left: -50px; top: -158px"
+						aria-hidden="true"
+						focusable="false"
+					>
+						<g fill="#f07f22">
+							<path d="M-24 3q2-12 12-12t14 12z" />
+							<path d="M4 3q2-12 12-12t14 12z" />
+						</g>
+						<path d="M-44-20l-4 14 22-6z" fill="#1c1d25" />
+						<ellipse cx="0" cy="-58" rx="42" ry="54" fill="#1c1d25" />
+						<ellipse cx="13" cy="-52" rx="29" ry="44" fill="#fdfcf7" />
+						<path d="M-26-94q-20 26-12 62 22-6 28-32 4-20-16-30z" fill="#3b3f4d" />
+						<circle cx="8" cy="-120" r="33" fill="#1c1d25" />
+						<ellipse cx="19" cy="-116" rx="21" ry="23" fill="#f7f5ee" />
+						<!-- Fish in the bill. -->
+						<g fill="#c4dcec" stroke="#7fa3ba" stroke-width="1.5">
+							<path d="M46-108q-7 14 0 26l-5 8 12 0-5-8q7-12 0-26z" />
+							<path d="M58-108q-6 12 0 22l-4 7 10 0-4-7q6-10 0-22z" />
+						</g>
+						<path d="M34-134q8 14 0 32l14 0q6-16-2-31z" fill="#53627f" />
+						<path d="M46-133q8 15 2 31l8-1q4-15-3-28z" fill="#ffd44f" />
+						<path d="M53-131q7 13 3 28 20-3 20-12 0-9-23-16z" fill="#ef5a2a" />
+						<circle cx="34" cy="-101" r="5" fill="#f4a62a" />
+						<g class="scene-eye-open">
+							<circle cx="19" cy="-122" r="6.5" fill="#17171d" />
+							<circle cx="21.500" cy="-124.500" r="2.200" fill="#ffffff" />
+						</g>
+						<path
+							class="scene-eye-shut"
+							d="M10-121q9 8 18 0"
+							stroke="#17171d"
+							stroke-width="4"
+							stroke-linecap="round"
+							fill="none"
+						/>
+					</svg>
+				</div>
+			</div>
+		</div>
+		<div class="scene-flight">
+			<svg
+				width="194"
+				height="110"
+				viewBox="-80 -128 194 110"
+				style="left: -80px; top: -128px"
+				aria-hidden="true"
+				focusable="false"
+			>
+				<g fill="#f07f22">
+					<path d="M-44-46l-28 6 4 10 34-10z" />
+					<path d="M-34-40l-22 12 6 9 28-16z" />
+				</g>
+				<path d="M-48-74l-28-4 12 26 24 4z" fill="#1c1d25" />
+				<ellipse cx="0" cy="-66" rx="56" ry="32" transform="rotate(-10 0 -66)" fill="#1c1d25" />
+				<path d="M-46-52q40 14 94-28 8 24-24 38-38 18-70-10z" fill="#fdfcf7" />
+				<circle cx="46" cy="-90" r="30" fill="#1c1d25" />
+				<ellipse cx="56" cy="-87" rx="19" ry="21" fill="#f7f5ee" />
+				<g fill="#c4dcec" stroke="#7fa3ba" stroke-width="1.5">
+					<path d="M80-80q-9 12-4 24l-7 7 12 2-3-9q9-10 6-24z" />
+					<path d="M91-80q-8 10-4 20l-6 6 10 2-2-8q8-8 6-20z" />
+				</g>
+				<path d="M69-104q8 14 0 31l14 0q6-16-2-30z" fill="#53627f" />
+				<path d="M81-103q8 15 2 30l8-1q4-15-3-27z" fill="#ffd44f" />
+				<path d="M88-101q7 13 3 27 20-3 20-11 0-9-23-16z" fill="#ef5a2a" />
+				<circle cx="69" cy="-72" r="5" fill="#f4a62a" />
+				<circle cx="56" cy="-93" r="6.5" fill="#17171d" />
+				<circle cx="58.500" cy="-95.500" r="2.200" fill="#ffffff" />
+			</svg>
+			<div class="scene-wing">
+				<svg
+					width="80"
+					height="82"
+					viewBox="-56 -76 80 82"
+					style="left: -56px; top: -76px"
+					aria-hidden="true"
+					focusable="false"
+				>
+					<path d="M18 2q-4-40-42-66-14-8-24-2 4 40 34 66 18 10 32 2z" fill="#3b3f4d" />
+				</svg>
+			</div>
+		</div>
+		<div class="scene-zs">
+			<span class="scene-z">z</span><span class="scene-z">z</span><span class="scene-z">Z</span>
+		</div>
+	</div>
+</template>

@@ -276,6 +276,14 @@
 	}
 
 	/**
+	 * @param {Trip} trip
+	 * @returns {boolean} whether the first episode has not begun to play
+	 */
+	function isNew(trip) {
+		return trip.episodes === 0 && trip.playedSeconds === 0;
+	}
+
+	/**
 	 * Whether an episode may start in the given trip.
 	 *
 	 * @param {State} state
@@ -294,7 +302,7 @@
 		}
 		// The first episode always plays, also when the page asks again
 		// after started(), before anything has played.
-		if (trip.extraEpisodes > 0 || (trip.episodes === 0 && trip.playedSeconds === 0)) {
+		if (trip.extraEpisodes > 0 || isNew(trip)) {
 			return true;
 		}
 		if (state.unit === 'episodes') {
@@ -383,6 +391,19 @@
 	 */
 	BS.limit.hasTrip = function () {
 		return !!load().trip;
+	};
+
+	/**
+	 * What a page needs to know to show the trip as a scene.
+	 *
+	 * @returns {?{scene: string|undefined, episodes: number, isNew: boolean}}
+	 *   the trip, running or asleep, or null if there is none. scene is
+	 *   missing without a limit, episodes is how many are counted so far, and
+	 *   isNew is true until something has played.
+	 */
+	BS.limit.getTrip = function () {
+		var trip = load().trip;
+		return trip ? { scene: trip.scene, episodes: trip.episodes, isNew: isNew(trip) } : null;
 	};
 
 	/**
