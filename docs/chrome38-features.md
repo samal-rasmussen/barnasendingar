@@ -153,7 +153,7 @@ When in doubt, write to the conservative baseline: ES5 syntax, DOM APIs that exi
 
 - Flexbox with modern unprefixed syntax.
 - Transitions.
-- Animations.
+- Animations, only with the `-webkit-` prefix: `-webkit-animation` and `@-webkit-keyframes`. Write every keyframe animation twice, prefixed and unprefixed, because the unprefixed form is the standard one. The event is `webkitAnimationEnd`. Animate only `transform` and `opacity`.
 - 2D and 3D transforms. Consider `-webkit-` prefixed versions for smart TV WebKit/Chromium forks.
 - Media queries, including `min-width`, `orientation`, and `resolution`.
 - Gradients:
@@ -179,6 +179,7 @@ When in doubt, write to the conservative baseline: ES5 syntax, DOM APIs that exi
   - `:empty`
   - `::before` / `::after`
   - attribute selectors
+  - `:-webkit-full-screen`. The unprefixed `:fullscreen` is unknown, and an unknown pseudo-class drops the whole rule, so write one rule per pseudo-class, never a list of both.
 - `@font-face`.
 - `font-feature-settings`.
 - WOFF and WOFF2 fonts.
@@ -212,6 +213,7 @@ When in doubt, write to the conservative baseline: ES5 syntax, DOM APIs that exi
 - Subgrid.
 - Cascade layers.
 - Color level 4 features such as `color-mix` and `oklch`.
+- Unprefixed `animation` and `@keyframes` (Chrome 43). See Animations above.
 - Unprefixed `backdrop-filter`.
 - Modern scroll snap syntax.
 

@@ -120,7 +120,7 @@ test('hides the controls and pointer in fullscreen when idle, also for the next 
 
 	await page.evaluate(() =>
 		Object.defineProperty(document, 'fullscreenElement', {
-			value: document.querySelector('video')
+			value: document.querySelector('.player')
 		})
 	);
 	for (const name of ['a', 'b']) {
@@ -145,6 +145,94 @@ test('hides the controls and pointer in fullscreen when idle, also for the next 
 	await send('pause');
 	await page.clock.runFor(5000);
 	await expectHidden(false);
+});
+
+test('puts its container in fullscreen, not the video, and takes it out again', async ({
+	page
+}) => {
+	await page.evaluate(() => {
+		window.testFullscreen = [];
+		Element.prototype.requestFullscreen = function () {
+			window.testFullscreen.push(this === window.testPlayer.element);
+			Object.defineProperty(document, 'fullscreenElement', { value: this, configurable: true });
+			return Promise.resolve();
+		};
+		document.exitFullscreen = () => {
+			window.testFullscreen.push('exit');
+			Object.defineProperty(document, 'fullscreenElement', { value: null, configurable: true });
+			return Promise.resolve();
+		};
+		window.testPlayer.exitFullscreen();
+		window.testPlayer.requestFullscreen();
+	});
+
+	await load(page, 'https://video.test/a/master.m3u8');
+	await expect.poll(() => levels(page)).toHaveLength(2);
+	await page.evaluate(() => window.testPlayer.exitFullscreen());
+
+	expect(await page.evaluate(() => window.testFullscreen)).toEqual([true, 'exit']);
+});
+
+test('shows an overlay over the whole player, with the controls off', async ({ page }) => {
+	const video = page.locator('video');
+	await load(page, 'https://video.test/a/master.m3u8');
+	await page.evaluate(() => {
+		window.testPlayer.element.style.height = '300px';
+		for (const text of ['Fyrra', 'Seinna']) {
+			const content = document.createElement('div');
+			content.textContent = text;
+			window.testPlayer.showOverlay(content);
+		}
+	});
+
+	await expect(page.getByText('Fyrra')).toHaveCount(0);
+	await expect(page.getByText('Seinna')).toBeVisible();
+	const [overlayBox, playerBox] = await Promise.all([
+		page.locator('.player-overlay').boundingBox(),
+		page.locator('.player').boundingBox()
+	]);
+	expect(overlayBox).toEqual(playerBox);
+	await page.keyboard.press('ArrowUp');
+	await video.evaluate((video) => video.dispatchEvent(new Event('pause')));
+	await expect(video).toHaveJSProperty('controls', false);
+
+	await page.evaluate(() => window.testPlayer.hideOverlay());
+	await expect(page.getByText('Seinna')).toHaveCount(0);
+	await expect(video).toHaveJSProperty('controls', true);
+});
+
+test('waits for play() when loaded with autoplay: false', async ({ page }) => {
+	await page.evaluate(() => {
+		window.testPlays = 0;
+		HTMLMediaElement.prototype.play = () => {
+			window.testPlays += 1;
+			return Promise.resolve();
+		};
+	});
+	const plays = () => page.evaluate(() => window.testPlays);
+
+	// play() after the stream is ready.
+	await page.evaluate(() =>
+		window.testPlayer.load({ src: 'https://video.test/a/master.m3u8', autoplay: false })
+	);
+	await expect.poll(() => levels(page)).toHaveLength(2);
+	expect(await plays()).toBe(0);
+	await expect(page.locator('video')).toHaveJSProperty('autoplay', false);
+	await page.evaluate(() => window.testPlayer.play());
+	expect(await plays()).toBe(1);
+
+	// play() before it is ready.
+	const playsWhileLoading = await page.evaluate(() => {
+		window.testPlayer.load({ src: 'https://video.test/b/master.m3u8', autoplay: false });
+		window.testPlayer.play();
+		return window.testPlays;
+	});
+	expect(playsWhileLoading).toBe(1);
+	await expect.poll(plays).toBe(2);
+
+	// Plays by itself again without the option.
+	await load(page, 'https://video.test/c/master.m3u8');
+	await expect.poll(plays).toBe(3);
 });
 
 test('reports when the video ends', async ({ page }) => {

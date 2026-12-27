@@ -105,6 +105,39 @@ function styleContents(html: string): string {
 	return result + blank(html.slice(last));
 }
 
+/**
+ * Animations without their -webkit- twin, which Chrome 38 needs: a @keyframes
+ * with no @-webkit-keyframes of the same name in the file, and an animation
+ * property with no -webkit- version in the same block. Returns the same
+ * entries as scanWith.
+ */
+function scanAnimations(css: string): string[] {
+	const problems: string[] = [];
+	const report = (index: number, reason: string) => {
+		const line = css.slice(0, index).split('\n').length;
+		problems.push(`${line}: ${reason}: ${css.split('\n')[line - 1].trim()}`);
+	};
+	const prefixed = new Set(
+		[...css.matchAll(/@-webkit-keyframes\s+([\w-]+)/g)].map((match) => match[1])
+	);
+	for (const match of css.matchAll(/@keyframes\s+([\w-]+)/g)) {
+		if (!prefixed.has(match[1])) {
+			report(match.index, '@keyframes without its @-webkit-keyframes');
+		}
+	}
+	for (const block of css.matchAll(/\{[^{}]*\}/g)) {
+		const properties = new Set(
+			[...block[0].matchAll(/[{;\s]([\w-]+)\s*:/g)].map((match) => match[1])
+		);
+		for (const match of block[0].matchAll(/(?<=[{;\s])animation(-[\w-]+)?(?=\s*:)/g)) {
+			if (!properties.has(`-webkit-${match[0]}`)) {
+				report(block.index + match.index, `${match[0]} without -webkit-${match[0]}`);
+			}
+		}
+	}
+	return problems;
+}
+
 /** Returns one `line: reason: text` entry per rule that matches a line. */
 function scanWith(source: string, rules: Rule[]): string[] {
 	const problems: string[] = [];
@@ -122,8 +155,12 @@ function scanWith(source: string, rules: Rule[]): string[] {
 export function scan(source: string, extension: Extension): string[] {
 	const stripped = stripComments(source, extension);
 	const problems = scanWith(stripped, rulesByExtension[extension]);
+	if (extension === '.css') {
+		problems.push(...scanAnimations(stripped));
+	}
 	if (extension === '.html') {
-		problems.push(...scanWith(stripComments(styleContents(stripped), '.css'), cssRules));
+		const css = stripComments(styleContents(stripped), '.css');
+		problems.push(...scanWith(css, cssRules), ...scanAnimations(css));
 	}
 	return problems;
 }

@@ -1,12 +1,16 @@
 #!/usr/bin/env node
 
 import { spawn } from 'child_process';
-import { mkdirSync, existsSync } from 'fs';
+import { mkdirSync, existsSync, readFileSync } from 'fs';
 import { join } from 'path';
 import { createInterface } from 'readline';
-import shows from '../public/assets/shows.json' with { type: 'json' };
 import type { Show } from './shared-types.d.ts';
 import { keepAwake } from './keepawake.ts';
+
+// Typed here, because a type inferred from the JSON lacks the fields that some episodes don't have
+const shows: Show[] = JSON.parse(
+	readFileSync(new URL('../public/assets/shows.json', import.meta.url), 'utf8')
+);
 
 interface DownloadOptions {
 	outputDir: string;

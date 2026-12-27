@@ -37,12 +37,36 @@ test('every episode has a title, an image and a sortKey unique within its show',
 	}
 });
 
+test('every episode length is a positive number', () => {
+	for (const show of shows) {
+		for (const { title, durationSec } of show.episodes) {
+			if (durationSec !== undefined) {
+				assert.ok(
+					typeof durationSec === 'number' && durationSec > 0,
+					`${show.title} / ${title}: length ${durationSec}`
+				);
+			}
+		}
+	}
+});
+
 test('lists episodes without video', (t) => {
 	// Allowed (the episode page shows a message), but worth knowing about.
 	for (const show of shows) {
 		for (const episode of show.episodes) {
 			if (!episode.mediaId) {
 				t.diagnostic(`no mediaId: ${show.title} / ${episode.title}`);
+			}
+		}
+	}
+});
+
+test('lists episodes with video but no length', (t) => {
+	// Allowed (the time limit falls back to other lengths), but worth knowing about.
+	for (const show of shows) {
+		for (const episode of show.episodes) {
+			if (episode.mediaId && episode.durationSec === undefined) {
+				t.diagnostic(`no length: ${show.title} / ${episode.title}`);
 			}
 		}
 	}

@@ -22,7 +22,9 @@ test('browse from the front page to an episode and back with the remote', async 
 	await expect(qualityOptions(page)).toHaveText(['Auto', '360p', '720p']);
 
 	// Opening an episode puts the player in fullscreen. Leave it to reach the back button.
-	await expect.poll(() => page.evaluate(() => document.fullscreenElement?.tagName)).toBe('VIDEO');
+	await expect
+		.poll(() => page.evaluate(() => document.fullscreenElement?.className))
+		.toBe('player');
 	await page.evaluate(() => document.exitFullscreen());
 
 	await page.getByRole('button', { name: 'Aftur' }).click();

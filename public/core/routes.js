@@ -52,6 +52,21 @@
 				}
 				return BS.pages.episode.render(root, show, episode);
 			}
+		},
+		{
+			// Temporary, linked from nowhere: see docs/tv-time-limit-plan.md.
+			name: 'tvTest',
+			path: '/tv-test',
+			/** @param {HTMLElement} root */
+			render: function (root) {
+				// A show with short episodes, so interludes come often.
+				var show = BS.data.getShow('Børnini syngja');
+				BS.logEvent('Page: tv-test');
+				if (!show) {
+					return BS.pages.notFound.render(root);
+				}
+				return BS.pages.tvTest.render(root, show);
+			}
 		}
 	];
 })(window);

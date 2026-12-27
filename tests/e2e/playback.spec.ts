@@ -36,7 +36,8 @@ test('moves on to the next episode in the same player when one ends', async ({
 	expect(await storedWatched(page)).toEqual({ [show]: { '1': true } });
 	await expect.poll(() => playlistRequests.at(-1)).toContain('/alfa-2.smil');
 	await expect(qualityOptions(page)).toHaveCount(3);
-	// Reusing the <video> element is what keeps the player in fullscreen.
+	// The player's container keeps fullscreen, so it must stay in the page, and
+	// it plays the next episode in the same <video>.
 	expect(await page.evaluate(() => document.querySelector('video') === window.testFirstVideo)).toBe(
 		true
 	);

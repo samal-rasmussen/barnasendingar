@@ -5,7 +5,7 @@ import PQueue from 'p-queue';
 import type { Show, Episode } from './shared-types.d.ts';
 import { bar, clearStatus, duration, log, setStatus } from './status.ts';
 
-type PartialEpisode = Omit<Episode, 'mediaId'>;
+type PartialEpisode = Omit<Episode, 'mediaId' | 'durationSec'>;
 type PartialShow = Omit<Show, 'episodes'> & { episodes: PartialEpisode[] };
 
 const collator = new Intl.Collator(undefined, {
@@ -17,6 +17,7 @@ const regex = new RegExp(`(var media = ')(.+)';`);
 const showsJsonUrl = new URL('../public/assets/shows.json', import.meta.url);
 // A z char for every char in a date, so that it sorts last
 const missingDate = 'zzzzzzzzzzzzzzzzzzzzzzzzz';
+const playlistTimeoutMs = 20_000;
 let episodesCount = 0;
 
 // async function pretty(html: string): Promise<string> {
@@ -137,6 +138,36 @@ async function scrapeEpisode(episode: PartialEpisode): Promise<{ mediaId: string
 	// const showPageHtml = await showPage.text();
 	// console.log(showPageHtml);
 	return { mediaId };
+}
+
+async function fetchPlaylist(url: string | URL): Promise<{ text: string; url: string }> {
+	const response = await fetch(url, { signal: AbortSignal.timeout(playlistTimeoutMs) });
+	if (!response.ok) {
+		throw new Error(`HTTP ${response.status} for ${response.url}`);
+	}
+	return { text: await response.text(), url: response.url };
+}
+
+// The length in whole seconds of a video, which is the sum of its segments' lengths.
+async function scrapeDuration(mediaId: string): Promise<number> {
+	const master = await fetchPlaylist(
+		`https://vod.kringvarp.fo/redirect/video/_definst_/smil:smil/video/${mediaId}.smil?type=m3u8`
+	);
+	const stream = /^[^#\s].*$/m.exec(master.text)?.[0].trim();
+	if (stream == null) {
+		throw new Error(`No stream in ${master.url}`);
+	}
+	// Stream addresses are relative to the server that the master playlist redirects to
+	const { text, url } = await fetchPlaylist(new URL(stream, master.url));
+	let seconds = 0;
+	for (const [, length] of text.matchAll(/^#EXTINF:([\d.]+)/gm)) {
+		seconds += Number(length);
+	}
+	const durationSec = Math.round(seconds);
+	if (!(durationSec > 0)) {
+		throw new Error(`No length in ${url}`);
+	}
+	return durationSec;
 }
 
 // Shows with a single video, such as films, can have a player on their page but no episode list.
@@ -281,6 +312,7 @@ async function run() {
 				);
 				const episode: Episode = {
 					date: partialEpisode.date,
+					durationSec: undefined,
 					id: partialEpisode.id,
 					img: partialEpisode.img,
 					mediaId,
@@ -295,6 +327,31 @@ async function run() {
 	}
 	const episodesQueue = new PQueue({ concurrency: 25 });
 	await episodesQueue.addAll(episodePromises);
+
+	const durationsStarted = Date.now();
+	let durationsDone = 0;
+	let missingDurations = 0;
+	const durationPromises: Array<() => Promise<void>> = [];
+	for (const episode of Array.from(showsMap.values()).flat()) {
+		const { mediaId } = episode;
+		if (mediaId == null) {
+			continue;
+		}
+		durationPromises.push(async () => {
+			const name = `${episode.showTitle} – ${episode.title}`;
+			try {
+				episode.durationSec = await scrapeDuration(mediaId);
+			} catch (error) {
+				missingDurations++;
+				log(`No length: ${name} (${mediaId}): ${error}`);
+			}
+			durationsDone++;
+			showProgress('lengths', durationsDone, durationPromises.length, name, durationsStarted);
+		});
+	}
+	const durationsQueue = new PQueue({ concurrency: 4 });
+	await durationsQueue.addAll(durationPromises);
+
 	const shows: Show[] = [];
 	partialShows.forEach((partialShow) => {
 		const episodes = collectedEpisodes(partialShow.title);
@@ -313,7 +370,7 @@ async function run() {
 	// console.log(JSON.stringify(shows));
 	writeFileSync(showsJsonUrl, JSON.stringify(shows, null, '\t'));
 	log(
-		`Wrote ${shows.length} shows, ${episodesCount} episodes (${missingMediaIds} without mediaId) in ${duration((Date.now() - started) / 1000)}`
+		`Wrote ${shows.length} shows, ${episodesCount} episodes (${missingMediaIds} without mediaId, ${missingDurations} with video but no length) in ${duration((Date.now() - started) / 1000)}`
 	);
 }
 

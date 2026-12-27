@@ -1,0 +1,223 @@
+<style>
+	.tv-test {
+		box-sizing: border-box;
+		width: 100%;
+		max-width: 1200px;
+		padding: 1rem 2rem;
+	}
+
+	.tv-test h1 {
+		margin: 0 0 1rem 0;
+		font-size: 1.6rem;
+		text-align: left;
+		padding: 0;
+	}
+
+	.tv-test-columns {
+		display: flex;
+	}
+
+	.tv-test-left {
+		width: 480px;
+		margin-right: 2rem;
+	}
+
+	.tv-test-right {
+		flex: 1;
+		min-width: 0;
+	}
+
+	.tv-test-player {
+		width: 480px;
+		height: 270px;
+		margin-bottom: 1rem;
+	}
+
+	.tv-test-row {
+		margin-bottom: 1rem;
+	}
+
+	.tv-test-row .button {
+		margin: 0 0.5rem 0.5rem 0;
+	}
+
+	.tv-test-password {
+		width: 10rem;
+		font-size: 1rem;
+		padding: 0.5rem;
+	}
+
+	.tv-test-password:focus {
+		outline: 4px auto -webkit-focus-ring-color;
+	}
+
+	.tv-test-results {
+		margin: 0;
+		padding: 0 0 0 1.5rem;
+		word-wrap: break-word;
+	}
+
+	/*
+	 * The placeholder interlude, built the way the scenes will be: a 960 by
+	 * 540 box scaled to its container with one transform, and layers that
+	 * only change transform and opacity.
+	 */
+	.tv-test-scene {
+		position: absolute;
+		top: 0;
+		right: 0;
+		bottom: 0;
+		left: 0;
+		overflow: hidden;
+		background: #000000;
+		color: #ffffff;
+	}
+
+	.tv-test-stage {
+		position: absolute;
+		top: 0;
+		left: 0;
+		width: 960px;
+		height: 540px;
+		overflow: hidden;
+		transform-origin: 0 0;
+	}
+
+	.tv-test-layer {
+		position: absolute;
+		top: 0;
+		left: 0;
+		will-change: transform;
+	}
+
+	.tv-test-layer svg {
+		display: block;
+	}
+
+	.tv-test-day,
+	.tv-test-dusk {
+		position: absolute;
+		top: 0;
+		left: 0;
+		width: 960px;
+		height: 540px;
+		background: linear-gradient(#7ec4ea, #dff2f7);
+	}
+
+	.tv-test-dusk {
+		background: linear-gradient(#33306b, #f0a070);
+		opacity: 0;
+		transition: opacity 6s linear;
+		will-change: opacity;
+	}
+
+	.tv-test-dusk-shown {
+		opacity: 1;
+	}
+
+	.tv-test-wing {
+		position: absolute;
+		top: 34px;
+		left: 34px;
+		transform-origin: 50% 0;
+		-webkit-animation: tv-test-flap 0.6s ease-in-out infinite alternate;
+		animation: tv-test-flap 0.6s ease-in-out infinite alternate;
+	}
+
+	@-webkit-keyframes tv-test-flap {
+		from {
+			transform: scaleY(1);
+		}
+		to {
+			transform: scaleY(-0.8);
+		}
+	}
+
+	@keyframes tv-test-flap {
+		from {
+			transform: scaleY(1);
+		}
+		to {
+			transform: scaleY(-0.8);
+		}
+	}
+
+	.tv-test-fps {
+		position: absolute;
+		top: 1rem;
+		left: 1rem;
+		font-size: 2rem;
+		line-height: 1.2;
+	}
+</style>
+
+<!-- Temporary: chunk 9 of docs/tv-time-limit-plan.md deletes this folder. -->
+<template id="tv-test-page">
+	<div class="tv-test">
+		<h1>TV-roynd</h1>
+		<div class="tv-test-columns">
+			<div class="tv-test-left">
+				<div class="tv-test-player"><div data-ref="player"></div></div>
+				<div class="tv-test-row">
+					<button type="button" class="button" data-ref="start">1. Byrja video</button>
+				</div>
+				<div class="tv-test-row">
+					<button type="button" class="button" data-ref="audio">2. Ljóð: audio</button>
+					<button type="button" class="button" data-ref="webAudio">3. Ljóð: Web Audio</button>
+				</div>
+				<div class="tv-test-row">
+					<button type="button" class="button" data-ref="keys">4. Knappar uttan fokus</button>
+					<label
+						>5. Knappar í teigi:
+						<input type="password" class="tv-test-password" autocomplete="off" data-ref="password"
+					/></label>
+				</div>
+				<div class="tv-test-row">
+					<button type="button" class="button" data-ref="send">6. Send úrslit</button>
+					<span data-ref="sent" hidden>Sent</span>
+				</div>
+			</div>
+			<div class="tv-test-right">
+				<ul class="tv-test-results" data-ref="results"></ul>
+			</div>
+		</div>
+	</div>
+</template>
+
+<template id="tv-test-scene">
+	<div class="tv-test-scene">
+		<div class="tv-test-stage" data-ref="stage">
+			<div class="tv-test-day"></div>
+			<div class="tv-test-dusk" data-ref="dusk"></div>
+			<div class="tv-test-layer" data-ref="sun">
+				<svg width="100" height="100" viewBox="0 0 100 100" aria-hidden="true" focusable="false">
+					<circle cx="50" cy="50" r="46" fill="#ffd95a" />
+				</svg>
+			</div>
+			<div class="tv-test-layer" data-ref="islets">
+				<svg width="1500" height="200" viewBox="0 0 1500 200" aria-hidden="true" focusable="false">
+					<rect y="120" width="1500" height="80" fill="#2f6f8f" />
+					<path d="M60 125q20-85 110-85t130 85z" fill="#5f9150" />
+					<path d="M460 125q30-65 100-65t120 65z" fill="#5f9150" />
+					<path d="M860 125q20-95 110-95t130 95z" fill="#5f9150" />
+					<path d="M1240 125q30-65 100-65t120 65z" fill="#5f9150" />
+				</svg>
+			</div>
+			<div class="tv-test-layer" data-ref="animal">
+				<svg width="130" height="90" viewBox="0 0 130 90" aria-hidden="true" focusable="false">
+					<ellipse cx="60" cy="48" rx="48" ry="26" fill="#22252b" />
+					<ellipse cx="66" cy="57" rx="36" ry="16" fill="#ffffff" />
+					<circle cx="100" cy="34" r="18" fill="#ffffff" />
+					<path d="M114 26l16 12-16 8z" fill="#f07030" />
+					<circle cx="104" cy="31" r="3" fill="#22252b" />
+				</svg>
+				<div class="tv-test-wing">
+					<svg width="46" height="50" viewBox="0 0 46 50" aria-hidden="true" focusable="false">
+						<path d="M0 0h46q-6 40-34 50q2-30-12-50z" fill="#3c414b" />
+					</svg>
+				</div>
+			</div>
+		</div>
+		<div class="tv-test-fps" data-ref="fps"></div>
+	</div>
+</template>

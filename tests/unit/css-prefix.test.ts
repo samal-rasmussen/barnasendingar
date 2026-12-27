@@ -24,7 +24,10 @@ const knownExceptions: Record<string, string[]> = {};
 function selectors(html: string): string[] {
 	const result: string[] = [];
 	for (const style of html.matchAll(/<style\b[^>]*>([\s\S]*?)<\/style>/g)) {
-		const css = style[1].replace(/\/\*[\s\S]*?\*\//g, '');
+		const css = style[1]
+			.replace(/\/\*[\s\S]*?\*\//g, '')
+			// The steps of a @keyframes (`from`, `50%`) are not selectors.
+			.replace(/@(-webkit-)?keyframes[^{]*\{([^{}]*\{[^{}]*\})*\s*\}/g, '');
 		// The text before each `{` is a selector list or an at-rule.
 		for (const prelude of css.matchAll(/([^{}]+)\{/g)) {
 			if (!prelude[1].trim().startsWith('@')) {
@@ -84,6 +87,7 @@ test('the check reads each selector and its first part', () => {
 	const found = selectors(`<style>
 	/* .comment {} */
 	.a .b-c, .d:focus > span { margin: 0.5rem; background: url(e.png); }
+	@-webkit-keyframes j { from { opacity: 0; } 50% { opacity: 1; } }
 	@media screen and (max-width: 785px) { .f+.g { width: 50%; } }
 </style>
 <template id="x"><p class="h">.i { }</p></template>`);

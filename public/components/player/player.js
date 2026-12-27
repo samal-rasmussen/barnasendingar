@@ -19,7 +19,8 @@
 	 * A video player for HLS streams. It plays through hls.js where the
 	 * browser supports it, otherwise through the browser's own HLS support,
 	 * and otherwise shows a message. It starts playback and asks for
-	 * fullscreen once a stream is ready.
+	 * fullscreen once a stream is ready. The player's element goes fullscreen,
+	 * not the <video>, because nothing can be drawn over a fullscreen <video>.
 	 *
 	 * @param {{
 	 *   onEnded: () => void,
@@ -29,10 +30,14 @@
 	 *   starts loading, then the stream's levels once hls.js has read them.
 	 * @returns {{
 	 *   element: HTMLElement,
-	 *   load: (source: {src: string, poster?: string}) => void,
+	 *   load: (source: {src: string, poster?: string, autoplay?: boolean}) => void,
+	 *   play: () => void,
 	 *   showMessage: (text: string) => void,
+	 *   showOverlay: (content: Element) => void,
+	 *   hideOverlay: () => void,
 	 *   setLevel: (index: number) => void,
 	 *   requestFullscreen: () => void,
+	 *   exitFullscreen: () => void,
 	 *   focus: () => boolean,
 	 *   destroy: () => void
 	 * }}
@@ -42,10 +47,15 @@
 		var element = /** @type {HTMLElement} */ (view.element);
 		var video = /** @type {HTMLVideoElement} */ (view.refs.video);
 		var message = /** @type {HTMLElement} */ (view.refs.message);
+		var overlay = /** @type {HTMLElement} */ (view.refs.overlay);
 		// The hls.js instance. The vendored library has no types.
 		/** @type {any} */
 		var hls = null;
 		// The state of the current source, reset by load().
+		// Whether the stream is ready to play, and whether it should play as
+		// soon as it is (false after load() with autoplay: false, until play()).
+		var ready = false;
+		var playWhenReady = true;
 		// True from a video error until playback runs again.
 		var failed = false;
 		// How many times hls.js was asked to recover from a video error, and
@@ -90,21 +100,22 @@
 		 * after a while without input. Browsers do that themselves, but not
 		 * reliably: Samsung's TV browser leaves them showing when playback
 		 * moves on to the next source, and Chrome while the video has focus.
+		 * The controls stay off while an overlay shows.
 		 */
 		function showControls() {
 			stopIdleTimer();
-			if (!video.controls) {
+			if (overlay.hidden && !video.controls) {
 				video.controls = true;
 			}
-			video.classList.remove('player-video-idle');
+			element.classList.remove('player-idle');
 			idleTimer = window.setTimeout(hideControls, controlsIdleMs);
 		}
 
 		function hideControls() {
 			idleTimer = null;
-			if (!video.paused && isFullscreen(video)) {
+			if (!video.paused && isFullscreen(element)) {
 				video.controls = false;
-				video.classList.add('player-video-idle');
+				element.classList.add('player-idle');
 			}
 		}
 
@@ -143,7 +154,9 @@
 			// Reattaching loads a new source, which pauses the video.
 			video.oncanplay = function () {
 				video.oncanplay = null;
-				play(video);
+				if (playWhenReady) {
+					play(video);
+				}
 			};
 		};
 		video.onplaying = function (event) {
@@ -245,6 +258,7 @@
 				hls.destroy();
 			}
 			hls = null;
+			ready = false;
 			stopWatchdog();
 			video.onloadedmetadata = null;
 			video.oncanplay = null;
@@ -254,7 +268,14 @@
 
 		function start() {
 			play(video);
-			requestFullscreen(video);
+			requestFullscreen(element);
+		}
+
+		function onReady() {
+			ready = true;
+			if (playWhenReady) {
+				start();
+			}
 		}
 
 		/**
@@ -272,11 +293,13 @@
 		}
 
 		/**
-		 * Plays a new source in the same <video> element. Reusing the element
-		 * keeps the player in fullscreen when moving on to the next source,
-		 * because browsers only allow entering fullscreen from a user gesture.
+		 * Plays a new source in the same <video> element. The player stays in
+		 * fullscreen when moving on to the next source, which matters because
+		 * browsers only allow entering fullscreen from a user gesture.
 		 *
-		 * @param {{src: string, poster?: string}} source
+		 * With autoplay: false the source loads, but waits for play().
+		 *
+		 * @param {{src: string, poster?: string, autoplay?: boolean}} source
 		 */
 		function load(source) {
 			// hls.js, from the vendored script. It has no types.
@@ -284,6 +307,9 @@
 
 			stop();
 			BS.logEvent('Load ' + source.src);
+			playWhenReady = source.autoplay !== false;
+			// The attribute would otherwise start playback by itself.
+			video.autoplay = playWhenReady;
 			failed = false;
 			recoveries = 0;
 			levelSwitches = [];
@@ -305,7 +331,7 @@
 					source.src,
 					function (levels) {
 						options.onLevels(levels);
-						start();
+						onReady();
 					},
 					function (level) {
 						var switched = describeLevel(hls, level) + ' at ' + seconds(video.currentTime);
@@ -319,7 +345,7 @@
 			if (video.canPlayType('application/vnd.apple.mpegURL')) {
 				BS.setErrorContext('player', 'native HLS');
 				video.src = source.src;
-				video.onloadedmetadata = start;
+				video.onloadedmetadata = onReady;
 				return;
 			}
 
@@ -330,7 +356,40 @@
 		return {
 			element: element,
 			load: load,
+
+			/**
+			 * Starts a source loaded with autoplay: false, now or as soon as
+			 * it is ready.
+			 */
+			play: function () {
+				playWhenReady = true;
+				video.autoplay = true;
+				if (ready) {
+					start();
+				}
+			},
+
 			showMessage: showMessage,
+
+			/**
+			 * Shows an element over the video, filling the player, also in
+			 * fullscreen. Replaces the overlay that shows, if any. The
+			 * browser's controls are off until hideOverlay().
+			 *
+			 * @param {Element} content
+			 */
+			showOverlay: function (content) {
+				BS.dom.clear(overlay);
+				overlay.appendChild(content);
+				overlay.hidden = false;
+				video.controls = false;
+			},
+
+			hideOverlay: function () {
+				BS.dom.clear(overlay);
+				overlay.hidden = true;
+				showControls();
+			},
 
 			/**
 			 * Picks a quality level by its index in the levels given to
@@ -348,7 +407,11 @@
 			},
 
 			requestFullscreen: function () {
-				requestFullscreen(video);
+				requestFullscreen(element);
+			},
+
+			exitFullscreen: function () {
+				exitFullscreen(element);
 			},
 
 			/**
@@ -519,41 +582,71 @@
 	 * @typedef {Object} PrefixedFullscreenDocument
 	 * @property {?Element=} webkitFullscreenElement
 	 * @property {?Element=} webkitCurrentFullScreenElement
+	 * @property {() => void=} webkitExitFullscreen
+	 * @property {() => void=} webkitCancelFullScreen
+	 * @property {() => void=} mozCancelFullScreen
+	 * @property {() => void=} msExitFullscreen
 	 */
 
 	/**
-	 * @param {HTMLVideoElement} video
+	 * @param {HTMLElement} element
 	 * @returns {boolean}
 	 */
-	function isFullscreen(video) {
+	function isFullscreen(element) {
 		var doc = /** @type {Document & PrefixedFullscreenDocument} */ (document);
 		return (
 			(doc.fullscreenElement ||
 				doc.webkitFullscreenElement ||
-				doc.webkitCurrentFullScreenElement) === video
+				doc.webkitCurrentFullScreenElement) === element
 		);
 	}
 
 	/**
-	 * @param {HTMLVideoElement} video
+	 * @param {HTMLElement} element
 	 */
-	function requestFullscreen(video) {
-		var element = /** @type {HTMLVideoElement & PrefixedFullscreenElement} */ (video);
+	function requestFullscreen(element) {
+		var prefixed = /** @type {HTMLElement & PrefixedFullscreenElement} */ (element);
 		var request;
-		if (isFullscreen(video)) {
+		if (isFullscreen(element)) {
 			return;
 		}
 		request =
-			element.requestFullscreen ||
-			element.webkitRequestFullscreen ||
-			element.webkitRequestFullScreen ||
-			element.mozRequestFullScreen ||
-			element.msRequestFullscreen;
+			prefixed.requestFullscreen ||
+			prefixed.webkitRequestFullscreen ||
+			prefixed.webkitRequestFullScreen ||
+			prefixed.mozRequestFullScreen ||
+			prefixed.msRequestFullscreen;
 		if (request) {
 			try {
 				reportRejection(request.call(element), 'Could not request fullscreen.');
 			} catch (error) {
 				BS.logError('Could not request fullscreen.', error);
+			}
+		}
+	}
+
+	/**
+	 * Leaves fullscreen, if the element is what shows in it.
+	 *
+	 * @param {HTMLElement} element
+	 */
+	function exitFullscreen(element) {
+		var doc = /** @type {Document & PrefixedFullscreenDocument} */ (document);
+		var exit;
+		if (!isFullscreen(element)) {
+			return;
+		}
+		exit =
+			doc.exitFullscreen ||
+			doc.webkitExitFullscreen ||
+			doc.webkitCancelFullScreen ||
+			doc.mozCancelFullScreen ||
+			doc.msExitFullscreen;
+		if (exit) {
+			try {
+				reportRejection(exit.call(doc), 'Could not leave fullscreen.');
+			} catch (error) {
+				BS.logError('Could not leave fullscreen.', error);
 			}
 		}
 	}
@@ -571,7 +664,7 @@
 
 	/**
 	 * Newer browsers, such as Samsung's, return a promise from play() and
-	 * requestFullscreen(), and report failures only through it. Older ones,
+	 * the fullscreen calls, and report failures only through it. Older ones,
 	 * such as the LG's, return nothing. An AbortError only means a new
 	 * source was loaded before playback started, so it isn't reported.
 	 *

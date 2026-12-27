@@ -14,8 +14,28 @@
 		background: #000000;
 	}
 
+	/*
+	 * The player, not the <video>, goes fullscreen, so that an overlay can
+	 * show over the video. One rule per pseudo-class: Chrome 38 drops a whole
+	 * rule when its selector list has a pseudo-class it doesn't know.
+	 */
+	.player:-webkit-full-screen {
+		width: 100%;
+		height: 100%;
+	}
+
+	.player:fullscreen {
+		width: 100%;
+		height: 100%;
+	}
+
+	/* The browser's own button would put the <video> alone in fullscreen. */
+	.player-video::-webkit-media-controls-fullscreen-button {
+		display: none;
+	}
+
 	/* Playing in fullscreen without input: the controls are off as well. */
-	.player-video-idle {
+	.player-idle {
 		cursor: none;
 	}
 
@@ -27,6 +47,14 @@
 		box-sizing: border-box;
 		padding: 2rem;
 		text-align: center;
+	}
+
+	.player-overlay {
+		position: absolute;
+		top: 0;
+		right: 0;
+		bottom: 0;
+		left: 0;
 	}
 </style>
 
@@ -44,5 +72,6 @@
 			webkit-playsinline
 		></video>
 		<div class="player-message" data-ref="message" hidden></div>
+		<div class="player-overlay" data-ref="overlay" hidden></div>
 	</div>
 </template>

@@ -38,7 +38,7 @@ const controls: Probe[] = [
 	{
 		feature: 'CSS',
 		extension: '.css',
-		code: '.a { display: flex; -webkit-filter: blur(2px); margin-left: 1em; }',
+		code: '.a { display: flex; -webkit-filter: blur(2px); margin-left: 1em; -webkit-animation: b 1s; animation: b 1s; }\n@-webkit-keyframes b { to { opacity: 0; } }\n@keyframes b { to { opacity: 0; } }',
 		caughtBy: []
 	},
 	{
@@ -418,6 +418,24 @@ const probes: Probe[] = [
 		feature: 'unprefixed filter',
 		extension: '.css',
 		code: '.a { filter: blur(2px); }',
+		caughtBy: ['scan']
+	},
+	{
+		feature: '@keyframes without @-webkit-keyframes',
+		extension: '.css',
+		code: '@-webkit-keyframes a { to { opacity: 0; } }\n@keyframes b { to { opacity: 0; } }',
+		caughtBy: ['scan']
+	},
+	{
+		feature: '@keyframes without @-webkit-keyframes in a <style> in HTML',
+		extension: '.html',
+		code: '<style>\n\t@keyframes b { to { opacity: 0; } }\n</style>',
+		caughtBy: ['scan']
+	},
+	{
+		feature: 'animation without -webkit-animation',
+		extension: '.css',
+		code: '.a { animation: b 1s; }',
 		caughtBy: ['scan']
 	},
 	{

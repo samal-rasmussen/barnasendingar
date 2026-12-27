@@ -82,8 +82,12 @@
 
 		root.appendChild(view.fragment);
 		showEpisode(episode);
-		// The back button when there is no video to play.
-		if (!player.focus()) {
+		if (player.focus()) {
+			// Already now, while the key press or click that opened the page
+			// still counts. The player asks again once the stream is ready.
+			player.requestFullscreen();
+		} else {
+			// No video to play.
 			view.refs.back.focus();
 		}
 
