@@ -138,14 +138,12 @@ const probes: Probe[] = [
 	},
 
 	// JavaScript built-ins
-	...['startsWith', 'endsWith', 'includes'].map(
-		(method): Probe => ({
-			feature: `String.prototype.${method}`,
-			extension: '.js',
-			code: `console.log('ab'.${method}('a'));`,
-			caughtBy: ['scan']
-		})
-	),
+	...['startsWith', 'endsWith', 'includes'].map((method): Probe => ({
+		feature: `String.prototype.${method}`,
+		extension: '.js',
+		code: `console.log('ab'.${method}('a'));`,
+		caughtBy: ['scan']
+	})),
 	{
 		feature: 'String.prototype.repeat',
 		extension: '.js',
@@ -171,14 +169,12 @@ const probes: Probe[] = [
 		caughtBy: ['scan']
 	},
 	{ feature: 'Array.of', extension: '.js', code: 'console.log(Array.of(1));', caughtBy: ['scan'] },
-	...['find', 'findIndex'].map(
-		(method): Probe => ({
-			feature: `Array.prototype.${method}`,
-			extension: '.js',
-			code: `console.log([1].${method}(function (n) { return n > 0; }));`,
-			caughtBy: ['scan']
-		})
-	),
+	...['find', 'findIndex'].map((method): Probe => ({
+		feature: `Array.prototype.${method}`,
+		extension: '.js',
+		code: `console.log([1].${method}(function (n) { return n > 0; }));`,
+		caughtBy: ['scan']
+	})),
 	{
 		feature: 'Array.prototype.includes',
 		extension: '.js',
@@ -212,14 +208,12 @@ const probes: Probe[] = [
 		code: 'document.body.animate([], 100);',
 		caughtBy: ['scan']
 	},
-	...['IntersectionObserver', 'ResizeObserver'].map(
-		(api): Probe => ({
-			feature: api,
-			extension: '.js',
-			code: `console.log(new ${api}(function () {}));`,
-			caughtBy: ['scan']
-		})
-	),
+	...['IntersectionObserver', 'ResizeObserver'].map((api): Probe => ({
+		feature: api,
+		extension: '.js',
+		code: `console.log(new ${api}(function () {}));`,
+		caughtBy: ['scan']
+	})),
 	{
 		feature: 'Pointer Events',
 		extension: '.js',
@@ -384,14 +378,12 @@ const probes: Probe[] = [
 		code: ':root { color-scheme: dark; }',
 		caughtBy: ['scan']
 	},
-	...['is', 'where', 'has'].map(
-		(selector): Probe => ({
-			feature: `:${selector}()`,
-			extension: '.css',
-			code: `.a:${selector}(.b) { color: red; }`,
-			caughtBy: ['scan']
-		})
-	),
+	...['is', 'where', 'has'].map((selector): Probe => ({
+		feature: `:${selector}()`,
+		extension: '.css',
+		code: `.a:${selector}(.b) { color: red; }`,
+		caughtBy: ['scan']
+	})),
 	{
 		feature: 'container query',
 		extension: '.css',

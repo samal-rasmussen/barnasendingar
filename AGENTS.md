@@ -114,7 +114,7 @@ UI text is in Faroese. Keep new UI strings in Faroese.
 
 ### Setup
 
-- Node 22.18 or newer (the package scripts use `node --run`, and the tests and the `scripts/` tools are TypeScript run directly by Node, which strips the types).
+- Node 22.22.2 or newer in the 22 line, 24.15 or newer in the 24 line, or 26 and up (required by jsdom; the package scripts use `node --run`, and the tests and the `scripts/` tools are TypeScript run directly by Node, which strips the types).
 - Run `npm install` in the repo root. There is one `package.json`, holding every dev tool: lint, type check, tests and the scraper's dependencies. Nothing in it is deployed.
 - Run `npx playwright install chromium` once, for the component and e2e tests.
 - `yt-dlp` on `PATH` is only needed for `download-show`.

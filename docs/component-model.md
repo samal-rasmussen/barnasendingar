@@ -178,9 +178,7 @@ BS.pages.show = {
 	render: function (root, show) {
 		var view = BS.templates.clone('show-page');
 		var tiles = show.episodes.map(function (episode) {
-			return BS.components.tile({
-				/* ... */
-			});
+			return BS.components.tile({/* ... */});
 		});
 
 		BS.dom.setTitle(show.title);
