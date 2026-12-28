@@ -34,7 +34,6 @@
  *   destroy: () => void,
  *   timeline: SceneTimeline,
  *   beats: SceneBeat[],
- *   fit: () => void,
  *   cueTimes: () => number[],
  *   mix: (animal:number,landscape:number)=>void,
  *   draw: (frame: SceneFrame) => void,
@@ -498,7 +497,6 @@
 			beats: drawing.beats.map(function (beat) {
 				return { label: beat.label, time: timeline.hold + beat.time };
 			}),
-			fit: fit,
 			cueTimes: function () {
 				return BS.scene
 					.score(drawing, timeline, total, 0, timeline.duration)

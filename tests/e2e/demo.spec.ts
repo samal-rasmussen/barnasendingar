@@ -7,13 +7,13 @@ test('the demo plays each trip to bedtime without using episodes or changing the
 }) => {
 	await pauseClock(page);
 	await page.goto('/#/demo');
-	await expect(page.getByRole('button', { name: 'Lundin' })).toBeFocused();
+	await expect(page.getByRole('button', { name: 'Steðga' })).toBeFocused();
 	for (const [name, caption] of [
 		['Lundin', 'Lundin svevur. Sov væl!'],
 		['Lambið', 'Lambið er komið heim og svevur.'],
 		['Fiskarnir', 'Lundin er mettur og svevur.']
 	] as const) {
-		await page.getByRole('button', { name }).press('Enter');
+		await page.getByLabel('Søga').selectOption({ label: name });
 		// Arrival, three steps and bedtime at the fixture's 100× speed.
 		await page.clock.runFor(500);
 		await expect(scene(page).locator('.scene-caption')).toHaveText(caption);
@@ -23,30 +23,68 @@ test('the demo plays each trip to bedtime without using episodes or changing the
 	expect(await page.evaluate(() => localStorage.getItem('limit'))).toBeNull();
 });
 
-test('the demo can skip to the last step, replay and leave mid-trip', async ({ page }) => {
+test('the demo can start at the last step, go back to it from sleep and leave mid-trip', async ({
+	page
+}) => {
 	await pauseClock(page);
 	await page.goto('/#/demo');
-	await page.getByLabel('Partar').selectOption({ label: '12' });
-	await page.getByLabel('Byrja').selectOption('last');
+	await page.getByLabel('Partar').selectOption({ label: '12 partar' });
+	// The timeline numbers every step, and leaves arrival and bedtime bare.
+	await expect(page.locator('.demo-step')).toHaveCount(14);
+	await expect(page.locator('.demo-step-number:not(:empty)')).toHaveText(
+		Array.from({ length: 12 }, (_, index) => String(index + 1))
+	);
+	const moment = page.getByLabel('Vel løtu');
+	await moment.selectOption({ label: '12 · Á flog' });
 	await expect(page.locator('.scene-arc-done')).toHaveCount(11);
+	await page.getByRole('button', { name: 'Spæl', exact: true }).press('Enter');
 	await page.clock.runFor(200);
 	await expect(sleepText(page)).toBeVisible();
 	await expect(page.locator('.scene-arc-done')).toHaveCount(12);
 
-	await page.getByRole('button', { name: 'Vís aftur' }).press('Enter');
+	await moment.selectOption({ label: '12 · Á flog' });
 	await expect(scene(page)).toHaveCount(1);
 	await expect(sleepText(page)).toBeHidden();
 	await expect(page.locator('.scene-arc-done')).toHaveCount(11);
 	await page.getByRole('button', { name: 'Forsíða' }).press('Enter');
 	await expect(page).toHaveURL(/#\/$/);
 	await expect(scene(page)).toHaveCount(0);
+	// Nothing the demo left behind brings its address back.
+	await page.clock.runFor(1000);
+	await expect(page).toHaveURL(/#\/$/);
+});
+
+test('a reload returns to the same scene, count and paused moment', async ({ page }) => {
+	await page.goto('/#/demo');
+	await page.getByLabel('Søga').selectOption({ label: 'Lambið' });
+	await page.getByLabel('Partar').selectOption({ label: '12 partar' });
+	const moment = page.getByLabel('Vel løtu').locator('option:checked');
+	await page.getByLabel('Vel løtu').selectOption({ label: '2 · Yvir garðinum' });
+	const clock = page.locator('.demo-time-current');
+	const time = await clock.innerText();
+	await expect(page).toHaveURL(/#\/demo\/lamb\/12\/\d+$/);
+
+	await page.reload();
+	await expect(page.getByRole('button', { name: 'Spæl', exact: true })).toBeFocused();
+	await expect(page.getByLabel('Søga')).toHaveValue('lamb');
+	await expect(page.getByLabel('Partar')).toHaveValue('12');
+	await expect(moment).toHaveText('2 · Yvir garðinum');
+	await expect(clock).toHaveText(time);
+	// Mid-air over the second wall, with the first behind it.
+	await expect(page.locator('.scene-wall-done')).toHaveCount(1);
+
+	// An address naming what doesn't exist opens the nearest thing that does.
+	await page.goto('/#/demo/ugla/99/seinni');
+	await expect(page.getByLabel('Søga')).toHaveValue('puffin');
+	await expect(page.getByLabel('Partar')).toHaveValue('3');
+	await expect(clock).toHaveText('0:00,000');
 });
 
 test('pause on a jump, move by a frame and resume in slow motion', async ({ page }) => {
 	await pauseClock(page);
 	await page.goto('/#/demo');
 	await page.evaluate(() => (window.BS.components.scene.speed = 1));
-	await page.getByRole('button', { name: 'Lambið' }).press('Enter');
+	await page.getByLabel('Søga').selectOption({ label: 'Lambið' });
 	await page.getByLabel('Vel løtu').selectOption({ label: '2 · Yvir garðinum' });
 	const clock = page.locator('.demo-time-current');
 	const read = async () => {
@@ -83,7 +121,7 @@ test('pause on a jump, move by a frame and resume in slow motion', async ({ page
 test('the timeline can seek back from sleep by remote and drag to the end', async ({ page }) => {
 	await pauseClock(page);
 	await page.goto('/#/demo');
-	await expect(page.getByRole('button', { name: 'Lundin' })).toBeFocused();
+	await expect(page.getByRole('button', { name: 'Steðga' })).toBeFocused();
 	await page.clock.runFor(500);
 	await expect(sleepText(page)).toBeVisible();
 	const track = page.getByRole('button', { name: 'Tíðarlinja' });
@@ -102,20 +140,41 @@ test('the timeline can seek back from sleep by remote and drag to the end', asyn
 	await expect(sleepText(page)).toBeVisible();
 });
 
-test('the sound panel replays just the selected step and keeps its mix across scenes', async ({
-	page
-}) => {
+test('the sound panel opens over the picture and keeps its mix across scenes', async ({ page }) => {
 	await pauseClock(page);
 	await page.goto('/#/demo');
 	const button = (name: string) => page.getByRole('button', { name, exact: true });
-	await button('Lambið').press('Enter');
-	await page.getByLabel('Vel løtu').selectOption({ label: '2 · Yvir garðinum' });
+	await page.getByLabel('Søga').selectOption({ label: 'Lambið' });
+	const picture = await scene(page).boundingBox();
 	await button('Ljóð').press('Enter');
+	await expect(page.getByLabel('Dýr')).toBeVisible();
+	expect(await scene(page).boundingBox()).toEqual(picture);
+	await expect(page.locator('.demo-cue')).toHaveCount(0);
+	await button('Ljóðmerki').press('Enter');
 	await expect(page.locator('.demo-cue').first()).toBeVisible();
 	await button('Ljóðmerki').press('Enter');
 	await expect(page.locator('.demo-cue').first()).toBeHidden();
 	await page.getByLabel('Umhvørvi').selectOption('0');
 	await button('Sløkk ljóðið').press('Enter');
+	expect(await scene(page).boundingBox()).toEqual(picture);
+	await page.getByLabel('Søga').selectOption({ label: 'Fiskarnir' });
+	await expect(page.getByLabel('Umhvørvi')).toHaveValue('0');
+	await button('Tendra ljóðið').press('Enter');
+	await button('Ljóð').press('Enter');
+	await expect(page.getByLabel('Dýr')).toBeHidden();
+
+	await button('Ljóð').press('Enter');
+	await page.getByLabel('Dýr').press('Escape');
+	await expect(page.getByLabel('Dýr')).toBeHidden();
+	await expect(button('Ljóð')).toBeFocused();
+});
+
+test('replaying a step plays just that step, and again from its start', async ({ page }) => {
+	await pauseClock(page);
+	await page.goto('/#/demo');
+	const button = (name: string) => page.getByRole('button', { name, exact: true });
+	await page.getByLabel('Søga').selectOption({ label: 'Lambið' });
+	await page.getByLabel('Vel løtu').selectOption({ label: '2 · Yvir garðinum' });
 	await button('Vís stigið aftur').press('Enter');
 	// One jump, ending with the third wall still ahead.
 	await expect(page.locator('.scene-wall-done')).toHaveCount(1);
@@ -124,9 +183,4 @@ test('the sound panel replays just the selected step and keeps its mix across sc
 	await expect(page.locator('.scene-wall-done')).toHaveCount(2);
 	await button('Vís stigið aftur').press('Enter');
 	await expect(page.locator('.scene-wall-done')).toHaveCount(1);
-	await button('Fiskarnir').press('Enter');
-	await expect(page.getByLabel('Umhvørvi')).toHaveValue('0');
-	await button('Tendra ljóðið').press('Enter');
-	await button('Ljóð').press('Enter');
-	await expect(page.getByLabel('Dýr')).toBeHidden();
 });

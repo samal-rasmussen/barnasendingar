@@ -53,7 +53,7 @@ Time the sound to the gesture that causes it. Give each step one clear contact, 
 - Keep the drawing silent. Seeking, stepping through frames and restoring a pose must never trigger a cue. A slow frame must neither duplicate a cue nor play a backlog. A missing recording or blocked audio must leave the animation and episode callbacks working.
 - On the episode page, the scene fades and disconnects its output before calling `onQuiet` to load the video. Keep the landscape audible through the reaction. The fade takes the penultimate second and the last second is quiet for buffering. Check late cues against the fade. The final step has no waiting episode and can keep its output into bedtime. See [the Samsung playback issue](tvs.md#the-samsung).
 
-In the demo, open **Ljóð**. Set **Dýr** or **Umhvørvi** to zero to hear the other layer. **Ljóðmerki** marks the character cues. Select a moment and press **Vís stigið aftur** twice to hear the same step twice. Slow motion spreads out the cues and preserves the pitch and length of each effect. Check the mix at ordinary speed and programme volume, including the transition to the first breath. Use a real trip to test the silent handoff.
+In the demo, open **Ljóð**. Its panel lies over the bottom edge of the picture and stays open while you listen. Set **Dýr** or **Umhvørvi** to zero to hear the other layer. **Ljóðmerki** marks the character cues on the timeline. Select a moment and press **Vís stigið aftur**, the round arrow beside play, twice to hear the same step twice. Slow motion spreads out the cues and preserves the pitch and length of each effect. Check the mix at ordinary speed and programme volume, including the transition to the first breath. Use a real trip to test the silent handoff.
 
 ### Recordings
 
@@ -72,16 +72,18 @@ These [CC0](https://creativecommons.org/publicdomain/zero/1.0/) recordings from 
 
 ## Review, adjust, replay
 
-Use `node --run serve` and open `#/demo` while the app is awake. No limit is needed. Pick the checks affected by the change.
+Use `node --run serve` and open `#/demo` while the app is awake. No limit is needed. The trip plays from the beginning. Choose the scene and the number of episodes at the left of the bar. The timeline numbers each step. Pick the checks affected by the change.
 
-| Demo setting               | What to inspect                                                                                                    |
-| -------------------------- | ------------------------------------------------------------------------------------------------------------------ |
-| 3 · Øll ferðin             | Watch the whole sequence at normal speed. Can you follow the action and count each step without reading a caption? |
-| 1 and 12 · Seinasta stigið | Compare the longest and tightest jumps, landing, zoom and final framing. Check the sleeping pose again via Sovnað. |
-| 6 and 7 · Fiskarnir        | Check the change to two rows, including clearance above the flowers.                                               |
-| 13 or 14 · Øll ferðin      | Watch the first steps for scrolling and the moment home comes into view. Á veg skips this transition.              |
+| Demo setting               | What to inspect                                                                                                                                            |
+| -------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| 3 partar                   | Watch the whole sequence at normal speed. Can you follow the action and count each step without reading a caption?                                         |
+| 1 and 12 partar            | Play from the last step's first moment. Compare the longest and tightest jumps, landing, zoom and final framing. Check the sleeping pose again via Sovnað. |
+| 6 and 7 partar · Fiskarnir | Check the change to two rows, including clearance above the flowers.                                                                                       |
+| 13 or 14 partar            | Watch the first steps for scrolling and the moment home comes into view.                                                                                   |
 
 For a missed contact, choose a numbered moment under **Vel løtu**. Try **Lambið → 2 · Yvir garðinum**. Step either way in 1/60 s increments. **Hjálparlinjur** shows the ground, blue pivots and red contact points. Drag the timeline or press OK on it and use left and right to move by a second. Press OK again to leave it. Play at quarter or half speed, then check the rhythm at normal speed.
+
+The address keeps the scene, the number of episodes and the time of the last pause, as in `#/demo/lamb/3/23662`. Reload after a change to see the same frame again. Open such an address to screenshot a moment.
 
 In a component test, `scene.seek(ms)` pauses at a time in the whole trip. For an action alone, `scene.draw({ done: 1, action: 'step', time: 1862 })` draws the second jump 1862 ms into its movement, after the hold. Both stop sound and freeze independent CSS loops where they are. Disable those loops when comparing two scripted poses. See [scene.spec.ts](../tests/component/scene.spec.ts).
 

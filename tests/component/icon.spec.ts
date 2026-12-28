@@ -21,11 +21,19 @@ test('every icon in the sprite renders inside an icon button', async ({ page }) 
 		return result;
 	});
 
-	expect(names.toSorted()).toEqual(['back', 'frame', 'fullscreen', 'lock', 'pause', 'play']);
+	expect(names.toSorted()).toEqual([
+		'back',
+		'frame',
+		'fullscreen',
+		'lock',
+		'pause',
+		'play',
+		'replay'
+	]);
 	for (const name of names) {
 		// The <use> only has a size if it found its symbol and drew it.
 		const box = await page
-			.getByRole('button', { name })
+			.getByRole('button', { name, exact: true })
 			.locator('use')
 			.evaluate((use) => use.getBoundingClientRect());
 		expect(box.width, name).toBeGreaterThan(0);
