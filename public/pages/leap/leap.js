@@ -1,7 +1,7 @@
 // @ts-check
 /**
  * @typedef {'pixi_unavailable'|'setup_failed'|'context_lost'|'render_failed'} LeapFailure
- * @typedef {{case_number:number, renderer:string, width:number, height:number,
+ * @typedef {{case_number:number, renderer:string, width:number, height:number, size_unit:'canvas_px'|'css_px',
  *   status:'completed'|LeapFailure, first_frame_ms?:number, opening_fps?:number|null,
  *   jump_fps?:number|null, longest_frame_ms?:number|null, over_33_ms_pct?:number|null}} LeapResult
  * @typedef {{suite_id:string, sound:boolean, complete:boolean, results:LeapResult[]}} LeapReport
@@ -44,7 +44,8 @@
 
 	// Count frame intervals on the elapsed playback clock. A seek or pause
 	// breaks a measurement, so only runs from the beginning collect results.
-	function measure() {
+	/** @param {LeapBeats=} beats */
+	function measure(beats) {
 		var last = 0,
 			count = 0,
 			worst = 0,
@@ -75,7 +76,7 @@
 					first++;
 					firstMs += dt;
 				}
-				if (time > 4350 && last < 6050) {
+				if (beats && time > beats.launch && last < beats.landing) {
 					air++;
 					airMs += dt;
 				}
@@ -111,14 +112,20 @@
 			var stats = measure();
 			var measuring = false;
 			// One complete run per renderer and resolution, just for this visit.
-			/** @type {Object<string, {setup:string, stats:ReturnType<typeof measure>} | null>} */
+			/** @type {Object<string, {setup:string, size:string, stats:ReturnType<typeof measure>} | null>} */
 			var runs = {};
 			// Use the same choices and ordering as the two manual controls.
-			/** @type {{renderer:HTMLOptionElement,height:HTMLOptionElement}[]} */
+			/** @type {{renderer:HTMLOptionElement,height:string}[]} */
 			var cases = [];
 			for (var h = 0; h < refs.height.options.length; h++) {
 				for (var r = 0; r < refs.renderer.options.length; r++) {
-					cases.push({ renderer: refs.renderer.options[r], height: refs.height.options[h] });
+					var renderer = refs.renderer.options[r];
+					// HTML/SVG fits the display directly. It has no backing canvas to resize.
+					if (renderer.value !== 'svg') {
+						cases.push({ renderer: renderer, height: refs.height.options[h].value });
+					} else if (h === refs.height.options.length - 1) {
+						cases.push({ renderer: renderer, height: '' });
+					}
 				}
 			}
 			var index = -1;
@@ -132,8 +139,21 @@
 			var generation = 0;
 			var lastReport = -1;
 			var message = '';
-			if (at.renderer === 'pixi' || at.renderer === 'webgl') refs.renderer.value = at.renderer;
+			if (at.renderer === 'pixi' || at.renderer === 'webgl' || at.renderer === 'svg')
+				refs.renderer.value = at.renderer;
 			if (at.height === '1080' || at.height === '720') refs.height.value = at.height;
+
+			function runKey() {
+				return refs.renderer.value + (refs.renderer.value === 'svg' ? '' : refs.height.value);
+			}
+			function dimensions() {
+				if (refs.renderer.value === 'svg') {
+					var scale = Math.min(refs.stage.clientWidth / 16, refs.stage.clientHeight / 9);
+					return { width: Math.round(16 * scale), height: Math.round(9 * scale) };
+				}
+				var height = Number(refs.height.value);
+				return { width: (height * 16) / 9, height: height };
+			}
 
 			/** @param {boolean} open */
 			function compare(open) {
@@ -142,15 +162,16 @@
 				if (!open) return;
 				refs.resolution.textContent = allSizes
 					? 'Allar upploysnir'
-					: refs.height.options[refs.height.selectedIndex].text;
+					: 'Canvas · ' + refs.height.options[refs.height.selectedIndex].text;
 				refs.results.classList.toggle('leap-all', allSizes);
 				BS.dom.clear(refs.rows);
 				cases.forEach(function (item) {
-					if (!allSizes && item.height.value !== refs.height.value) return;
+					if (!allSizes && item.height && item.height !== refs.height.value) return;
 					var row = BS.templates.clone('leap-result');
-					var run = runs[item.renderer.value + item.height.value];
+					var run = runs[item.renderer.value + item.height];
 					row.refs.mode.textContent =
-						(allSizes ? item.height.value + 'p · ' : '') + item.renderer.text;
+						(allSizes && item.height ? item.height + 'p · ' : '') + item.renderer.text;
+					if (!item.height && run) row.refs.mode.textContent += ' · ' + run.size;
 					if (run) {
 						row.refs.first.textContent = run.setup;
 						run.stats.report(row.refs);
@@ -227,7 +248,7 @@
 				}
 				var item = cases[index];
 				refs.renderer.value = item.renderer.value;
-				refs.height.value = item.height.value;
+				if (item.height) refs.height.value = item.height;
 				refs.suite.textContent = 'Steðga royndini · ' + (index + 1) + '/' + cases.length;
 				mount();
 			}
@@ -235,13 +256,14 @@
 			/** @param {'completed'|LeapFailure} status */
 			function recordCase(status) {
 				var item = cases[index];
-				var height = Number(item.height.value);
+				var size = dimensions();
 				/** @type {LeapResult} */
 				var result = {
 					case_number: index + 1,
 					renderer: item.renderer.value,
-					width: (height * 16) / 9,
-					height: height,
+					width: size.width,
+					height: size.height,
+					size_unit: item.height ? 'canvas_px' : 'css_px',
 					status: status
 				};
 				if (status === 'completed') {
@@ -258,7 +280,7 @@
 			/** @param {LeapFailure} status */
 			function unavailable(status) {
 				recordCase(status);
-				runs[refs.renderer.value + refs.height.value] = null;
+				runs[runKey()] = null;
 				nextCase();
 			}
 			refs.suite.onclick = function () {
@@ -279,7 +301,8 @@
 			};
 			function address() {
 				/** @type {Object<string,string>} */
-				var params = { renderer: refs.renderer.value, height: refs.height.value };
+				var params = { renderer: refs.renderer.value };
+				if (refs.renderer.value !== 'svg') params.height = refs.height.value;
 				if (!playing) params.time = String(Math.round(position));
 				BS.router.go('leap', params, { replace: true, render: false });
 			}
@@ -314,7 +337,9 @@
 				refs.progress.style.transform = 'scaleX(' + time / player.duration + ')';
 				if (end && playing) {
 					if (measuring) {
-						runs[refs.renderer.value + refs.height.value] = {
+						var size = dimensions();
+						runs[runKey()] = {
+							size: size.width + ' × ' + size.height,
 							setup: refs.first.textContent,
 							stats: stats
 						};
@@ -352,7 +377,7 @@
 				refs.beat.value = '';
 				lastReport = -1;
 				measuring = from === 0;
-				stats = measure();
+				stats = measure(player.beats);
 				stats.report(refs);
 				player.play(from, frame);
 				address();
@@ -375,7 +400,8 @@
 				compare(false);
 				refs.first.textContent = '–';
 				var mode = refs.renderer.value;
-				if (mode !== 'canvas' && !hasPixi()) {
+				refs.height.hidden = mode === 'svg';
+				if ((mode === 'pixi' || mode === 'webgl') && !hasPixi()) {
 					note('Lesur PixiJS…');
 					loadPixi(function () {
 						if (removed || current !== generation) return;
@@ -405,6 +431,16 @@
 					});
 					if (!player) return;
 					refs.picture.appendChild(player.element);
+					if (player.fit) player.fit();
+					// Keep a selected pose across stories, but preserve arbitrary seeks in milliseconds.
+					var beat = refs.beat.value === String(still) ? refs.beat.selectedIndex : -1;
+					var times = player.beats;
+					[times.ready, times.launch, times.apex, times.landing, times.call].forEach(
+						function (time, i) {
+							refs.beat.options[i + 2].value = String(time);
+						}
+					);
+					if (beat > 0) still = Number(refs.beat.options[beat].value);
 					if (still !== undefined) seek(still);
 					else play(0);
 					setupMs = Math.round(window.performance.now() - started);
@@ -418,7 +454,9 @@
 						return;
 					}
 					BS.logEvent('Lamb demo: ' + String(error));
-					message = (mode === 'webgl' ? 'WebGL' : 'PixiJS') + ' er ikki tøkt. Vísir Canvas 2D.';
+					message =
+						refs.renderer.options[refs.renderer.selectedIndex].text +
+						' er ikki tøkt. Vísir Canvas 2D.';
 					refs.renderer.value = 'canvas';
 					mount(still);
 				}
@@ -454,12 +492,14 @@
 				refs.dock.hidden = true;
 				refs.exit.hidden = false;
 				refs.exit.focus();
+				if (player && player.fit) player.fit();
 				if (player && !playing && position === player.duration) play(0);
 			};
 			refs.exit.onclick = function () {
 				refs.dock.hidden = false;
 				refs.exit.hidden = true;
 				refs.expand.focus();
+				if (player && player.fit) player.fit();
 			};
 			/** @param {KeyboardEvent} event */
 			view.element.onkeydown = function (event) {
@@ -496,7 +536,7 @@
 					seek(position + (event.keyCode === 37 ? -100 : 100));
 				}
 			};
-			BS.dom.setTitle('Lambið · Canvas');
+			BS.dom.setTitle('Lambið · Teknihættir');
 			root.appendChild(view.fragment);
 			refs.toggle.focus();
 			mount(at.time === undefined ? undefined : Number(at.time) || 0);

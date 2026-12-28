@@ -59,7 +59,7 @@ Reports from the player also describe the playback: position, duration, buffered
 
 ## Lamb benchmark results
 
-On Vercel, **Royn allar** sends one `lamb_benchmark_suite` event after all nine cases finish. Pressing **Steðga royndini** sends a partial suite with `complete` set to false if at least one case finished or failed. An immediate stop or leaving the page mid-run sends nothing.
+On Vercel, **Royn allar** sends one `lamb_benchmark_suite` event after all ten cases finish. Pressing **Steðga royndini** sends a partial suite with `complete` set to false if at least one case finished or failed. An immediate stop or leaving the page mid-run sends nothing.
 
 **Sent til PostHog** means the request received a successful HTTP response. The event can take a few minutes to appear in queries. If the upload fails or times out after 15 seconds, press **Send aftur** to resend the same snapshot and event UUID. Leaving the page or starting another suite replaces the in-memory snapshot.
 
@@ -74,6 +74,6 @@ ORDER BY timestamp DESC
 LIMIT 20
 ```
 
-Every result has `case_number`, `renderer`, `width`, `height` and `status`. Only `completed` cases have `first_frame_ms`, `opening_fps`, `jump_fps`, `longest_frame_ms` and `over_33_ms_pct`. The other outcomes are `pixi_unavailable`, `setup_failed`, `context_lost` and `render_failed`. The event includes the screen size and omits error context, viewing history, page addresses and breadcrumbs. It does not consume the exception reporting quota.
+Every result has `case_number`, `renderer`, `width`, `height` and `status`. Cases 1–9 report the Canvas backing size (`size_unit: canvas_px`). Case 10 (`renderer: svg`) is the production HTML/SVG scene, measured once at its fitted size (`size_unit: css_px`). Earlier nine-case suites omit `size_unit`. Only `completed` cases have `first_frame_ms`, `opening_fps`, `jump_fps`, `longest_frame_ms` and `over_33_ms_pct`. The other outcomes are `pixi_unavailable`, `setup_failed`, `context_lost` and `render_failed`. The event includes the screen size and omits error context, viewing history, page addresses and breadcrumbs. It does not consume the exception reporting quota.
 
 Older deployments sent one `lamb_benchmark` event per case. For those, group by `distinct_id` and `properties.suite_id` and read the result fields directly from each event's properties.

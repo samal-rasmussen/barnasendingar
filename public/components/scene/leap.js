@@ -1,12 +1,15 @@
 // @ts-check
 /**
- * @typedef {{element:HTMLCanvasElement, duration:number, draw:(time:number)=>void,
+ * @typedef {{ready:number, launch:number, apex:number, landing:number, call:number}} LeapBeats
+ * @typedef {{element:HTMLElement, beats:LeapBeats, cues:SceneCue[], fit?:()=>void,
+ * freeze?:(paused:boolean)=>void, draw:(time:number)=>void, destroy:()=>void}} LeapStage
+ * @typedef {{element:HTMLElement, duration:number, beats:LeapBeats, fit?:()=>void, draw:(time:number)=>void,
  * play:(from:number,onFrame:(time:number)=>void)=>void, pause:()=>void,
  * sound:(on:boolean)=>void,destroy:()=>void}} LeapPlayer
  */
 
 /**
- * A single clock feeds all three renderers. Replay keeps the paintings
+ * A single clock feeds all renderers. Replay keeps the paintings
  * and GPU textures warm, but starts a new score with no old cues.
  * @callback LeapFactory
  * @param {{mode:string,height:number,sound:boolean,onLost:()=>void,onRenderError?:()=>void}} options
@@ -100,11 +103,53 @@
 	cue(8090, 'baa', 0.85, 1);
 	cue(9310, 'wool', 0.47, 1);
 
-	BS.components.leap = function (options) {
-		var scale = options.height / 540;
+	/** @param {string} mode @param {number} height @returns {LeapStage} */
+	function canvasStage(mode, height) {
+		var scale = height / 540;
 		var show = story(BS.scene.paint(scale), scale);
 		var canvas = document.createElement('canvas');
-		var surface = BS.scene.surface(canvas, scale, options.mode);
+		var surface = BS.scene.surface(canvas, scale, mode);
+		return {
+			element: canvas,
+			beats: { ready: 4200, launch: 4350, apex: 5200, landing: 6050, call: 8370 },
+			cues: cues,
+			draw: function (time) {
+				show(surface.stamp, time);
+				surface.finish();
+			},
+			destroy: surface.destroy
+		};
+	}
+
+	/** @returns {LeapStage} */
+	function svgStage() {
+		// The second wall includes both a jump and a call, like the Canvas story.
+		var scene = BS.components.scene({ scene: 'lamb', total: 3, done: 1 });
+		var clip = scene.stepClip(duration);
+		var launch = scene.beats[0].time;
+		var call = scene.beats[2].time;
+		clip.cues.forEach(function (cue) {
+			if (cue.name === 'baa') call = cue.time + 236;
+		});
+		return {
+			element: scene.element,
+			beats: {
+				ready: launch - 150,
+				launch: launch,
+				apex: scene.beats[1].time,
+				landing: scene.beats[2].time,
+				call: call
+			},
+			cues: clip.cues,
+			draw: clip.draw,
+			fit: clip.fit,
+			freeze: clip.freeze,
+			destroy: scene.destroy
+		};
+	}
+
+	BS.components.leap = function (options) {
+		var stage = options.mode === 'svg' ? svgStage() : canvasStage(options.mode, options.height);
 		var enabled = options.sound;
 		/** @type {SceneAudio|null} */
 		var audio = null;
@@ -129,7 +174,7 @@
 			fading = false;
 			effects = BS.scene.track(
 				session,
-				cues.filter(function (cue) {
+				stage.cues.filter(function (cue) {
 					return cue.time >= position;
 				}),
 				'wind',
@@ -139,22 +184,24 @@
 		}
 		function pause() {
 			playing = false;
+			if (stage.freeze) stage.freeze(true);
 			window.cancelAnimationFrame(request);
 			quiet();
 		}
 		/** @param {number} time */
 		function draw(time) {
 			position = time;
-			show(surface.stamp, time);
-			surface.finish();
+			stage.draw(time);
 		}
 		function lost() {
 			pause();
 			options.onLost();
 		}
-		canvas.addEventListener('webglcontextlost', lost);
+		stage.element.addEventListener('webglcontextlost', lost);
 		return {
-			element: canvas,
+			element: stage.element,
+			beats: stage.beats,
+			fit: stage.fit,
 			duration: duration,
 			draw: draw,
 			pause: pause,
@@ -162,6 +209,7 @@
 				pause();
 				position = from;
 				playing = true;
+				if (stage.freeze) stage.freeze(false);
 				listen();
 				var start = window.performance.now();
 				function tick() {
@@ -199,8 +247,8 @@
 			},
 			destroy: function () {
 				pause();
-				canvas.removeEventListener('webglcontextlost', lost);
-				surface.destroy();
+				stage.element.removeEventListener('webglcontextlost', lost);
+				stage.destroy();
 			}
 		};
 	};

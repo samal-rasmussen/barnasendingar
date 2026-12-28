@@ -81,6 +81,44 @@ test('timings distinguish the opening from the leap and reset on replay or inter
 	await expect(row).not.toContainText('fps');
 });
 
+test('HTML/SVG measures the production jump and shares named poses with Canvas', async ({
+	page
+}) => {
+	await pauseClock(page);
+	await page.goto('/#/demo/lamb?renderer=svg');
+	const scene = page.locator('.leap .scene');
+	await expect(scene.locator('.scene-wall-done')).toHaveCount(1);
+	await expect(scene).not.toHaveClass(/scene-frozen/);
+	await expect(page.getByLabel('Upploysn')).toBeHidden();
+	await expect(page.locator('.leap canvas, script[src*="pixi"]')).toHaveCount(0);
+
+	// The real lamb is already airborne before the Canvas takeoff at 4350 ms.
+	await page.clock.fastForward(3400);
+	await page.clock.runFor(800);
+	await expect(page.locator('.leap-stats b').nth(2)).toHaveText('63 fps');
+	await page.clock.fastForward(6500);
+	await expect(scene.locator('.scene-wall-done')).toHaveCount(2);
+	await expect(scene).toHaveClass(/scene-frozen/);
+	const beat = page.getByLabel('Vel løtu');
+	await beat.selectOption({ label: 'Yvir garðinum' });
+	await expect(page).toHaveURL(/renderer=svg&time=4262$/);
+	const picture = scene.locator('.scene-stage');
+	const height = (await picture.boundingBox())!.height;
+	await page.getByLabel('Vís alla myndina').press('Enter');
+	expect((await picture.boundingBox())!.height).toBeGreaterThan(height);
+	await page.keyboard.press('Enter');
+	expect((await picture.boundingBox())!.height).toBeCloseTo(height);
+
+	await page.getByLabel('Tekniháttur').selectOption('canvas');
+	await expect(scene).toHaveCount(0);
+	await expect(beat).toHaveValue('5200');
+	await page.getByLabel('Upploysn').selectOption('720');
+	await page.getByRole('button', { name: 'Samanber' }).press('Enter');
+	await expect(page.getByRole('row').filter({ hasText: 'HTML/SVG' })).toContainText('fps');
+	await page.getByLabel('Tekniháttur').selectOption('svg');
+	await expect(beat).toHaveValue('4262');
+});
+
 async function withoutWebGL(page: Page) {
 	await page.addInitScript(() => {
 		const proto = HTMLCanvasElement.prototype;
@@ -160,12 +198,16 @@ test('one press compares every size, skips unavailable WebGL and returns to the 
 			await page.clock.fastForward(10600);
 		}
 	}
+	await expect(page).toHaveURL(/renderer=svg$/);
+	const stage = (await page.locator('.leap .scene-stage').boundingBox())!;
+	expect(reports).toHaveLength(0);
+	await page.clock.fastForward(10600);
 	await expect(page.getByRole('button', { name: 'Samanber' })).toBeFocused();
 	await expect(page).toHaveURL(/renderer=canvas&height=720&time=5200$/);
 	await expect(page.getByLabel('Upploysn')).toBeEnabled();
 	const rows = page.locator('.leap-results tbody tr');
-	await expect(rows).toHaveCount(9);
-	await expect(rows.filter({ hasText: 'fps' })).toHaveCount(6);
+	await expect(rows).toHaveCount(10);
+	await expect(rows.filter({ hasText: 'fps' })).toHaveCount(7);
 	await expect(rows.filter({ hasText: 'WebGL' }).filter({ hasText: 'Ótøkt' })).toHaveCount(3);
 	await expect(page.getByText('Kundi ikki senda til PostHog')).toBeVisible();
 	expect(reports).toHaveLength(1);
@@ -173,10 +215,23 @@ test('one press compares every size, skips unavailable WebGL and returns to the 
 	expect(uuid).toEqual(expect.any(String));
 	expect(properties).toMatchObject({ suite_id: uuid, complete: true, sound: false });
 	const results = properties.results;
-	expect(results).toHaveLength(9);
-	for (const [i, result] of results.entries()) {
+	expect(results).toHaveLength(10);
+	expect(results[9]).toMatchObject({
+		case_number: 10,
+		renderer: 'svg',
+		status: 'completed',
+		size_unit: 'css_px',
+		width: Math.round(stage.width),
+		height: Math.round(stage.height),
+		jump_fps: expect.any(Number)
+	});
+	await expect(rows.last()).toContainText(
+		'HTML/SVG · ' + results[9].width + ' × ' + results[9].height
+	);
+	for (const [i, result] of results.slice(0, 9).entries()) {
 		expect(result).toMatchObject({
 			case_number: i + 1,
+			size_unit: 'canvas_px',
 			renderer: ['canvas', 'pixi', 'webgl'][i % 3],
 			width: [960, 1280, 1920][Math.floor(i / 3)],
 			height: [540, 720, 1080][Math.floor(i / 3)]
@@ -233,7 +288,7 @@ test('OK stops the suite and retains only completed measurements', async ({ page
 	await page.getByRole('button', { name: 'Royn allar' }).press('Enter');
 	await page.clock.fastForward(10600);
 	await expect(page).toHaveURL(/renderer=pixi&height=540$/);
-	await expect(page.getByRole('button', { name: /Steðga royndini.*2\/9/ })).toBeFocused();
+	await expect(page.getByRole('button', { name: /Steðga royndini.*2\/10/ })).toBeFocused();
 	await page.keyboard.press('Enter');
 	await page.clock.fastForward(20000);
 	await expect(page).toHaveURL(/renderer=canvas&height=540&time=0$/);

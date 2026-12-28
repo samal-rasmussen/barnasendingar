@@ -34,6 +34,8 @@
  *   destroy: () => void,
  *   timeline: SceneTimeline,
  *   beats: SceneBeat[],
+ *   stepClip: (duration:number) => {draw:(time:number)=>void, fit:()=>void,
+ *     freeze:(paused:boolean)=>void, cues:SceneCue[]},
  *   cueTimes: () => number[],
  *   mix: (animal:number,landscape:number)=>void,
  *   draw: (frame: SceneFrame) => void,
@@ -494,6 +496,25 @@
 			beats: drawing.beats.map(function (beat) {
 				return { label: beat.label, time: timeline.hold + beat.time };
 			}),
+			// Let the benchmark drive this step with its own clock and audio.
+			// Seeking each frame would stop the landscape's CSS animations.
+			stepClip: function (duration) {
+				var start = timeline.start(done);
+				var cues = BS.scene.score(drawing, timeline, total, start, start + duration);
+				cues.forEach(function (cue) {
+					cue.time -= start;
+				});
+				return {
+					cues: cues,
+					fit: fit,
+					freeze: function (paused) {
+						element.classList.toggle('scene-frozen', paused);
+					},
+					draw: function (time) {
+						showTime(start + time);
+					}
+				};
+			},
 			cueTimes: function () {
 				return BS.scene.score(drawing, timeline, total, 0, timeline.duration).map(function (cue) {
 					return cue.time;

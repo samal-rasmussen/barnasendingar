@@ -281,7 +281,7 @@
 </style>
 <template id="leap-page">
 	<div class="leap">
-		<div class="leap-stage">
+		<div class="leap-stage" data-ref="stage">
 			<button
 				type="button"
 				class="button leap-return"
@@ -340,6 +340,7 @@
 						<option value="canvas">Canvas 2D</option>
 						<option value="pixi">PixiJS Canvas</option>
 						<option value="webgl">PixiJS WebGL</option>
+						<option value="svg">HTML/SVG</option>
 					</select>
 					<select class="select" aria-label="Upploysn" data-ref="height">
 						<option value="540">960 × 540</option>
@@ -380,11 +381,11 @@
 					<select class="select" aria-label="Vel løtu" data-ref="beat">
 						<option value="">Vel løtu</option>
 						<option value="0">Byrjan</option>
-						<option value="4200">Ger seg til</option>
-						<option value="4350">Loypur</option>
-						<option value="5200">Yvir garðinum</option>
-						<option value="6050">Lendir</option>
-						<option value="8370">Mekrar</option>
+						<option>Ger seg til</option>
+						<option>Loypur</option>
+						<option>Yvir garðinum</option>
+						<option>Lendir</option>
+						<option>Mekrar</option>
 					</select>
 					<button type="button" class="button leap-sound" data-ref="sound">Tendra ljóðið</button>
 					<button
