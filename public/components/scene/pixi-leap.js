@@ -44,33 +44,8 @@
 
 	/** @param {PixiStage} stage @param {PixiNode} field @param {Paint} paint */
 	function butterfly(stage, field, paint) {
-		var wing = paint(36, 45, 3, 39, function (b) {
-			b.path('M0 0C-3-16 8-37 27-36Q36-34 26-13C36-1 17 10 0 0Z', '#543248', '#562841', 2);
-			b.path(
-				'M1-3Q3-29 25-32Q28-19 19-13Q28-5 19 0Q11 4 1-3Z',
-				b.wash(-32, 0, ['#ffe767', '#ff9629', '#ee5040'])
-			);
-			b.path('M3-4Q9-14 25-16Q10-10 7-2Z', '#a6343d');
-			b.path('M7-15Q10-26 20-28Q20-20 7-15Z', '#fff7a2');
-			b.dot(15, -5, 3, 3, '#fff3a6');
-			b.dot(29, -30, 1.5, 2, '#fff6e7');
-			b.dot(28, -24, 1.2, 1.3, '#fff6e7');
-			b.dot(25, -6, 1.4, 1.4, '#fff6e7');
-		});
-		var thorax = paint(26, 32, 13, 28, function (b) {
-			b.path('M-8-23Q0-23 0-9Q1-23 9-23', null, '#512943', 1.6);
-			b.dot(-8, -23, 2, 2, '#512943');
-			b.dot(9, -23, 2, 2, '#512943');
-			b.dot(0, -6, 3.2, 7, '#522941');
-			b.dot(0, -13, 4, 4, '#522941');
-			b.dot(-1, -14, 1.4, 1.4, '#ffe789');
-		});
-		var insect = stage.group(field);
-		var left = stage.group(insect),
-			right = stage.group(insect);
-		stage.sprite(left, wing);
-		stage.sprite(right, wing);
-		stage.sprite(insect, thorax);
+		var wings = BS.scene.butterfly(stage, field, paint);
+		var insect = wings.node;
 		/** @param {number} time @param {ScenePoint} nose */
 		return function (time, nose) {
 			var t = time / 1000;
@@ -82,10 +57,7 @@
 				(0.17 * Math.sin(t * 6) + 0.34 - 0.67 * glide(time, 7080, 7900)) * (1 - perch) +
 				0.62 * perch;
 			insect.scale.set(1 + 0.26 * perch);
-			var beat = 0.63 + 0.34 * Math.sin(20 * t);
-			var spread = beat + (0.55 + 0.23 * Math.sin(8 * t) - beat) * perch;
-			left.scale.set(-spread * (1 - 0.4 * perch), 0.86);
-			right.scale.set(spread, 0.86);
+			wings.beat(t, perch);
 			return insect;
 		};
 	}

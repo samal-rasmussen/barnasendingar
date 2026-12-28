@@ -153,6 +153,7 @@
 			if (trip && plan) {
 				var overlay = BS.components.scene({
 					scene: trip.scene,
+					quality: BS.sceneQuality(true),
 					total: plan.total,
 					done: plan.done - stepsToTake
 				});

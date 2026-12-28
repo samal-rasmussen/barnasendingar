@@ -2,15 +2,15 @@
 
 /**
  * @typedef {{
- *   steps: HTMLElement,
- *   home: HTMLElement,
+ *   steps: SceneLayer,
+ *   home: SceneLayer,
  *   firstX: number,
  *   landing: number,
  *   stepWidth: number,
  *   stepOffset: number,
  *   baseY: number,
  *   pastOpacity: number,
- *   drawStep: (index: number, done: number) => HTMLElement
+ *   drawStep: (index: number, done: number) => SceneLayer
  * }} JourneyOptions
  * @typedef {(total: number, options: JourneyOptions) => {
  *   gap: number, homeWidth: number, scroll: (steps: number, fade: number) => void, homeShows: (done: number) => boolean,
@@ -53,7 +53,7 @@
 	 */
 	function layOutWay(total, options) {
 		var placed = -1;
-		/** @type {HTMLElement | undefined} */
+		/** @type {SceneLayer | undefined} */
 		var current;
 		var shown = Math.min(total, maxSteps);
 		var homeWidth = 135 + 105 * sizeFor(shown);
@@ -146,7 +146,8 @@
 				}
 				placed = done;
 				current = undefined;
-				BS.dom.clear(options.steps);
+				if ('style' in options.steps) BS.dom.clear(options.steps);
+				else options.steps.removeChildren();
 				for (i = Math.max(start - 1, 0); i < last; i += 1) {
 					var marker = options.drawStep(i, done);
 					if (i === done) current = marker;

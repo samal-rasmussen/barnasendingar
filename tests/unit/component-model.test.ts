@@ -28,6 +28,7 @@ test('index loads every script once, in layer order, before startup', () => {
 	);
 	const layers = ['errors', 'boot', 'vendor', 'core', 'components', 'pages'];
 	const expected = [
+		'/vendor/pixi/pixi.min.js',
 		...layers.slice(0, 4).flatMap((layer) =>
 			readdirSync(new URL(layer + '/', root))
 				.filter((file) => file.endsWith('.js'))
@@ -64,7 +65,7 @@ test('each component and page registers its own HTML when the script runs', () =
 			const scripts = Array.from(new JSDOM(read('index.html')).window.document.scripts)
 				.map((script) => script.src.slice(1))
 				.filter((src) => sceneScripts.includes(src));
-			// Exercise the real order. Each drawing owns a matching HTML file,
+			// Exercise the real order. Each SVG drawing owns a matching HTML file,
 			// with the shared layer styles registered before any overrides.
 			const document = { currentScript: { src: '' } };
 			loadRuntime(scripts, {

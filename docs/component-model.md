@@ -22,7 +22,7 @@ public/
   core/base.css              global styles only (the one stylesheet file)
   core/*.js                  shared runtime, one namespace per file: app (BS.start,
                              BS.logError), http, dom, data, storage, watched, limit,
-                             audio, sleep-sound, templates (BS.load), router and routes
+                             scene-quality, audio, sleep-sound, templates (BS.load), router and routes
   components/<name>/
     <name>.js                BS.load('<name>.html'), plus the factory if it has behaviour
     <name>.html              <style>, and <template>s or an icon sprite
@@ -31,7 +31,7 @@ public/
     <name>.html              <style> if needed, and the page's <template>s
 ```
 
-The [scene component](scene-animation.md#change-the-right-layer) is the one exception to the file pair. Its scripts share `BS.scene` inside the folder. Pages call only `BS.components.scene`. Keep the scripts together in `index.html`. Load `motion.js` first to initialise the namespace and register `scene.html` before the other drawings so their styles can override the basic layers. Each script with artwork registers its matching HTML. The motion, journey, timeline and sound helpers have no markup.
+The [scene component](scene-animation.md#change-the-right-layer) is the one exception to the file pair. Its scripts share `BS.scene` inside the folder. Pages call only `BS.components.scene`. Keep the scripts together in `index.html`. Load `motion.js` first to initialise the namespace and register `scene.html` before the other drawings so their styles can override the basic layers. Scripts that own SVG fallback drawings register their matching HTML. The PixiJS drawings are painted in code. The episode, sleep and demo pages pass the device’s `BS.sceneQuality` controller to the component.
 
 A component or page `.html` file looks like this:
 
@@ -61,7 +61,7 @@ There are no `.css` files for components or pages. Styles go in a `<style>` at t
 
 ## Loading
 
-`index.html` loads `errors/errors.js`, `boot/boot.js`, hls.js, the core scripts and then the component and page scripts. Each script that owns markup registers it at the top level.
+`index.html` loads `errors/errors.js`, `boot/boot.js`, hls.js, PixiJS, the core scripts and then the component and page scripts. Each script that owns markup registers it at the top level.
 
 ```js
 BS.load('tile.html');

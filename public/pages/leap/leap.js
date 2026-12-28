@@ -6,31 +6,14 @@
  *   jump_fps?:number|null, longest_frame_ms?:number|null, over_33_ms_pct?:number|null}} LeapResult
  * @typedef {{suite_id:string, sound:boolean, complete:boolean, results:LeapResult[]}} LeapReport
  */
-(function (window, document) {
+(function (window) {
 	'use strict';
 
 	var BS = window.BS;
 	BS.load('leap.html');
 
-	// Only this experiment needs Pixi. Keep its download and polyfills out of normal TV playback.
-	/** @type {HTMLScriptElement|null} */
-	var loading = null;
-	/** @param {()=>void} ready */
-	function loadPixi(ready) {
-		if (!loading) {
-			loading = document.createElement('script');
-			loading.src = '/vendor/pixi/pixi.min.js';
-		}
-		function complete() {
-			if (loading) loading.onload = loading.onerror = null;
-			loading = null;
-			ready();
-		}
-		loading.onload = loading.onerror = complete;
-		if (!loading.parentNode) document.head.appendChild(loading);
-	}
 	function hasPixi() {
-		// The optional PixiJS script defines a global with no type declaration.
+		// The vendored PixiJS script defines a global with no type declaration.
 		return !!(/** @type {any} */ (window).PIXI);
 	}
 
@@ -143,7 +126,7 @@
 			var setupMs = 0;
 			var allSizes = false;
 			var saved = { renderer: '', height: '', time: 0 };
-			var generation = 0;
+
 			var lastReport = -1;
 			var message = '';
 			if (!at.renderer) refs.renderer.value = 'rig';
@@ -411,24 +394,15 @@
 			}
 			/** @param {number=} still */
 			function mount(still) {
-				var current = ++generation;
 				dispose();
 				compare(false);
 				refs.first.textContent = '–';
 				var mode = refs.renderer.value;
 				refs.height.hidden = mode === 'svg';
 				if (mode !== 'canvas' && mode !== 'svg' && !hasPixi()) {
-					note('Lesur PixiJS…');
-					loadPixi(function () {
-						if (removed || current !== generation) return;
-						if (!hasPixi()) {
-							if (index >= 0) return unavailable('pixi_unavailable');
-							message = 'Kundi ikki lesa PixiJS. Vísir Canvas 2D.';
-							refs.renderer.value = 'canvas';
-						}
-						mount(still);
-					});
-					return;
+					if (index >= 0) return unavailable('pixi_unavailable');
+					message = 'Kundi ikki lesa PixiJS. Vísir Canvas 2D.';
+					refs.renderer.value = mode = 'canvas';
 				}
 				note(message);
 				var started = window.performance.now();
@@ -562,4 +536,4 @@
 			};
 		}
 	};
-})(window, document);
+})(window);

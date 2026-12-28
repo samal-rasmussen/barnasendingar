@@ -4,6 +4,10 @@ The two TVs the app runs on, and what is known about each. Read this before chan
 
 Only the user can try a change on a TV. `AGENTS.md` says how that goes, and [`error-reports.md`](error-reports.md) how to see what went wrong there.
 
+## Interlude playback
+
+The Samsung showed stutter at 1080p in the lamb comparison and smooth movement at 720p. The [three stories](scene-animation.md#change-the-right-layer) start at 720p on a new device and adjust their canvas size from local frame intervals. The full scenes, automatic changes of size and fullscreen video handoff still need confirmation on both TVs. The Chrome 38 comparison ran on Browserling.
+
 ## The LG
 
 The target: an old LG smart TV whose browser behaves like Chrome 38. [`chrome38-features.md`](chrome38-features.md) lists what that browser supports.

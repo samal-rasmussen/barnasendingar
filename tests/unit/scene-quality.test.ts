@@ -1,0 +1,107 @@
+import { test } from 'node:test';
+import assert from 'node:assert/strict';
+import { loadRuntime } from './runtime.ts';
+
+function device(initial: object = {}) {
+	let data = JSON.stringify(initial);
+	const { BS, document } = loadRuntime(['core/storage.js', 'core/scene-quality.js'], {
+		localStorage: {
+			getItem: () => data,
+			setItem: (name: string, value: string) => {
+				assert.equal(name, 'sceneQuality');
+				data = value;
+			}
+		}
+	});
+	return {
+		document,
+		run(remember = true) {
+			const quality: SceneQuality = BS.sceneQuality(remember);
+			let t = 0;
+			quality.begin();
+			quality.sample(t);
+			return {
+				height: quality.height,
+				frames(n: number, ms: number, skipEvery = 0) {
+					let h = 0;
+					for (let i = 1; i <= n; i++) {
+						t += ms * (skipEvery && i % skipEvery === 0 ? 2 : 1);
+						h = quality.sample(t);
+					}
+					return h;
+				},
+				finish: quality.finish
+			};
+		}
+	};
+}
+test('uses the local cadence and ignores a bad start, a single stall and hidden-tab gaps', () => {
+	for (const period of [1000 / 120, 1000 / 60, 20]) {
+		const screen = device({ height: 1080 });
+		const run = screen.run();
+		run.frames(6, 87);
+		assert.equal(run.frames(240, period), 1080);
+		run.frames(1, 161);
+		screen.document.hidden = true;
+		run.frames(12, 80);
+		screen.document.hidden = false;
+		run.frames(1, 3600);
+		assert.equal(run.frames(260, period), 1080);
+		run.finish();
+		assert.equal(screen.run().height, 1080);
+	}
+});
+
+test('drops a level for sustained misses at either refresh rate, without bouncing on the next trip', () => {
+	for (const period of [1000 / 120, 20]) {
+		const screen = device({ height: 1080 });
+		const run = screen.run();
+		run.frames(Math.ceil(1500 / period), period);
+		assert.equal(run.frames(Math.floor(760 / period), period, 6), 1080);
+		assert.equal(run.frames(Math.ceil(950 / period), period, 6), 720);
+		run.frames(600, period);
+		run.finish();
+		for (let i = 0; i < 3; i++) {
+			const next = screen.run();
+			assert.equal(next.height, 720);
+			next.frames(1200, period);
+			next.finish();
+		}
+	}
+});
+
+test('repeated severe stalls can reach 540p, including when the opening is already slow', () => {
+	const screen = device({ height: 1080 });
+	const run = screen.run();
+	assert.equal(run.frames(60, 45), 720);
+	assert.equal(run.frames(100, 45), 540);
+	run.finish();
+	assert.equal(screen.run().height, 540);
+});
+test('a steady 30 fps from the outset holds the current size', () => {
+	const screen = device();
+	for (let i = 0; i < 3; i++) {
+		const run = screen.run();
+		assert.equal(run.frames(240, 1000 / 30), 720);
+		run.finish();
+	}
+	assert.equal(screen.run().height, 720);
+});
+
+test('only completed smooth interludes earn a higher resolution, starting on the next play', () => {
+	const screen = device({ height: '1080', streak: 32 });
+	const interrupted = screen.run();
+	interrupted.frames(400, 20);
+	const first = screen.run();
+	assert.equal(first.height, 720);
+	first.frames(400, 20);
+	first.finish();
+	const demo = screen.run(false);
+	demo.frames(400, 20);
+	demo.finish();
+	assert.equal(screen.run().height, 720);
+	const second = screen.run();
+	assert.equal(second.frames(460, 20), 720);
+	second.finish();
+	assert.equal(screen.run().height, 1080);
+});

@@ -1,10 +1,10 @@
 // @ts-check
 
 /**
- * @typedef {{x: number, height?: number, pitch?: number, reach?: number, kick?: number,
+ * @typedef {{x: number, phase?:number, strength?:number, height?: number, pitch?: number, reach?: number, kick?: number,
  *   gather?: number, trail?: number, crouch?: number, ears?: number, nod?: number, tuck?: number,
  *   wag?: number, scarf?: number, call?: number, expression?: 'happy' | 'open'}} LambPose
- * @typedef {{element: HTMLElement, pose: (pose: LambPose) => void, anchors: () => SceneAnchors}} Lamb
+ * @typedef {{element?: HTMLElement, pose: (pose: LambPose) => void, anchors: () => SceneAnchors}} Lamb
  */
 (function (window) {
 	'use strict';

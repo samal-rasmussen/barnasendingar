@@ -5,7 +5,8 @@
  *   stepsLeft?: number, squash?: number, full?: number, gape?: number, tuck?: number,
  *   spread?: number, wrist?: number, reach?: number, gaze?: number, lean?: number, gulp?: number,
  *   catchLeft?: number, expression?: 'happy' | 'open'}} PuffinPose
- * @typedef {{element: HTMLElement, stride: number, pose: (pose: PuffinPose) => void, bill: () => ScenePoint, anchors: () => SceneAnchors}} Puffin
+ * @typedef {{root:SceneLayer, head:SceneLayer, farFoot:SceneLayer, foot:SceneLayer, wing:SceneLayer, farWing:SceneLayer, primaries:SceneLayer, body:SceneLayer, gaze:SceneLayer, jaw:SceneLayer, catch:SceneLayer}} PuffinParts
+ * @typedef {{element?: HTMLElement, stride: number, pose: (pose: PuffinPose) => void, bill: () => ScenePoint, anchors: () => SceneAnchors}} Puffin
  */
 (function (window) {
 	'use strict';
@@ -23,7 +24,31 @@
 	/** @param {number} scale @returns {Puffin} */
 	BS.scene.puffin = function (scale) {
 		var bird = BS.templates.clone('scene-puffin');
-		var refs = bird.refs;
+		var r = bird.refs;
+		var puffin = BS.scene.posePuffin(
+			scale,
+			{
+				root: bird.element,
+				head: r.head,
+				farFoot: r.farFoot,
+				foot: r.foot,
+				wing: r.wing,
+				farWing: r.farWing,
+				primaries: r.primaries,
+				body: r.body,
+				gaze: r.gaze,
+				jaw: r.jaw,
+				catch: r.catch
+			},
+			function (happy) {
+				bird.element.classList.toggle('scene-happy', happy);
+			}
+		);
+		puffin.element = bird.element;
+		return puffin;
+	};
+
+	BS.scene.posePuffin = function (scale, refs, smile) {
 		var stride = 32;
 		var x = 0,
 			y = 0,
@@ -51,8 +76,8 @@
 		function poseBird(pose) {
 			x = pose.x;
 			y = pose.y;
-			moveTo(bird.element, x, y, scale);
-			bird.element.classList.toggle('scene-happy', pose.expression === 'happy');
+			moveTo(refs.root, x, y, scale);
+			smile(pose.expression === 'happy');
 			var flight = pose.flight || 0;
 			var spread = pose.spread || 0;
 			var reach = pose.reach || 0;
@@ -135,7 +160,6 @@
 			setOpacity(refs.catch, Math.min(1, 4 * left));
 		}
 		return {
-			element: bird.element,
 			stride: stride * scale,
 			pose: poseBird,
 			bill: bill,

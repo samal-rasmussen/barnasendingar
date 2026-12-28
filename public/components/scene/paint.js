@@ -1,6 +1,6 @@
 // @ts-check
 /**
- * The lamb demo paints each piece once. Its origin is the point that
+ * Each interlude paints each piece once. Its origin is the point that
  * turns (e.g. the base of an ear), in the same units as the 960 × 540 stage.
  * @typedef {{image:HTMLCanvasElement, x:number,y:number,w:number,h:number}} Piece
  * @typedef {string|CanvasGradient} Colour
@@ -11,11 +11,11 @@
  * @typedef {(w:number,h:number,x:number,y:number,draw:(brush:Brush)=>void)=>Piece} Paint
  * @typedef {(piece:Piece,x:number,y:number,scale?:number,angle?:number,alpha?:number,scaleY?:number)=>void} Stamp
  * Only the part of PixiJS 4's display tree used to pose the scene.
- * @typedef {{set:(x:number,y?:number)=>void}} PixiPair
+ * @typedef {{x:number,y:number,set:(x:number,y?:number)=>void}} PixiPair
  * @typedef {{x:number,y:number, rotation:number, visible:boolean, alpha:number,
- * position:PixiPair,scale:PixiPair,pivot:PixiPair,addChild:(child:PixiNode)=>PixiNode,
+ * position:PixiPair,scale:PixiPair,pivot:PixiPair,removeChildren:()=>void,addChild:(child:PixiNode)=>PixiNode,
  * toLocal:(point:ScenePoint,from:PixiNode,out?:ScenePoint)=>ScenePoint}} PixiNode
- * @typedef {{root:PixiNode, group:(parent:PixiNode,x?:number,y?:number)=>PixiNode,
+ * @typedef {{root:PixiNode, resize:(height:number)=>void, group:(parent:PixiNode,x?:number,y?:number)=>PixiNode,
  * sprite:(parent:PixiNode,piece:Piece,x?:number,y?:number,size?:number)=>PixiNode,
  * stamp:Stamp,finish:()=>void,destroy:()=>void}} PixiStage
  * @typedef {{stamp:Stamp,finish:()=>void,destroy:()=>void}} Surface
@@ -136,6 +136,11 @@
 		}
 		return {
 			root: stage,
+			resize: function (height) {
+				if (canvas.height === height) return;
+				renderer.resolution = height / 540;
+				renderer.resize(960, 540);
+			},
 			group: function (parent, x, y) {
 				var group = new pixi.Container();
 				group.position.set(x || 0, y || 0);

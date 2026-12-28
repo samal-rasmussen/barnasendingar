@@ -103,14 +103,14 @@ test('ending a trip on the last episode keeps the lamb scene through reload', as
 	await expect(qualityOptions(page)).toHaveCount(3);
 	await endVideo(page);
 	await expect(asleep).toBeVisible();
-	await expect(page.locator('.player .scene-lamb')).toHaveCount(1);
+	await expect(page.locator('.player .scene canvas')).toHaveAccessibleName('Lambið · 1 av 1');
 
 	await page.evaluate(() => document.exitFullscreen());
 	await expect(lock(page)).toBeFocused();
 	await page.reload();
 	await expect(lock(page)).toBeFocused();
 	await expect(asleep).toBeVisible();
-	await expect(page.locator('.scene-lamb')).toHaveCount(1);
+	await expect(page.locator('.scene canvas')).toHaveAccessibleName('Lambið · 1 av 1');
 });
 
 test('the scene shows before the first episode and between two, which then play by themselves', async ({
@@ -125,7 +125,7 @@ test('the scene shows before the first episode and between two, which then play 
 
 	// The arrival has sound, so the first stream must wait.
 	await expect(scene(page)).toBeVisible();
-	await expect(page.locator('.scene-arc')).toHaveCount(2);
+	await expect(scene(page).getByRole('img')).toHaveAccessibleName('Lundin · 0 av 2');
 	expect(playlistRequests).toEqual([]);
 	await expect(qualityOptions(page)).toHaveCount(1);
 	expect(await plays(page)).toEqual([]);
@@ -230,7 +230,7 @@ test('after the last episode of a show the animal takes its step, and the page s
 	await setLimit(page, { unit: 'episodes', amount: 5 });
 	await page.goto('/' + episodeHash(show, 'Partur 3'));
 	await endVideo(page);
-	await expect(page.locator('.scene-arc')).toHaveCount(5);
+	await expect(scene(page).getByRole('img')).toHaveAccessibleName('Lundin · 0 av 5');
 	await expect(scene(page)).toHaveCount(0);
 	expect(await page.evaluate(() => location.hash)).toBe(episodeHash(show, 'Partur 3'));
 });

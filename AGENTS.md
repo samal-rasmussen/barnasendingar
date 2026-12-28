@@ -43,13 +43,13 @@ The household also has a newer Samsung TV, and most testing on a real TV has bee
 
 A framework-free single-page app. [`docs/component-model.md`](docs/component-model.md) describes how components and pages are built, loaded and put together.
 
-- **Loading:** there are no modules. `public/index.html` loads every script with a plain `<script>` tag, in order: errors, boot, hls.js, core, components, pages. Adding a component or page is one line there.
+- **Loading:** there are no modules. `public/index.html` loads every script with a plain `<script>` tag, in order: errors, boot, hls.js, PixiJS, core, components, pages. Adding a component or page is one line there.
 - **Namespace:** everything hangs on one global, `window.BS`. Each core file adds its own part (`BS.http`, `BS.data`, `BS.limit` and so on), components are functions on `BS.components`, and pages are objects on `BS.pages`. [The shared type](scripts/types/bs.ts) connects the runtime JSDoc to callers and Playwright tests.
 - **Folders:** each component and page has a folder with one `.js` and one `.html`. The [scene component](docs/scene-animation.md#change-the-right-layer) splits its drawings, stories and playback across several files in its own folder.
 - **Layers:** components take data in and give callbacks out. They never read `BS.data` or call the router. Pages decide what happens. `core/router.js` is a generic hash router, and `core/routes.js` is this app's route table.
 - **Pages:** front page (`#/`), show (`#/sending/<show>`), episode (`#/sending/<show>/partur/<episode>`), parents (`#/foreldur`), scene demo (`#/demo`, with the frame it shows as query params) and not-found. The route table shows the start screen and the sleep page in place of another page. Neither has its own address.
 - **Video** is HLS from `vod.kringvarp.fo`, played by the `player` component through hls.js, or the browser's own HLS support.
-- **State** lives only in `localStorage`, and `BS.storage` (`core/storage.js`) is the one way to it. Each key has one owner: `watched` (`core/watched.js`), `limit` (`core/limit.js`: the parents' settings, their code and the current trip) and `demo` (the demo page: how its dock was last set up). The error reporter keeps `errorReporterId` itself, because it loads first. There are no accounts and no server. Removing a key resets it.
+- **State** lives only in `localStorage`, and `BS.storage` (`core/storage.js`) is the one way to it. Each key has one owner: `watched` (`core/watched.js`), `limit` (`core/limit.js`: the parents' settings, their code and the current trip), `sceneQuality` (`core/scene-quality.js`, the canvas height and a counter for smooth interludes) and `demo` (the demo page: how its dock was last set up). The error reporter keeps `errorReporterId` itself, because it loads first. There are no accounts and no server. Removing a key resets it.
 - **What a page needs to keep** has three shared homes: path params for which page it is, query params for what it shows of itself, and `BS.storage` for what the device should remember. The [component model](docs/component-model.md#where-a-page-keeps-things) says which to use. Pages don't invent address formats or touch `localStorage`.
 - **Errors** go through `BS.logError`, the only way runtime code logs them. `errors/errors.js` and `boot/boot.js` load first and use only the DOM, so they work whatever else fails to load.
 
@@ -82,7 +82,7 @@ A framework-free single-page app. [`docs/component-model.md`](docs/component-mod
 | `public/pages/<name>/`                          | One folder per page.                                                                                  |
 | `public/errors/`, `public/boot/`                | Error reporting and the boot screens' script.                                                         |
 | `public/assets/shows.json`                      | The catalogue.                                                                                        |
-| `public/vendor/`                                | hls.js. Not linted, type-checked or formatted.                                                        |
+| `public/vendor/`                                | hls.js and PixiJS 4.8.9. Not linted, type-checked or formatted.                                       |
 | `scripts/`                                      | Developer tools in TypeScript: the scraper, a show downloader, and the shared `Show`/`Episode` types. |
 | `tests/unit/`, `tests/component/`, `tests/e2e/` | The three test tiers. `tests/fixtures/` holds their catalogue and fake HLS.                           |
 | `docs/`                                         | Reference docs and old plans. See [Documentation](#documentation).                                    |

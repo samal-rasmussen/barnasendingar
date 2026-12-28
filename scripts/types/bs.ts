@@ -156,6 +156,7 @@ interface App {
 			pitch: number
 		) => boolean;
 	};
+	sceneQuality: (remember: boolean) => SceneQuality;
 	sleepSound: { start: (night: string, session?: SceneAudio) => SleepSound };
 	scene: Scene;
 }
@@ -182,9 +183,17 @@ interface Scene {
 	landscape: (slot: Element, shade: HTMLElement, total: number) => (steps: number) => void;
 	puffin: (scale: number) => Puffin;
 	lamb: (scale: number, baseY: number, stance: number) => Lamb;
-	flying: (total: number) => SceneStory;
-	jumping: (total: number) => SceneStory;
-	eating: (total: number) => SceneStory;
+	coast: (canvas: HTMLCanvasElement, name: string, height: number) => ScenePicture;
+	posePuffin: (scale: number, parts: PuffinParts, smile: (happy: boolean) => void) => Puffin;
+	bird: (picture: ScenePicture, scale: number, catchFish: boolean) => Puffin;
+	roost: (picture: ScenePicture, touchdown: number) => Roost;
+	yard: (picture: ScenePicture, scale: number, baseY: number) => Yard;
+	supper: (picture: ScenePicture) => Supper;
+	butterfly: (stage: PixiStage, parent: PixiNode, paint: Paint) => Butterfly;
+	redAdmiral: (paint: Paint) => { wing: Piece; thorax: Piece };
+	flying: (total: number, picture?: ScenePicture) => SceneStory;
+	jumping: (total: number, picture?: ScenePicture) => SceneStory;
+	eating: (total: number, picture?: ScenePicture) => SceneStory;
 	score: (
 		story: SceneStory,
 		timeline: SceneTimeline,
@@ -201,9 +210,10 @@ interface Scene {
 	ambience: (audio: SceneAudio, night: string, duration: number) => (time: number) => void;
 	paint: (scale: number) => Paint;
 	pixiStage: (canvas: HTMLCanvasElement, scale: number, gl: boolean) => PixiStage;
-	riggedLamb: (stage: PixiStage, parent: PixiNode, art: LambPieces) => LambRig;
+	riggedLamb: (stage: PixiStage, parent: PixiNode, art: LambPieces, stance?: number) => LambRig;
 	pixiLeap: (stage: PixiStage, scale: number) => (time: number) => void;
 	surface: (canvas: HTMLCanvasElement, scale: number, mode: string) => Surface;
+	coastalPieces: (paint: Paint, land: boolean) => { shore: CoastPieces; meadow?: MeadowPieces };
 	pasturePieces: (paint: Paint) => PasturePieces;
 	pasture: (paint: Paint) => {
 		behind: (put: Stamp, time: number, pan: number, zoom: number) => void;
@@ -222,6 +232,7 @@ interface Roots {
 	'demo-moment': HTMLOptionElement;
 }
 interface Refs {
+	'scene-canvas': { canvas: HTMLCanvasElement; letters: HTMLElement };
 	tile: HTMLRefs & { image: HTMLImageElement };
 	player: HTMLRefs & { video: HTMLVideoElement };
 	'quality-select': HTMLRefs & { select: HTMLSelectElement };

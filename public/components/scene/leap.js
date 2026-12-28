@@ -27,11 +27,7 @@
 	function story(paint, scale) {
 		var hills = BS.scene.pasture(paint);
 		var lamb = BS.scene.springLamb(BS.scene.paint(scale * 1.5));
-		var wing = paint(29, 36, 3, 29, function (b) {
-			b.path('M0-1Q3-30 22-26Q30-21 15-10Q24-3 13 2Q7 6 0-1Z', '#ff9d24', '#8c3c39', 2);
-			b.path('M3-5Q12-26 20-23Q16-13 3-5', '#fff593');
-			b.dot(12, -5, 3, 3, '#ffe891');
-		});
+		var butterfly = BS.scene.redAdmiral(paint);
 		var leaf = paint(22, 12, 11, 6, function (b) {
 			b.path('M-10 5Q-4-9 10-4Q5 4-10 5', '#588339');
 		});
@@ -79,9 +75,9 @@
 			bx += (nose.x - bx) * perch;
 			by += (nose.y - by) * perch;
 			var flap = 0.62 + 0.36 * Math.sin(t * 19) * (1 - perch) + 0.19 * Math.sin(t * 5) * perch;
-			put(wing, bx, by, flap, 14 * Math.sin(t * 5), 1, 0.76);
-			put(wing, bx, by, -flap, -12, 1, 0.69);
-			put(seed, bx, by, 0.53);
+			put(butterfly.wing, bx, by, flap * 0.75, 14 * Math.sin(t * 5), 1, 0.57);
+			put(butterfly.wing, bx, by, -flap * 0.75, -12, 1, 0.52);
+			put(butterfly.thorax, bx, by, 0.7);
 			hills.front(put, t, pan);
 		};
 	}
@@ -142,7 +138,7 @@
 	/** @returns {LeapStage} */
 	function svgStage() {
 		// The second wall includes both a jump and a call, like the Canvas story.
-		var scene = BS.components.scene({ scene: 'lamb', total: 3, done: 1 });
+		var scene = BS.components.scene({ scene: 'lamb', total: 3, done: 1, svg: true });
 		var clip = scene.stepClip(duration);
 		var launch = scene.beats[0].time;
 		var call = scene.beats[2].time;

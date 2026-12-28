@@ -53,6 +53,7 @@
 		var steps = Math.max(trip ? trip.episodes : 0, 1);
 		var scene = BS.components.scene({
 			scene: trip ? trip.scene : 'puffin',
+			quality: BS.sceneQuality(false),
 			total: steps,
 			done: steps,
 			asleepMs: trip ? trip.asleepMs : 0

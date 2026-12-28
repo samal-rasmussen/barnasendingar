@@ -1,5 +1,6 @@
 // @ts-check
 
+/** @typedef {HTMLElement|PixiNode} SceneLayer */
 /** @typedef {{x: number, y: number}} ScenePoint */
 /**
  * @typedef {{
@@ -8,9 +9,9 @@
  *   between: (t: number, start: number, end: number) => number,
  *   ease: (t: number) => number,
  *   curvePoint: (from: ScenePoint, control: ScenePoint, to: ScenePoint, t: number) => ScenePoint,
- *   standAt: (layer: HTMLElement, x: number, y: number, scale: number) => void,
- *   moveTo: (layer: HTMLElement, x: number, y: number, scale?: number, degrees?: number, scaleY?: number) => void,
- *   setOpacity: (layer: HTMLElement, opacity: number) => void,
+ *   standAt: (layer: SceneLayer, x: number, y: number, scale: number) => void,
+ *   moveTo: (layer: SceneLayer, x: number, y: number, scale?: number, degrees?: number, scaleY?: number) => void,
+ *   setOpacity: (layer: SceneLayer, opacity: number) => void,
  *   pointAt: (x: number, y: number, degrees: number, dx: number, dy: number, scale?: number) => ScenePoint
  * }} SceneMotion
  */
@@ -76,25 +77,35 @@
 	 * Places a drawing that stands still inside its layer. moveTo() would make
 	 * it a layer of its own.
 	 *
-	 * @param {HTMLElement} drawing
+	 * @param {SceneLayer} drawing
 	 * @param {number} x
 	 * @param {number} y
 	 * @param {number} scale
 	 */
 	function standAt(drawing, x, y, scale) {
+		if (!('style' in drawing)) {
+			drawing.position.set(x, y);
+			drawing.scale.set(scale);
+			drawing.rotation = 0;
+			return;
+		}
 		drawing.style.transform = 'translate(' + x + 'px, ' + y + 'px) scale(' + scale + ')';
 	}
 
 	/**
-	 * @param {HTMLElement} layer
+	 * @param {SceneLayer} layer
 	 * @param {number} opacity
 	 */
 	function setOpacity(layer, opacity) {
+		if (!('style' in layer)) {
+			layer.alpha = opacity;
+			return;
+		}
 		layer.style.opacity = opacity.toFixed(3);
 	}
 
 	/**
-	 * @param {HTMLElement} layer
+	 * @param {SceneLayer} layer
 	 * @param {number} x
 	 * @param {number} y
 	 * @param {number=} scale
@@ -102,6 +113,12 @@
 	 * @param {number=} scaleY
 	 */
 	function moveTo(layer, x, y, scale, degrees, scaleY) {
+		if (!('style' in layer)) {
+			layer.position.set(x, y);
+			layer.rotation = ((degrees || 0) * Math.PI) / 180;
+			layer.scale.set(scale === undefined ? 1 : scale, scaleY);
+			return;
+		}
 		layer.style.transform =
 			'translate3d(' +
 			x.toFixed(1) +

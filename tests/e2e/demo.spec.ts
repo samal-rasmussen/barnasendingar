@@ -36,16 +36,16 @@ test('the demo can start at the last step, go back to it from sleep and leave mi
 	);
 	const moment = page.getByLabel('Vel løtu');
 	await moment.selectOption({ label: '12 · Á flog' });
-	await expect(page.locator('.scene-arc-done')).toHaveCount(11);
+	await expect(scene(page).getByRole('img')).toHaveAccessibleName('Lundin · 11 av 12');
 	await page.getByRole('button', { name: 'Spæl', exact: true }).press('Enter');
 	await page.clock.runFor(200);
 	await expect(sleepText(page)).toBeVisible();
-	await expect(page.locator('.scene-arc-done')).toHaveCount(12);
+	await expect(scene(page).getByRole('img')).toHaveAccessibleName('Lundin · 12 av 12');
 
 	await moment.selectOption({ label: '12 · Á flog' });
 	await expect(scene(page)).toHaveCount(1);
 	await expect(sleepText(page)).toBeHidden();
-	await expect(page.locator('.scene-arc-done')).toHaveCount(11);
+	await expect(scene(page).getByRole('img')).toHaveAccessibleName('Lundin · 11 av 12');
 	await page.getByRole('button', { name: 'Forsíða' }).press('Enter');
 	await expect(page).toHaveURL(/#\/$/);
 	await expect(scene(page)).toHaveCount(0);
@@ -71,7 +71,7 @@ test('the address keeps the frame, so a reload returns to it', async ({ page }) 
 	await expect(moment).toHaveText('2 · Yvir garðinum');
 	await expect(clock).toHaveText(time);
 	// Mid-air over the second wall, with the first behind it.
-	await expect(page.locator('.scene-wall-done')).toHaveCount(1);
+	await expect(scene(page).getByRole('img')).toHaveAccessibleName('Lambið · 1 av 12');
 
 	// An address naming what doesn't exist opens the nearest thing that does.
 	await page.goto('/#/demo?scene=ugla&total=99&time=seinni');
@@ -130,15 +130,15 @@ test('pause on a jump, move by a frame and resume in slow motion', async ({ page
 		const [minutes, seconds, ms] = (await clock.innerText()).split(/[:,]/).map(Number);
 		return minutes * 60000 + seconds * 1000 + ms;
 	};
-	const hoof = page.locator('.scene-lamb [data-ref="fore"] svg');
-	const wall = page.locator('.scene-wall').nth(1);
-	const placed = await hoof.boundingBox();
-	expect(placed!.y + placed!.height).toBeLessThan((await wall.locator('svg').boundingBox())!.y);
 	const jump = await read();
 	await page.clock.runFor(500);
 	expect(await read()).toBe(jump);
 	await page.getByRole('button', { name: 'Hjálparlinjur' }).press('Enter');
-	await expect(page.locator('.scene-ground')).toBeVisible();
+	const ground = page.locator('.scene-ground');
+	await expect(ground).toBeVisible();
+	const hoof = page.locator('.scene-contact').first();
+	const placed = await hoof.boundingBox();
+	expect(placed!.y).toBeLessThan((await ground.boundingBox())!.y - 80);
 	await page.getByRole('button', { name: 'Ein mynd fram' }).press('Enter');
 	expect((await read()) - jump).toBe(17);
 	expect(await hoof.boundingBox()).not.toEqual(placed);
@@ -173,7 +173,7 @@ test('the timeline can seek back from sleep by remote and drag to the end', asyn
 	const y = box.y + box.height / 2;
 	await page.mouse.move(box.x + 1, y);
 	await page.mouse.down();
-	await expect(page.locator('.scene-arc-done')).toHaveCount(0);
+	await expect(scene(page).getByRole('img')).toHaveAccessibleName('Lundin · 0 av 3');
 	await page.mouse.move(box.x + box.width + 2, y);
 	await page.mouse.up();
 	await expect(sleepText(page)).toBeVisible();
@@ -216,10 +216,10 @@ test('replaying a step plays just that step, and again from its start', async ({
 	await page.getByLabel('Vel løtu').selectOption({ label: '2 · Yvir garðinum' });
 	await button('Vís stigið aftur').press('Enter');
 	// One jump, ending with the third wall still ahead.
-	await expect(page.locator('.scene-wall-done')).toHaveCount(1);
+	await expect(scene(page).getByRole('img')).toHaveAccessibleName('Lambið · 1 av 3');
 	await page.clock.runFor(150);
 	await expect(button('Spæl')).toBeVisible();
-	await expect(page.locator('.scene-wall-done')).toHaveCount(2);
+	await expect(scene(page).getByRole('img')).toHaveAccessibleName('Lambið · 2 av 3');
 	await button('Vís stigið aftur').press('Enter');
-	await expect(page.locator('.scene-wall-done')).toHaveCount(1);
+	await expect(scene(page).getByRole('img')).toHaveAccessibleName('Lambið · 1 av 3');
 });

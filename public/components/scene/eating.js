@@ -28,11 +28,17 @@
 	 * more than twelve, the front row moves up and one more slides in.
 	 *
 	 * @param {number} total
+	 * @param {ScenePicture=} picture
 	 * @returns {SceneStory}
 	 */
-	function drawFish(total) {
-		var world = BS.templates.clone('scene-fish-world');
-		var front = BS.templates.clone('scene-eater');
+	function drawFish(total, picture) {
+		var mealArt = picture ? BS.scene.supper(picture) : null;
+		var world = mealArt
+			? { refs: mealArt, element: undefined }
+			: BS.templates.clone('scene-fish-world');
+		var eater = mealArt ? { refs: mealArt, element: undefined } : BS.templates.clone('scene-eater');
+		var front = eater.refs;
+		var prints = world.refs.prints;
 		var shown = Math.min(total, maxSteps);
 		var perRow = 6;
 		var fall = 0.235;
@@ -48,10 +54,14 @@
 		var puffinY = 465;
 		var puffinScale = 1.42;
 
-		var puffin = BS.scene.puffin(puffinScale);
+		// The fish slips behind both halves of the bill as it closes. Paint
+		// the puffin last so even the final sliver of tail passes inside.
+		var puffin = picture
+			? BS.scene.bird(picture, puffinScale, false)
+			: BS.scene.puffin(puffinScale);
 		var placed = -1;
 		// The fish still to be eaten that show, the next one first.
-		/** @type {HTMLElement[]} */
+		/** @type {SceneLayer[]} */
 		var fishes = [];
 		/** @type {Element} */
 		var tail;
@@ -89,32 +99,51 @@
 		}
 
 		/**
-		 * @param {Element} layer
+		 * @param {SceneLayer} layer
 		 * @param {string} template
 		 * @param {ScenePoint} at
-		 * @returns {HTMLElement}
+		 * @returns {SceneLayer}
 		 */
 		function drawAt(layer, template, at) {
+			if (!('style' in layer)) {
+				if (!mealArt) throw new Error('Missing fish scenery');
+				var fish = mealArt.fish(layer);
+				standAt(fish, at.x, at.y, fishScale);
+				return fish;
+			}
 			var view = BS.templates.clone(template);
 			var drawn = view.element;
-			if (layer === front.refs.next) tail = view.refs.tail;
+			if (layer === front.next) tail = view.refs.tail;
 			standAt(drawn, at.x, at.y, fishScale);
 			layer.appendChild(drawn);
 			return drawn;
 		}
 
-		BS.dom.replace(front.refs.puffin, puffin.element);
-		puffin.element.classList.add('scene-eater');
+		if (eater.element && puffin.element) {
+			BS.dom.replace(eater.refs.puffin, puffin.element);
+			puffin.element.classList.add('scene-eater');
+		}
+		/** @param {number} angle */
+		function swishTail(angle) {
+			if (mealArt) mealArt.swish(angle);
+			else tail.setAttribute('transform', 'rotate(' + angle.toFixed(1) + ' 14 -21)');
+		}
+		/** @param {SceneLayer} layer */
+		function clear(layer) {
+			if ('style' in layer) BS.dom.clear(layer);
+			else layer.removeChildren();
+		}
+
 		// The prints that the fish leave in the grass lie under them from the
 		// start.
 		for (slot = 0; slot < shown; slot += 1) {
-			drawAt(world.refs.prints, 'scene-fish-print', spot(slot));
+			drawAt(prints, 'scene-fish-print', spot(slot));
 		}
 
 		return {
 			world: world.element,
-			animal: front.element,
-			field: BS.scene.meadow('scene-fish-field'),
+			animal: eater.element,
+			field: picture ? undefined : BS.scene.meadow('scene-fish-field'),
 			asleepText: 'Lundin er mettur og svevur.',
 			night: 'ripples',
 
@@ -170,13 +199,13 @@
 				if (placed !== done) {
 					placed = done;
 					fishes = [];
-					BS.dom.clear(front.refs.back);
-					BS.dom.clear(front.refs.row);
-					BS.dom.clear(front.refs.next);
+					clear(front.back);
+					clear(front.row);
+					clear(front.next);
 					for (i = slot; i < shown; i += 1) {
 						fishes.push(
 							drawAt(
-								i === slot ? front.refs.next : i < perRow ? front.refs.row : front.refs.back,
+								i === slot ? front.next : i < perRow ? front.row : front.back,
 								'scene-fish',
 								spot(i)
 							)
@@ -184,7 +213,7 @@
 					}
 					if (waiting(done)) {
 						// Beyond the edge, ready to slide in.
-						drawAt(front.refs.row, 'scene-fish', {
+						drawAt(front.row, 'scene-fish', {
 							x: spot(perRow - 1).x + cell,
 							y: spot(0).y
 						});
@@ -195,12 +224,12 @@
 						standAt(fish, at.x, at.y, fishScale);
 					});
 				}
-				moveTo(front.refs.row, 0, 0);
-				if (fishes.length) tail.removeAttribute('transform');
-				moveTo(front.refs.shadow, puffinX, puffinY + 2, 0.81 + (0.19 * done) / total);
-				front.refs.spray.style.transform = '';
-				setOpacity(front.refs.spray, 0);
-				setOpacity(world.refs.prints, 1);
+				moveTo(front.row, 0, 0);
+				if (fishes.length) swishTail(0);
+				moveTo(front.shadow, puffinX, puffinY + 2, 0.81 + (0.19 * done) / total);
+				moveTo(front.spray, 0, 0);
+				setOpacity(front.spray, 0);
+				setOpacity(prints, 1);
 
 				puffin.pose({ x: puffinX, y: puffinY, full: done / total });
 			},
@@ -211,9 +240,9 @@
 				var stride = Math.sin(stepsLeft * Math.PI);
 				var x = puffinX - puffin.stride * stepsLeft;
 
-				setOpacity(world.refs.prints, 0);
+				setOpacity(prints, 0);
 				moveTo(
-					front.refs.shadow,
+					front.shadow,
 					x,
 					puffinY + 2,
 					0.81 + (0.19 * done) / total - 0.07 * Math.abs(stride)
@@ -277,7 +306,7 @@
 					expression: time > meal.bite && time < 3030 ? 'happy' : 'open',
 					full: (done + eaten) / total,
 					lean: lean + 0.64 * snap - 0.42 * tip,
-					gaze: lean - pulse(time, 700, 1220, meal.catchFish),
+					gaze: 1.3 * lean - 1.25 * pulse(time, 700, 1290, meal.catchFish) + 0.55 * snap,
 					nod: nod,
 					gape: open,
 					gulp: pulse(time, meal.gulp, 2730, 3120),
@@ -305,13 +334,13 @@
 				var centre = motion.pointAt(nose.x, nose.y, turn, 45, 21, scale);
 				moveTo(fishes[0], centre.x, centre.y, scale, turn);
 				var swish = -24 * flick + 28 * Math.sin(t * Math.PI * 4) + 25 * snap;
-				tail.setAttribute('transform', 'rotate(' + swish.toFixed(1) + ' 14 -21)');
+				swishTail(swish);
 
 				var spray = part(time, meal.toss, 510);
-				moveTo(front.refs.spray, from.x, from.y - 162 * spray * (1 - spray), 0.38 + 0.92 * spray);
-				setOpacity(front.refs.spray, pulse(spray, 0, 0.26, 1));
+				moveTo(front.spray, from.x, from.y - 162 * spray * (1 - spray), 0.38 + 0.92 * spray);
+				setOpacity(front.spray, pulse(spray, 0, 0.26, 1));
 				if (waiting(done)) {
-					moveTo(front.refs.row, -cell * ease(part(progress, 0.36, 0.48)), 0);
+					moveTo(front.row, -cell * ease(part(progress, 0.36, 0.48)), 0);
 				}
 			},
 
@@ -348,7 +377,7 @@
 					squash: 0.22 * tuck - 0.04 * yawn,
 					tuck: tuck
 				});
-				setOpacity(world.refs.prints, 1 - ease(part(progress, 0, 0.45)));
+				setOpacity(prints, 1 - ease(part(progress, 0, 0.45)));
 			}
 		};
 	}

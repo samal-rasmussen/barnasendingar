@@ -90,6 +90,7 @@
 			function create() {
 				return BS.components.scene({
 					scene: refs.scene.value,
+					quality: BS.sceneQuality(false),
 					total: Number(refs.total.value),
 					done: 0
 				});

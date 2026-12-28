@@ -31,24 +31,28 @@
 	 * A puffin flies home to its chick, from islet to islet.
 	 *
 	 * @param {number} total
+	 * @param {ScenePicture=} picture
 	 * @returns {SceneStory}
 	 */
-	function drawPuffin(total) {
-		var world = BS.templates.clone('scene-puffin-world');
+	function drawPuffin(total, picture) {
+		var view = picture
+			? { refs: BS.scene.roost(picture, flight.touchdown), element: undefined }
+			: BS.templates.clone('scene-puffin-world');
+		var world = view.refs;
 		var shown = Math.min(total, maxSteps);
 		// Everything shrinks as the islets do.
 		var isletWidth = Math.min(150, 560 / shown);
 		var animalScale = 0.55 + 0.45 * sizeFor(shown);
 		// Where the islets and home stand in the water.
 		var baseY = 410;
-		/** @type {HTMLElement | undefined} */
+		/** @type {SceneLayer | undefined} */
 		var lastArc;
 
-		var puffin = BS.scene.puffin(animalScale);
+		var puffin = picture ? BS.scene.bird(picture, animalScale, true) : BS.scene.puffin(animalScale);
 		var zoom = 1.72 / animalScale;
 		var way = layOutWay(total, {
-			steps: world.refs.steps,
-			home: world.refs.home,
+			steps: world.steps,
+			home: world.home,
 			// Keep the outer feathers on screen through the first downstroke.
 			firstX: 150 * animalScale,
 			// To the left of the burrow.
@@ -122,16 +126,24 @@
 		 * @param {number} done
 		 */
 		function drawIslet(index, done) {
-			var arc = drawArc(spot(index), spot(index + 1));
-			var islet = BS.templates.clone('scene-islet').element;
-			arc.classList.toggle('scene-arc-done', index < done);
-			// The last arc only joins up once the burrow has scrolled in.
+			var from = spot(index),
+				to = spot(index + 1);
+			/** @type {SceneLayer} */
+			var arc;
+			if (!view.element) {
+				arc = view.refs.islet(index, from, peak(from, to), to, isletWidth);
+			} else {
+				var path = drawArc(from, to);
+				path.classList.toggle('scene-arc-done', index < done);
+				var islet = BS.templates.clone('scene-islet').element;
+				islet.classList.toggle('scene-islet-first', index === 0);
+				standAt(islet, from.x, baseY, isletWidth / 150);
+				view.refs.steps.appendChild(path);
+				view.refs.steps.appendChild(islet);
+				arc = path;
+			}
 			if (index === done) lastArc = undefined;
 			if (index === total - 1 && !way.homeShows(done)) lastArc = arc;
-			world.refs.steps.appendChild(arc);
-			islet.classList.toggle('scene-islet-first', index === 0);
-			standAt(islet, spot(index).x, baseY, isletWidth / 150);
-			world.refs.steps.appendChild(islet);
 			return arc;
 		}
 
@@ -154,8 +166,8 @@
 
 		/** @param {ScenePoint} at @param {number} contact */
 		function shadow(at, contact) {
-			moveTo(world.refs.shadow, at.x, at.y + 2, animalScale * (0.55 + 0.45 * contact));
-			setOpacity(world.refs.shadow, contact);
+			moveTo(world.shadow, at.x, at.y + 2, animalScale * (0.55 + 0.45 * contact));
+			setOpacity(world.shadow, contact);
 		}
 
 		/** @param {ScenePoint} at @param {number} t @param {boolean} arriving @param {number} glance */
@@ -188,15 +200,15 @@
 		/** @param {number} hop @param {number} peep @param {number} offer @param {number} tuck */
 		function chick(hop, peep, offer, tuck) {
 			moveTo(
-				world.refs.chick,
+				world.chick,
 				58 - 10 * hop - 18 * offer - 13 * tuck,
 				-104 - 25 * hop,
 				1 + 0.06 * peep,
 				-10 * hop - 7 * offer - 12 * tuck,
 				1 - 0.12 * tuck
 			);
-			moveTo(world.refs.flippers, 0, -27, 0.48 + 0.52 * hop, 0, 0.58 + 0.42 * peep);
-			moveTo(world.refs.peep, -5, -23, peep);
+			moveTo(world.flippers, 0, -27, 0.48 + 0.52 * hop, 0, 0.58 + 0.42 * peep);
+			moveTo(world.peep, -5, -23, peep);
 		}
 
 		/** @param {number} done */
@@ -206,7 +218,7 @@
 		}
 
 		return {
-			world: world.element,
+			world: view.element,
 			animal: puffin.element,
 			asleepText: 'Lundin svevur. Sov væl!',
 			night: 'waves',
@@ -263,9 +275,9 @@
 				if (lastArc) setOpacity(lastArc, 0);
 
 				puffin.pose(perch(done));
-				setOpacity(world.refs.steps, 1);
-				world.refs.heart.style.transform = '';
-				setOpacity(world.refs.heart, 0);
+				setOpacity(world.steps, 1);
+				moveTo(world.heart, 0, 0);
+				setOpacity(world.heart, 0);
 				chick(0, 0, 0, 0);
 				shadow(perch(done), 1);
 			},
@@ -345,15 +357,15 @@
 					tuck: tuck
 				});
 				chick(0, pulse(progress, 0.13, 0.25, 0.36), offer, tuck);
-				setOpacity(world.refs.steps, 1 - ease(part(progress, 0, 0.45)));
+				setOpacity(world.steps, 1 - ease(part(progress, 0, 0.45)));
 				moveTo(
-					world.refs.heart,
+					world.heart,
 					60 + 9 * Math.sin(Math.PI * heart),
 					-186 - 46 * heart,
 					0.5 + 0.65 * ease(part(heart, 0, 0.37)),
 					-13 + 22 * heart
 				);
-				setOpacity(world.refs.heart, pulse(heart, 0, 0.35, 1));
+				setOpacity(world.heart, pulse(heart, 0, 0.35, 1));
 			}
 		};
 	}

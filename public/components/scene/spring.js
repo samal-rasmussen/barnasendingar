@@ -1,5 +1,5 @@
 // @ts-check
-/** @typedef {{shadow:Piece, coat:Piece, tail:Piece, head:Piece, eye:Piece, pupil:Piece, happy:Piece, mouth:Piece, ear:Piece, knot:Piece, scarf:Piece, bell:Piece, legs:Piece[], hoof:Piece}} LambPieces */
+/** @typedef {{shadow:Piece, coat:Piece, tail:Piece, head:Piece, eye:Piece, pupil:Piece, happy:Piece, mouth:Piece, ear:Piece, scarf:Piece, bell:Piece, legs:Piece[], hoof:Piece}} LambPieces */
 (function (window) {
 	'use strict';
 
@@ -18,30 +18,39 @@
 		});
 		var coat = paint(152, 127, 78, 63, function (b) {
 			var p = b.path;
-			p(
-				'M-65-10Q-72-30-54-35Q-52-51-32-49Q-20-62-5-52Q14-62 29-48Q50-50 52-32Q72-26 64-5Q76 12 59 24Q60 44 38 43Q25 60 7 50Q-7 62-25 50Q-43 57-50 40Q-69 40-66 22Q-82 6-65-10Z',
-				b.wash(-50, 55, ['#fffbea', '#fff7de', '#ffe5bc', '#efb57e']),
-				cocoa,
-				3.7
-			);
+			var fleece =
+				'M-65-10Q-72-30-54-35Q-52-51-32-49Q-20-62-5-52Q14-62 29-48Q50-50 52-32Q72-26 64-5Q76 12 59 24Q60 44 38 43Q25 60 7 50Q-7 62-25 50Q-43 57-50 40Q-69 40-66 22Q-82 6-65-10Z';
+			p(fleece, b.wash(-50, 55, ['#fffbea', '#fff7de', '#ffe5bc', '#efb57e']));
 			p(
 				'M-62-12Q-67-30-50-33Q-47-49-30-44Q-19-58-5-48Q15-58 26-42Q50-44 48-24Q68-17 58 0Q60 21 40 16Q40 32 20 31Q10 48-10 35Q-27 46-33 29Q-52 34-51 17Q-70 12-62-12',
 				'#fff9e3'
 			);
 			p(
-				'M-48-12Q-54-24-40-26M-21-35Q-14-43-4-36M-41 7Q-40 22-28 16Q-23 12-28 8M-16 0Q-17-13-4-8M-14 25Q-5 33 1 23M20 37Q31 38 31 29M-49 30Q-57 31-57 23',
+				'M-39 14Q-38 23-29 20M-12 26Q-3 34 3 24M20 37Q31 38 31 29M-49 30Q-57 31-57 23',
 				null,
 				'#ebc395',
 				3.2
 			);
+			p('M-34 28Q-31 32-25 29', null, '#fff', 4.4);
+			// A piebald saddle. Follow the silhouette of the locks at the back,
+			// then break up the edge of the dark fleece as it meets the flank.
 			p(
-				'M-57-21Q-54-31-47-30M-30-36Q-18-51-10-43M-52 7Q-51 0-43 0M-10-19Q-7-29 4-25',
-				null,
-				'#fff',
-				4.4
+				'M-65-10Q-72-30-54-35Q-52-51-32-49Q-20-62-5-52Q-14-45-9-36Q-4-20-18-17Q-16-3-29-1Q-38 2-38 13Q-44 23-55 19Q-54 30-66 25L-66 22Q-82 6-65-10Z',
+				b.wash(-48, 26, ['#866052', '#63454a', '#483945'])
 			);
-			b.dot(-30, -13, 1.7, 2, '#eed3ad');
-			b.dot(-24, -15, 1.3, 1.2, '#eed3ad');
+			p(
+				'M-63-13Q-67-28-51-32Q-48-49-30-46Q-21-56-10-51Q-20-49-23-40Q-36-44-42-27Q-56-24-63-13',
+				'#a77a60'
+			);
+			p(
+				'M-48-14Q-54-23-40-25M-33-33Q-24-38-22-29M-66 7Q-64 1-58 1M-53 4Q-50 12-43 6',
+				null,
+				'#9a6c59',
+				3.2
+			);
+			p('M-22-3Q-15-8-9-1Q-2 1-6 9Q-10 17-18 13Q-28 15-28 6Q-29 0-22-3Z', '#745052');
+			p('M-24 6Q-25 1-20 1', null, '#ac7760', 2.5);
+			p(fleece, null, cocoa, 3.7);
 		});
 		var tail = paint(42, 44, 37, 29, function (b) {
 			b.path(
@@ -53,31 +62,40 @@
 		});
 		var head = paint(123, 118, 57, 70, function (b) {
 			var p = b.path;
-			p('M3-33Q28-61 52-51Q59-35 27-21Z', '#974839', ink, 3);
+			p('M4-32Q31-62 52-51Q57-33 25-20Z', '#59404a', ink, 3.2);
+			// A dark wool hood around a cream blaze. Keep the far cheek,
+			// chin and jaw together as the lamb raises its nose.
 			p(
-				'M-35-13C-40-54 28-62 38-20Q40-12 52-6Q67 5 55 23Q45 42 15 38Q-26 38-35-13Z',
-				b.wash(-42, 36, ['#763737', '#a85539', '#ce7946']),
+				'M-36-19Q-39-42-12-47Q28-57 38-21Q40-12 52-6Q67 5 55 23Q46 40 19 38Q9 44-1 38Q-14 42-19 31Q-35 32-34 18Q-46 13-38 1Q-45-10-36-19Z',
+				b.wash(-29, 38, ['#fffbec', '#fff3d5', '#ebc198']),
 				ink,
 				3.8
 			);
 			p(
-				'M18-33Q25-32 30-25Q27-11 39-6C60-5 62 16 47 27C31 40 7 33 4 19Q0 9 11 3Q23-4 18-33Z',
-				'#ffdfae'
+				'M-34-20L14-35Q8-29 11-23Q-4-26-8-18Q-16-17-14-8Q-9 0-17 5Q-25 11-20 18Q-27 19-27 24Q-34 21-31 16Q-42 12-35 1Q-42-7-34-20Z',
+				'#63444a'
 			);
-			p('M23-11Q30-4 38-4Q55-4 55 11Q53 27 31 29Q11 30 7 18Q6 10 14 4Z', '#fff1ce');
-			b.dot(-8, 10, 11, 6.5, '#f68979');
-			p('M-15 11l2-4m4 5l2-4m4 4l2-3', null, '#ffd39b', 1.8);
+			p('M29-28Q35-25 37-15L43-10Q33-9 30-15Q26-23 20-24Z', '#79534e');
+			p(
+				'M-16 20Q-11 25-7 21Q-2 30 6 27Q10 36 24 36Q10 42 0 35Q-9 38-14 30Q-19 28-16 20Z',
+				'#ffe9c5'
+			);
+			p('M21-11Q30-5 38-5Q55-4 55 11Q53 29 31 31Q14 32 7 22Q4 14 12 7Z', '#fff9e8');
+			p('M-1 21Q2 26 8 24M-16 25Q-14 30-8 30M-29 9Q-33 4-27 1', null, '#d3a586', 2.1);
+			b.dot(-8, 11, 10.5, 6.1, '#ff9b83');
+			p('M-15 12l2-4m4 5l2-4m4 4l2-3', null, '#ffdbb4', 1.8);
 			p('M41 2Q45-3 54 0Q60 6 50 11Q42 11 41 2Z', ink);
 			b.dot(46, 2.8, 2.6, 1.5, '#bb7771');
 			p('M49 10Q41 24 30 15', null, ink, 3.3);
-			p('M-10-23Q-4-30 5-27', null, '#562d33', 3);
-			p(
-				'M-36-20Q-52-35-33-43Q-27-60-9-55Q0-71 18-57Q38-61 40-46Q50-28 28-26Q16-15 6-25Q-3-15-16-24Q-28-13-36-20Z',
-				b.wash(-56, -16, ['#fffdeb', '#fff1cf', '#f5c78d']),
-				cocoa,
-				3.4
-			);
-			p('M-32-37Q-29-46-21-42M-9-43Q-9-52 1-50Q10-46 4-40M21-31Q31-30 30-38', null, '#e6b48a', 2.7);
+			p('M-9-24Q-4-29 5-27', null, ink, 3);
+			var forelock =
+				'M-36-20Q-51-32-36-41Q-34-55-17-53Q-7-66 7-58Q24-66 31-54Q47-52 42-37Q48-26 33-26Q25-17 15-25Q4-18-4-25Q-12-16-23-22Q-31-14-36-20Z';
+			p(forelock, b.wash(-56, -16, ['#fffdeb', '#fff1cf', '#f5c78d']));
+			p('M-36-20Q-51-32-36-41Q-34-55-17-53Q-22-47-20-40Q-12-36-17-29Q-22-22-30-25Z', '#79514b');
+			p(forelock, null, cocoa, 3.4);
+			p('M-31-39Q-27-47-22-46', null, '#ad7960', 2.8);
+			p('M-11-39Q-11-49 0-49Q9-45 4-39M18-31Q27-27 31-37', null, '#e6b48a', 2.7);
+			p('M10-52Q16-57 22-53', null, '#ffffff', 3.9);
 		});
 		var eye = paint(31, 34, 15, 17, function (b) {
 			b.dot(0, 0, 13.8, 15, ink);
@@ -97,19 +115,49 @@
 			b.path('M-7 7Q-4 3 3 7Q-1 13-7 7', '#ff8378');
 		});
 		var ear = paint(57, 42, 49, 19, function (b) {
-			b.path('M4-6Q-21-26-46-5Q-40 11-20 15Q-10 16 3 5', cocoa, ink, 3.4);
+			b.path('M4-6Q-21-26-46-5Q-40 11-20 15Q-10 16 3 5', '#65434a', ink, 3.4);
 			b.path('M-7-1Q-24-14-39-4Q-28 13-12 9Z', '#f78c73');
-			b.path('M-8-9Q-23-17-33-10', null, '#e88354', 2.5);
+			b.path('M-8-9Q-23-17-33-10', null, '#ae795f', 2.5);
 		});
-		var knot = paint(70, 41, 36, 20, function (b) {
-			b.path('M-33-6Q-7 6 29-13Q37-6 31 6Q-2 27-33 9Z', '#df363a', '#862e37', 3.5);
-			b.path('M-31-2Q-6 9 30-9', null, '#ff7451', 4);
-			b.path('M-24 6l6-2 5 5 5-5 6 4 5-6 6 3 4-7 6 2 3-6', null, '#fff2ac', 2.6);
-		});
-		var scarf = paint(76, 42, 71, 24, function (b) {
-			b.path('M2-7C-18-22-34 1-66-14L-56-1L-68 8C-42 23-19-3 2 10Z', '#ee4643', '#96313a', 3.2);
-			b.path('M-46-6l-3 16M-39-6l-3 15', null, '#ffebaf', 3.5);
-			b.path('M-35-5Q-16-12-9-7', null, '#ff8552', 3);
+		// The ends are tucked inside the neck warmer. The cream stars
+		// are knit in short rows that turn with the curve of the band.
+		var scarf = paint(80, 51, 40, 30, function (b) {
+			b.path(
+				'M-35-6Q-37-21-23-27L28-23Q38-21 36-11L34 3Q33 7 27 10Q1 25-28 10Q-35 7-35-6Z',
+				b.wash(-16, 17, ['#a62938', '#d6373a', '#ed5143', '#b02938']),
+				'#802c39',
+				3.4
+			);
+			b.path('M-30-16Q-10-4 32-13M-30 4Q-6 18 30 6', null, '#ff8760', 2.2);
+			var star = [
+				'000010000',
+				'011010110',
+				'011111110',
+				'001101100',
+				'111000111',
+				'001101100',
+				'011111110',
+				'011010110',
+				'000010000'
+			];
+			var ctx = b.ctx;
+			ctx.fillStyle = '#fff3c8';
+			for (var i = -2; i <= 2; i++) {
+				var x = i * 12;
+				ctx.save();
+				ctx.translate(x, 3 - x * x * 0.008);
+				ctx.rotate(-0.016 * x);
+				if (i % 2) {
+					b.path('M0-3L2.6 0L0 3L-2.6 0Z M0-8L2-6L0-4L-2-6Z M0 8L2 6L0 4L-2 6Z', '#fff3c8');
+				} else {
+					for (var row = 0; row < star.length; row++)
+						for (var col = 0; col < star[row].length; col++)
+							if (star[row].charAt(col) === '1')
+								ctx.fillRect((col - 4.5) * 1.77, (row - 4.5) * 1.54, 1.84, 1.61);
+				}
+				ctx.restore();
+			}
+			b.path('M12 10L13 16Q17 19 21 14L20 8Z', '#8d3940', ink, 2);
 		});
 		var bell = paint(29, 30, 14, 3, function (b) {
 			b.dot(0, 21, 4, 4, ink);
@@ -123,14 +171,24 @@
 		});
 		/** @param {boolean} near */
 		function limb(near) {
-			return paint(24, 39, 12, 11, function (b) {
+			return paint(30, 42, 15, 13, function (b) {
 				b.path(
-					'M-9 0Q-9-10 0-9Q9-10 9 0L7 19Q7 25 0 25Q-8 25-8 19Z',
-					near ? '#b5623e' : '#784039',
+					'M-10 2Q-12-9-1-10Q10-11 10-1Q15 5 10 9Q12 15 8 17L7 22Q0 27-8 21L-8 18Q-14 16-11 10Q-16 5-10 2Z',
+					b.wash(
+						-4,
+						22,
+						near ? ['#f6d8b1', '#fff6dc', '#e9bd93'] : ['#704b49', '#865e53', '#563c45']
+					),
 					ink,
-					2.8
+					2.7
 				);
-				if (near) b.path('M4-2V10', null, '#dd8956', 2);
+				b.path(
+					'M-6 6Q-4 11 1 8Q6 11 8 6M-6 14Q-5 17-2 16',
+					null,
+					near ? '#e8bf93' : '#ab7b61',
+					2.1
+				);
+				if (near) b.path('M1 3Q5-3 7 3', null, '#fffef3', 2.5);
 			});
 		}
 		var legs = [limb(false), limb(true)];
@@ -148,7 +206,6 @@
 			happy: happy,
 			mouth: mouth,
 			ear: ear,
-			knot: knot,
 			scarf: scarf,
 			bell: bell,
 			legs: legs,
@@ -252,15 +309,10 @@
 			part(art.tail, tailAt.x, tailAt.y, 18 + pitch + wag + 14 * jump);
 			part(art.coat, 0, chest, pitch, 1 + 0.09 * kneel + 0.055 * jump, squash);
 			var neck = m.pointAt(0, chest, pitch, 37, -28 + 4 * kneel);
-			var wave = 7 * Math.sin(t * 5) + 14 * Math.sin(2 * pi * cycle) + 31 * jump + 18 * land;
-			part(art.scarf, neck.x - 21, neck.y + 4, -25 + wave);
-			part(art.knot, neck.x, neck.y + 21, 6 + pitch * 0.5);
-			part(
-				art.bell,
-				neck.x + 16,
-				neck.y + 30,
-				14 * Math.sin(5 * t) + 29 * rise - 34 * dive + 28 * land
-			);
+			var wrap = m.pointAt(neck.x, neck.y, pitch, -3, 25);
+			var loop = m.pointAt(wrap.x, wrap.y, pitch, 17, 14);
+			part(art.scarf, wrap.x, wrap.y, pitch);
+			part(art.bell, loop.x, loop.y, 14 * Math.sin(5 * t) + 29 * rise - 34 * dive + 28 * land);
 			var turn = pitch * 0.4 + nod + 2 * Math.sin(t * 3);
 			var hx = neck.x + 11 + 4 * look,
 				hy = neck.y - 14 + 5 * look;

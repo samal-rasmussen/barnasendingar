@@ -36,12 +36,10 @@
 	/**
 	 * A lamb jumps over stone walls to the house with the turf roof.
 	 * @param {number} total
+	 * @param {ScenePicture=} picture
 	 * @returns {SceneStory}
 	 */
-	function drawLamb(total) {
-		var world = BS.templates.clone('scene-lamb-world');
-
-		var yard = BS.templates.clone('scene-yard');
+	function drawLamb(total, picture) {
 		var size = sizeFor(Math.min(total, maxSteps));
 		var lambScale = 0.58 + 0.46 * size;
 		var wallScale = 0.5 + 0.65 * size;
@@ -49,9 +47,16 @@
 		// The cottage sits uphill. The lamb stops in the foreground at its
 		// left edge, clear of the door even when it curls up.
 		var cottageY = baseY - 42 * lambScale;
+		var painted = picture ? BS.scene.yard(picture, lambScale, baseY) : null;
+		var back = painted
+			? { refs: painted, element: undefined }
+			: BS.templates.clone('scene-lamb-world');
+		var front = painted ? { refs: painted, element: undefined } : BS.templates.clone('scene-yard');
+		var world = back.refs;
+		var yard = front.refs;
 		var way = layOutWay(total, {
-			steps: world.refs.steps,
-			home: world.refs.home,
+			steps: world.steps,
+			home: world.home,
 			firstX: margin + 75 * lambScale,
 			landing: 0,
 			stepWidth: 44 * wallScale,
@@ -59,10 +64,11 @@
 			baseY: cottageY,
 			pastOpacity: 0.43,
 			drawStep: function (index, done) {
+				if (!back.element) return back.refs.wall(wallX(index), wallScale);
 				var wall = BS.templates.clone('scene-wall').element;
 				wall.classList.toggle('scene-wall-done', index < done);
 				standAt(wall, wallX(index), baseY, wallScale);
-				world.refs.steps.appendChild(wall);
+				back.refs.steps.appendChild(wall);
 				return wall;
 			}
 		});
@@ -73,14 +79,9 @@
 		// with twelve walls. Spread out again during the leap.
 		var stance = Math.min(35, (way.gap / 2 - 24 * wallScale - 2) / lambScale - 11);
 
-		var lamb = BS.scene.lamb(lambScale, baseY, stance);
-		BS.dom.replace(yard.refs.lamb, lamb.element);
-		standAt(
-			yard.refs.lights,
-			stageWidth - margin - way.homeWidth / 2,
-			cottageY,
-			way.homeWidth / 240
-		);
+		var lamb = painted ? painted.lamb(stance - 3) : BS.scene.lamb(lambScale, baseY, stance);
+		if (front.element && lamb.element) BS.dom.replace(front.refs.lamb, lamb.element);
+		standAt(yard.lights, stageWidth - margin - way.homeWidth / 2, cottageY, way.homeWidth / 240);
 
 		/** @param {number} index */
 		function wallX(index) {
@@ -100,6 +101,8 @@
 			lamb.pose({
 				x: x,
 				height: 25 * lambScale * up,
+				phase: (cycle - 0.12) / 0.73,
+				strength: 0.49 * strength,
 				reach: 0.5 * up,
 				kick: 0.45 * up,
 				gather: 0.44 * strength * pulse(cycle, 0.04, 0.24, 0.56),
@@ -120,8 +123,8 @@
 		}
 
 		return {
-			world: world.element,
-			animal: yard.element,
+			world: back.element,
+			animal: front.element,
 			ground: function () {
 				return baseY;
 			},
@@ -169,17 +172,17 @@
 				{ label: 'Lendir', time: leap.touchdown }
 			],
 			bed: { anchorX: stageWidth - margin, ground: baseY, screenY: 453, scale: zoom },
-			field: BS.scene.meadow('scene-lamb-field'),
+			field: picture ? undefined : BS.scene.meadow('scene-lamb-field'),
 			asleepText: 'Lambið er komið heim og svevur.',
 			night: 'wind',
 
 			place: function (done) {
 				way.place(done);
 
-				setOpacity(world.refs.steps, 1);
-				setOpacity(yard.refs.lights, 0);
-				setOpacity(yard.refs.grass, 0);
-				yard.refs.grass.style.transform = '';
+				setOpacity(world.steps, 1);
+				setOpacity(yard.lights, 0);
+				setOpacity(yard.grass, 0);
+				motion.moveTo(yard.grass, 0, 0);
 				lamb.pose({ x: way.toStage(way.spotX(done), done) });
 			},
 
@@ -215,12 +218,12 @@
 				// landing spot, even if the lamb has already bounded on.
 				var scatter = part(time, leap.touchdown, 520);
 				motion.moveTo(
-					yard.refs.grass,
+					yard.grass,
 					way.toStage(landing, moved),
 					baseY - 84 * lambScale * scatter * (1 - scatter),
 					lambScale * (0.58 + 0.68 * scatter)
 				);
-				setOpacity(yard.refs.grass, pulse(scatter, 0, 0.24, 1));
+				setOpacity(yard.grass, pulse(scatter, 0, 0.24, 1));
 				if (time < leap.crouch) {
 					if (takeOff - from > 26) {
 						trot(x, before * 2, Math.min(1, (takeOff - from) / 75));
@@ -258,6 +261,7 @@
 						x: x,
 						expression: jump > 0.22 && jump < 0.61 ? 'happy' : 'open',
 						height: lift * (67 * wallScale + 84 * lambScale),
+						phase: (time - leap.launch) / (leap.touchdown - leap.launch),
 						pitch: 6 * push - 23 * spring + 16 * dive,
 						gather: pulse(time, 1150, 1350, 1640),
 						reach: reach,
@@ -293,8 +297,8 @@
 			settle: function (progress) {
 				var nod = pulse(progress, 0.02, 0.31, 0.48);
 				var tuck = ease(part(progress, 0.51, 0.35));
-				setOpacity(yard.refs.lights, ease(part(progress, 0.04, 0.29)));
-				setOpacity(world.refs.steps, 1 - ease(part(progress, 0, 0.45)));
+				setOpacity(yard.lights, ease(part(progress, 0.04, 0.29)));
+				setOpacity(world.steps, 1 - ease(part(progress, 0, 0.45)));
 
 				lamb.pose({
 					x: way.toStage(way.spotX(total), total),

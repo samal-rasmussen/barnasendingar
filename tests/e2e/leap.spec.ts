@@ -7,7 +7,7 @@ test('the lamb comparison opens from the demo and keeps the pose when changing r
 	playlistRequests
 }) => {
 	await page.goto('/#/demo');
-	await expect(page.locator('script[src*="/vendor/pixi/"]')).toHaveCount(0);
+	await expect(page.locator('.scene canvas')).toBeVisible();
 	await page.getByLabel('Søga').selectOption('leap');
 	await expect(page.getByRole('button', { name: 'Steðga' })).toBeFocused();
 	const canvas = page.locator('.leap canvas');
@@ -62,7 +62,7 @@ test('timings distinguish the opening from the leap and reset on replay or inter
 }) => {
 	await pauseClock(page);
 	await page.goto('/#/demo/lamb?renderer=canvas');
-	await expect(page.locator('script[src*="/vendor/pixi/"]')).toHaveCount(0);
+	await expect(page.getByLabel('Tekniháttur')).toHaveValue('canvas');
 	const stats = page.locator('.leap-stats b');
 	await expect(stats.nth(0)).toHaveText(/\d+ ms/);
 	await page.clock.runFor(2200);
@@ -93,16 +93,14 @@ test('timings distinguish the opening from the leap and reset on replay or inter
 	await expect(row).not.toContainText('fps');
 });
 
-test('HTML/SVG measures the production jump and shares named poses with Canvas', async ({
-	page
-}) => {
+test('HTML/SVG measures the original jump and shares named poses with Canvas', async ({ page }) => {
 	await pauseClock(page);
 	await page.goto('/#/demo/lamb?renderer=svg');
 	const scene = page.locator('.leap .scene');
 	await expect(scene.locator('.scene-wall-done')).toHaveCount(1);
 	await expect(scene).not.toHaveClass(/scene-frozen/);
 	await expect(page.getByLabel('Upploysn')).toBeHidden();
-	await expect(page.locator('.leap canvas, script[src*="/vendor/pixi/"]')).toHaveCount(0);
+	await expect(page.locator('.leap canvas')).toHaveCount(0);
 
 	// The real lamb is already airborne before the Canvas takeoff at 4350 ms.
 	await page.clock.fastForward(3400);

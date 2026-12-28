@@ -2,8 +2,8 @@
 	/*
 	 * Fills its container, which must be positioned. The picture is drawn in a
 	 * box of 960 by 540, the stage, which scene.js scales to fit with one
-	 * transform. Everything that moves is a layer of its own that only changes
-	 * transform and opacity.
+	 * transform. Captions and guides sit above either the canvas or
+	 * the original HTML/SVG layers.
 	 */
 	.scene {
 		position: absolute;
@@ -25,6 +25,18 @@
 		transform-origin: 0 0;
 	}
 
+	.scene-canvas {
+		position: absolute;
+		left: 0;
+		top: 0;
+		width: 960px;
+		height: 540px;
+	}
+
+	.scene-dimmed .scene-canvas-zs * {
+		-webkit-animation-play-state: paused;
+		animation-play-state: paused;
+	}
 	.scene-layer {
 		position: absolute;
 		top: 0;
@@ -253,6 +265,16 @@
 		top: -94px;
 		transition: opacity 0.2s;
 	}
+	.scene-zs.scene-canvas-zs {
+		left: 0;
+		top: 0;
+	}
+	.scene-frozen .scene-canvas-zs .scene-z {
+		-webkit-animation: none;
+		animation: none;
+		opacity: 0.9;
+		transform: rotate(-9deg);
+	}
 	.scene-stirring .scene-zs {
 		opacity: 0;
 	}
@@ -322,5 +344,14 @@
 			<div class="scene-caption" data-ref="caption" hidden></div>
 		</div>
 		<div class="scene-dark" data-ref="dark"></div>
+	</div>
+</template>
+
+<template id="scene-canvas">
+	<div>
+		<canvas class="scene-canvas" data-ref="canvas" role="img"></canvas>
+		<div class="scene-layer scene-zs scene-canvas-zs" data-ref="letters" aria-hidden="true">
+			<span class="scene-z">z</span><span class="scene-z">z</span><span class="scene-z">Z</span>
+		</div>
 	</div>
 </template>
