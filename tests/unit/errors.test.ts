@@ -8,6 +8,9 @@ type ReportBody = {
 	event: string;
 	properties: {
 		distinct_id: string;
+		$process_person_profile: boolean;
+		end_height?: number;
+		next_height?: number;
 		$raw_user_agent: string;
 		$exception_list: { value: string; mechanism: { handled: boolean } }[];
 		breadcrumbs: string[];
@@ -97,6 +100,45 @@ test('sends errors to PostHog on the Vercel deployments', () => {
 			}
 		}
 	]);
+});
+
+test('only Vercel sends scene quality and leaves out viewing history and error context', () => {
+	for (const hostname of ['localhost', 'barnasendingar.vercel.app']) {
+		const { BS, sent } = setup(hostname);
+		BS.setErrorContext('player', 'native HLS');
+		BS.logEvent('Opened an episode');
+		BS.reportSceneQuality({
+			scene: 'lamb',
+			step: 0,
+			total: 3,
+			start_height: 720,
+			end_height: 720,
+			next_height: 1080,
+			drop_to_720_ms: null,
+			drop_to_540_ms: null,
+			measured_fps: 60,
+			rating: 'smooth',
+			smooth: 0,
+			failed720: 0,
+			failed1080: 0,
+			renderer_version: 1
+		});
+		if (hostname === 'localhost') {
+			assert.equal(sent.length, 0);
+			continue;
+		}
+		assert.equal(sent.length, 1);
+		const { event, properties } = sent[0].body;
+		assert.equal(event, 'scene_quality');
+		assert.equal(properties.$raw_user_agent, 'TestTV/1.0');
+		assert.match(properties.distinct_id, /^tv-/);
+		assert.equal(properties.$process_person_profile, false);
+		assert.equal(properties.end_height, 720);
+		assert.equal(properties.next_height, 1080);
+		for (const key of ['player', 'breadcrumbs', '$exception_list', '$current_url']) {
+			assert.equal(key in properties, false);
+		}
+	}
 });
 
 test('reports uncaught errors as unhandled, with the same id', () => {

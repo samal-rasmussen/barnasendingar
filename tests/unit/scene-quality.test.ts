@@ -13,21 +13,31 @@ function device(initial: object = {}) {
 			}
 		}
 	});
+	const reports: SceneQualityReport[] = [];
+	BS.reportSceneQuality = (report: SceneQualityReport) => reports.push(report);
 	return {
+		reports,
 		document,
 		run(remember = true) {
 			const quality: SceneQuality = BS.sceneQuality(remember);
 			quality.begin();
+			let h = quality.height;
 			return {
 				height: quality.height,
 				frames(n: number, ms: number, skipEvery = 0) {
-					let h = 0;
 					for (let i = 1; i <= n; i++) {
 						h = quality.sample(ms * (skipEvery && i % skipEvery === 0 ? 2 : 1));
 					}
 					return h;
 				},
-				finish: quality.finish
+				finish: () =>
+					quality.finish({
+						scene: 'lamb',
+						step: 1,
+						total: 3,
+						start_height: quality.height,
+						end_height: h
+					})
 			};
 		}
 	};
@@ -73,6 +83,16 @@ test('repeated severe stalls can reach 540p, including when the opening is alrea
 	assert.equal(run.frames(60, 45), 720);
 	assert.equal(run.frames(100, 45), 540);
 	run.finish();
+	const [report] = screen.reports;
+	assert.equal(report.start_height, 1080);
+	assert.equal(report.end_height, 540);
+	assert.equal(report.next_height, 540);
+	assert.equal(report.failed1080, 1);
+	assert.equal(report.failed720, 1);
+	assert.equal(report.measured_fps, 22);
+	assert.ok(
+		report.drop_to_720_ms && report.drop_to_540_ms && report.drop_to_720_ms < report.drop_to_540_ms
+	);
 	assert.equal(screen.run().height, 540);
 });
 test('a steady 30 fps from the outset holds the current size', () => {
@@ -100,6 +120,14 @@ test('only completed smooth interludes earn a higher resolution, starting on the
 	const second = screen.run();
 	assert.equal(second.frames(460, 20), 720);
 	second.finish();
+	// Neither the interrupted run nor the demo contributes a report.
+	assert.deepEqual(
+		screen.reports.map((r) => [r.start_height, r.end_height, r.next_height, r.rating]),
+		[
+			[720, 720, 720, 'smooth'],
+			[720, 720, 1080, 'smooth']
+		]
+	);
 	assert.equal(screen.run().height, 1080);
 });
 

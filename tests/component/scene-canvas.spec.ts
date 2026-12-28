@@ -21,6 +21,17 @@ test('the fitted stage drops resolution in place and hands off the episode once'
 			quality: BS.sceneQuality(true)
 		}));
 		window.testCalls = [];
+		BS.reportSceneQuality = (report) =>
+			window.testCalls.push(
+				[
+					report.scene,
+					report.step,
+					report.total,
+					report.start_height,
+					report.end_height,
+					report.next_height
+				].join('/')
+			);
 		document.getElementById('root')!.appendChild(trip.element);
 		trip.step(
 			() => window.testCalls.push('next'),
@@ -41,7 +52,11 @@ test('the fitted stage drops resolution in place and hands off the episode once'
 	expect(await page.evaluate(() => window.testCalls)).toEqual(['quiet']);
 	await page.clock.fastForward(1000);
 	await expect(canvas).toHaveAccessibleName('Lambið · 1 av 3');
-	expect(await page.evaluate(() => window.testCalls)).toEqual(['quiet', 'next']);
+	expect(await page.evaluate(() => window.testCalls)).toEqual([
+		'quiet',
+		'lamb/1/3/720/540/540',
+		'next'
+	]);
 	await page.evaluate(() => window.testScene.destroy());
 	await expect(canvas).toHaveAttribute('width', '0');
 });

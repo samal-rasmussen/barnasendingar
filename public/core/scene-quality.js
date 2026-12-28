@@ -1,6 +1,10 @@
 // @ts-check
 /**
- * @typedef {{ height:number, begin:()=>void, sample:(elapsedMS:number)=>number, finish:()=>void }} SceneQuality
+ * @typedef {{scene:string, step:number, total:number, start_height:number, end_height:number}} ScenePlayback
+ * @typedef {ScenePlayback & {next_height:number, drop_to_720_ms:number|null, drop_to_540_ms:number|null,
+ *   measured_fps:number|null, rating:string, smooth:number, failed720:number, failed1080:number,
+ *   renderer_version:number}} SceneQualityReport
+ * @typedef {{ height:number, begin:()=>void, sample:(elapsedMS:number)=>number, finish:(playback:ScenePlayback)=>void }} SceneQuality
  */
 (function (window) {
 	'use strict';
@@ -45,6 +49,13 @@
 				smooth = streak + 8;
 			} else smooth = counter(streak, 1);
 		}
+		// Keep the resolution history across a hidden tab or long stall,
+		// even when the controller has to learn the frame cadence again.
+		var elapsedMs = 0;
+		var measuredMs = 0;
+		var frames = 0;
+		/** @type {(number|null)[]} */
+		var drops = [null, null];
 		var windowMs = 0;
 		var budget = 0;
 		var slow = 0;
@@ -78,11 +89,14 @@
 
 		/** @param {number} elapsed the uncapped interval from the Pixi ticker */
 		function sample(elapsed) {
+			elapsedMs += elapsed;
 			if (elapsed > 500 || document.hidden) {
 				// A tab switch and an interrupted clock tell us nothing about drawing.
 				reset();
 				return heights[level];
 			}
+			frames++;
+			measuredMs += elapsed;
 			if (settleMs > 0) {
 				settleMs -= elapsed;
 				if (settleMs > 0) return heights[level];
@@ -110,6 +124,7 @@
 				slow = misses >= 3 && late >= 0.09 ? slow + 1 : 0;
 				if (level && (slow >= 2 || (misses >= 5 && late >= 0.28))) {
 					level--;
+					drops[level] = Math.round(elapsedMs);
 					failures[level] = Math.min(failures[level] + 1, waits.length);
 					smooth = 0;
 					save();
@@ -123,22 +138,47 @@
 			return heights[level];
 		}
 
+		function considerUpgrade() {
+			if (windows < 4 || level === 2 || failures[level] === waits.length) return;
+			var required = waits[failures[level]];
+			// Keep the cooldown earned so far, but require two smooth
+			// interludes in a row immediately before an upgrade.
+			if (clean) smooth++;
+			else smooth = Math.min(smooth, required - 2);
+			if (smooth >= required) {
+				level++;
+				smooth = 0;
+			}
+			save();
+		}
+
 		return {
 			height: heights[level],
-			begin: reset,
+			begin: function () {
+				reset();
+				elapsedMs = measuredMs = frames = 0;
+				drops = [null, null];
+			},
 			sample: sample,
-			finish: function () {
-				if (windows < 4 || level === 2 || failures[level] === waits.length) return;
-				var required = waits[failures[level]];
-				// Keep the cooldown earned so far, but require two smooth
-				// interludes in a row immediately before an upgrade.
-				if (clean) smooth++;
-				else smooth = Math.min(smooth, required - 2);
-				if (smooth >= required) {
-					level++;
-					smooth = 0;
-				}
-				save();
+			finish: function (playback) {
+				considerUpgrade();
+				if (!remember || !BS.reportSceneQuality) return;
+				BS.reportSceneQuality({
+					scene: playback.scene,
+					step: playback.step,
+					total: playback.total,
+					start_height: playback.start_height,
+					end_height: playback.end_height,
+					next_height: heights[level],
+					drop_to_720_ms: drops[1],
+					drop_to_540_ms: drops[0],
+					measured_fps: measuredMs ? Math.round((1000 * frames) / measuredMs) : null,
+					rating: windows < 4 ? 'insufficient' : clean ? 'smooth' : 'uneven',
+					smooth: smooth,
+					failed720: failures[0],
+					failed1080: failures[1],
+					renderer_version: rendererVersion
+				});
 			}
 		};
 	};

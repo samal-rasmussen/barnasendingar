@@ -37,6 +37,27 @@ curl -s -X POST https://eu.posthog.com/api/projects/331417/query/ \
 
 Each row is one report. The row's timestamp is UTC.
 
+## Interlude resolution
+
+On Vercel each completed, normal-speed arrival or step also sends one `scene_quality` event. It uses the same random install ID, browser and screen dimensions as an error report, without the URL, episode, breadcrumbs or player settings. The demo, interrupted scenes and sleep loop send none. With `?debug`, the overlay lists the starting, ending and next heights even on localhost. Leave fullscreen to read it.
+
+Use the query API above with this HogQL to check the Samsung. Remove the Tizen condition for other devices.
+
+```sql
+select timestamp, properties.scene, properties.step, properties.total,
+       properties.start_height, properties.end_height, properties.next_height,
+       properties.drop_to_720_ms, properties.drop_to_540_ms, properties.measured_fps,
+       properties.rating, properties.smooth, properties.failed720, properties.failed1080
+from events
+where event = 'scene_quality' and properties.$raw_user_agent like '%Tizen%'
+  and timestamp > now() - interval 1 day
+order by timestamp desc limit 30
+```
+
+Step zero is the arrival. A complete three-episode trip normally has four rows. Heights are canvas pixels, independent of the TV screen and video stream. A drop time is the number of milliseconds from the start of this interlude, or null if that drop never happened. An upgrade changes only `next_height`, the choice for the next interlude.
+
+`measured_fps` averages sampled intervals before video loading, excluding hidden frames and gaps over 500 ms. The controller rates its latest uninterrupted measurement as smooth, uneven or insufficient. The remaining counters show progress and previous drops after the [quality decision](scene-animation.md#direct-a-frame).
+
 ## What A Report Holds
 
 In `properties`:

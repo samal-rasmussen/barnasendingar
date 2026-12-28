@@ -371,6 +371,7 @@
 				quietTimer = window.setTimeout(quiet, loadAt / speed);
 			}
 			var measure = speed === 1 && from < timeline.bedtime ? quality : undefined;
+			var startHeight = canvas.height;
 			if (measure) measure.begin();
 			var elapsed = 0;
 			advance = function (elapsedMS) {
@@ -390,7 +391,17 @@
 				function () {
 					stop();
 					quiet();
-					if (measure && stage) measure.finish();
+					if (measure && stage) {
+						// A promotion applies only to the next stage. Report the actual
+						// canvas before the episode callback can destroy it.
+						measure.finish({
+							scene: options.scene && stories[options.scene] ? options.scene : 'puffin',
+							step: from === 0 ? 0 : done + 1,
+							total: total,
+							start_height: startHeight,
+							end_height: canvas.height
+						});
+					}
 					show(to);
 					if (callback) callback();
 				},

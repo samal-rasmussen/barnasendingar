@@ -284,6 +284,35 @@
 			}
 		}
 
+		post('$exception', properties);
+	}
+
+	// Keep performance data separate from error context, URLs and breadcrumbs.
+	BS.reportSceneQuality = function (report) {
+		try {
+			if (debug) {
+				showInOverlay(
+					'Mynd ' +
+						report.step +
+						'/' +
+						report.total +
+						' · ' +
+						report.start_height +
+						'p → ' +
+						report.end_height +
+						'p · næstu ferð ' +
+						report.next_height +
+						'p'
+				);
+			}
+			if (reporting) post('scene_quality', report);
+		} catch (_error) {
+			// A blocked request must never interrupt the handoff to video.
+		}
+	};
+
+	/** @param {string} event @param {Object<string, unknown>} properties */
+	function post(event, properties) {
 		properties.distinct_id = getDistinctId();
 		properties.$process_person_profile = false;
 		properties.$raw_user_agent = window.navigator.userAgent;
@@ -292,7 +321,7 @@
 		var xhr = new XMLHttpRequest();
 		xhr.open('POST', posthogUrl, true);
 		xhr.setRequestHeader('Content-Type', 'application/json');
-		xhr.send(JSON.stringify({ token: posthogToken, event: '$exception', properties: properties }));
+		xhr.send(JSON.stringify({ token: posthogToken, event: event, properties: properties }));
 	}
 
 	/**

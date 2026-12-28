@@ -153,6 +153,7 @@ interface App {
 		) => boolean;
 	};
 	sceneQuality: (remember: boolean) => SceneQuality;
+	reportSceneQuality: (report: SceneQualityReport) => void;
 	sleepSound: { start: (night: string, session?: SceneAudio) => SleepSound };
 	scene: Scene;
 }
