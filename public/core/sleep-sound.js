@@ -17,10 +17,9 @@
 (function (window) {
 	'use strict';
 
-	// The global namespace is built up across many files and has no type.
-	var BS = /** @type {any} */ (window).BS;
+	var BS = window.BS;
 
-	BS.sleepSound = {};
+	var sleepSound = {};
 
 	/** @type {Object<string, Night>} */
 	var nights = { waves: playWaves, ripples: playRipples, wind: playWind };
@@ -32,8 +31,7 @@
 	 * @param {SceneAudio=} session
 	 * @returns {SleepSound}
 	 */
-	BS.sleepSound.start = function (night, session) {
-		/** @type {SceneAudio} */
+	sleepSound.start = function (night, session) {
 		var audio = session || BS.audio.open();
 		return {
 			breathe: function () {
@@ -159,4 +157,6 @@
 			q: 4
 		});
 	}
+
+	BS.sleepSound = sleepSound;
 })(window);

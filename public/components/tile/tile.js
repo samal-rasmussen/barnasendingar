@@ -1,33 +1,35 @@
 // @ts-check
+
+/**
+ * A button with a title and an image, opened with Enter/OK or a click.
+ * A "Sæð" marker shows when it is watched, and its length in minutes when
+ * that is given.
+ *
+ * @callback TileFactory
+ * @param {{
+ *   title: string,
+ *   image: string,
+ *   minutes?: number,
+ *   watched?: boolean,
+ *   onActivate: () => void
+ * }} options
+ * @returns {{
+ *   element: HTMLButtonElement,
+ *   setWatched: (watched: boolean) => void,
+ *   focus: () => void
+ * }}
+ */
 (function (window) {
 	'use strict';
 
-	// The global namespace is built up across many files and has no type.
-	var BS = /** @type {any} */ (window).BS;
+	/** @type {ComponentBS} */
+	var BS = window.BS;
 
 	BS.load('tile.html');
 
-	/**
-	 * A button with a title and an image, opened with Enter/OK or a click.
-	 * A "Sæð" marker shows when it is watched, and its length in minutes when
-	 * that is given.
-	 *
-	 * @param {{
-	 *   title: string,
-	 *   image: string,
-	 *   minutes?: number,
-	 *   watched?: boolean,
-	 *   onActivate: () => void
-	 * }} options
-	 * @returns {{
-	 *   element: HTMLButtonElement,
-	 *   setWatched: (watched: boolean) => void,
-	 *   focus: () => void
-	 * }}
-	 */
 	BS.components.tile = function (options) {
 		var view = BS.templates.clone('tile');
-		var element = /** @type {HTMLButtonElement} */ (view.element);
+		var element = view.element;
 
 		view.refs.title.textContent = options.title;
 		view.refs.image.src = options.image;

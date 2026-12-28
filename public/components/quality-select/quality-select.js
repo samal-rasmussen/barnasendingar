@@ -1,22 +1,25 @@
 // @ts-check
+
+/**
+ * A labelled select for picking a video quality level. It starts out
+ * disabled with only "Auto" until setLevels gets some levels.
+ *
+ * @callback QualitySelectFactory
+ * @param {{id: string, onChange: (level: number) => void}} options
+ *   onChange gets the chosen level index, or -1 for automatic.
+ * @returns {{element: HTMLElement, setLevels: (levels: QualityLevel[]) => void, destroy: () => void}}
+ */
 (function (window, document) {
 	'use strict';
 
-	// The global namespace is built up across many files and has no type.
-	var BS = /** @type {any} */ (window).BS;
+	/** @type {ComponentBS} */
+	var BS = window.BS;
 
 	BS.load('quality-select.html');
 
-	/**
-	 * A labelled select for picking a video quality level. It starts out
-	 * disabled with only "Auto" until setLevels gets some levels.
-	 *
-	 * @param {{id: string, onChange: (level: number) => void}} options
-	 *   onChange gets the chosen level index, or -1 for automatic.
-	 */
 	BS.components.qualitySelect = function (options) {
 		var view = BS.templates.clone('quality-select');
-		var select = /** @type {HTMLSelectElement} */ (view.refs.select);
+		var select = view.refs.select;
 
 		select.id = options.id;
 		view.refs.label.setAttribute('for', options.id);
@@ -35,7 +38,7 @@
 			 * Replaces the options with "Auto" plus one option per level, and
 			 * selects "Auto". With no levels the select is disabled.
 			 *
-			 * @param {Array<{height?: number, bitrate?: number}>} levels
+			 * @param {QualityLevel[]} levels
 			 */
 			setLevels: function (levels) {
 				var i;
@@ -71,7 +74,7 @@
 	}
 
 	/**
-	 * @param {{height?: number, bitrate?: number}} level
+	 * @param {QualityLevel} level
 	 * @param {number} index
 	 * @returns {string}
 	 */

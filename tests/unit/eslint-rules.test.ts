@@ -10,14 +10,14 @@ async function lint(extension: 'js' | 'html', code: string) {
 }
 
 test('an inline any cast needs a nearby explanation', async () => {
-	const cast = 'var BS = /** @type {any} */ (window).BS;\nBS.start();';
+	const cast = 'var Hls = /** @type {any} */ (window).Hls;\nHls.isSupported();';
 	const errors = await lint('js', '// @ts-check\n' + cast);
 	assert.deepEqual(
 		errors.map((error) => error.ruleId),
 		['project/explain-any']
 	);
 	assert.equal(errors[0].line, 2);
-	assert.deepEqual(await lint('js', '// The namespace has no shared type.\n' + cast), []);
+	assert.deepEqual(await lint('js', '// The vendored player has no declarations.\n' + cast), []);
 	assert.equal((await lint('js', '// An unrelated comment.\n\n' + cast)).length, 1);
 });
 
@@ -229,7 +229,7 @@ test('TypeScript any needs a comment on its line or directly above', async () =>
 	}
 	const file = 'tests/globals.d.ts';
 	assert.deepEqual(
-		await rules(file, 'interface Window {\n// Untyped namespace.\n BS: any;\n Hls: any;\n}'),
+		await rules(file, 'interface Window {\n// Untyped renderer.\n PIXI: any;\n Hls: any;\n}'),
 		['project/explain-any']
 	);
 	assert.deepEqual(await rules(file, '/**\n *\n */\ntype Result = any;'), ['project/explain-any']);

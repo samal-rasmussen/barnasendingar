@@ -2,22 +2,16 @@
 (function (window) {
 	'use strict';
 
-	// The global namespace is built up across many files and has no type.
-	var BS = /** @type {any} */ (window).BS;
-
-	/**
-	 * @typedef {import('../../scripts/shared-types').Show} Show
-	 * @typedef {import('../../scripts/shared-types').Episode} Episode
-	 */
+	var BS = window.BS;
 
 	/** @type {Show[]} */
 	var shows = [];
 	/** @type {Object<string, Show>} */
 	var showByTitle = {};
 
-	BS.data = {};
+	var data = {};
 
-	BS.data.loadShowsTimeoutMs = 20000;
+	data.loadShowsTimeoutMs = 20000;
 
 	/**
 	 * Loads the show catalogue. Until it has loaded, there are no shows. The
@@ -25,13 +19,9 @@
 	 *
 	 * @param {(error: ?Error) => void} callback
 	 */
-	BS.data.load = function (callback) {
+	data.load = function (callback) {
 		BS.http.getJson(
 			'/assets/shows.json',
-			/**
-			 * @param {?Error} error
-			 * @param {unknown=} result
-			 */
 			function (error, result) {
 				var i;
 				if (error) {
@@ -45,14 +35,14 @@
 				}
 				callback(null);
 			},
-			BS.data.loadShowsTimeoutMs
+			data.loadShowsTimeoutMs
 		);
 	};
 
 	/**
 	 * @returns {Show[]} every show, in catalogue order
 	 */
-	BS.data.getShows = function () {
+	data.getShows = function () {
 		return shows;
 	};
 
@@ -60,7 +50,7 @@
 	 * @param {string} title
 	 * @returns {Show|undefined}
 	 */
-	BS.data.getShow = function (title) {
+	data.getShow = function (title) {
 		return Object.prototype.hasOwnProperty.call(showByTitle, title)
 			? showByTitle[title]
 			: undefined;
@@ -73,7 +63,7 @@
 	 * @param {string} title
 	 * @returns {Episode|undefined}
 	 */
-	BS.data.getEpisode = function (show, title) {
+	data.getEpisode = function (show, title) {
 		var i;
 		for (i = 0; i < show.episodes.length; i += 1) {
 			if (show.episodes[i].title === title) {
@@ -91,7 +81,7 @@
 	 * @param {Episode} episode
 	 * @returns {Episode|undefined} undefined after the last episode
 	 */
-	BS.data.getNextEpisode = function (show, episode) {
+	data.getNextEpisode = function (show, episode) {
 		var i;
 		for (i = 0; i < show.episodes.length; i += 1) {
 			if (show.episodes[i] === episode || show.episodes[i].sortKey === episode.sortKey) {
@@ -107,11 +97,13 @@
 	 * @param {string} mediaId
 	 * @returns {string}
 	 */
-	BS.data.playlistUrl = function (mediaId) {
+	data.playlistUrl = function (mediaId) {
 		return (
 			'https://vod.kringvarp.fo/redirect/video/_definst_/smil:smil/video/' +
 			mediaId +
 			'.smil?type=m3u8'
 		);
 	};
+
+	BS.data = data;
 })(window);

@@ -9,12 +9,11 @@
 (function (window) {
 	'use strict';
 
-	// The global namespace is built up across many files and has no type.
-	var BS = /** @type {any} */ (window).BS;
+	/** @type {SceneBS} */
+	var BS = window.BS;
 
 	BS.load('lamb.html');
 
-	/** @type {SceneMotion} */
 	var motion = BS.scene.motion;
 	var moveTo = motion.moveTo;
 	var pointAt = motion.pointAt;

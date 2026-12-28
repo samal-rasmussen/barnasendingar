@@ -41,16 +41,16 @@
  *   playFrom: (time: number, rate: number, onTime: (time: number) => void, until?:number) => void,
  *   guides: (show: boolean) => void
  * }} ScenePlayer
+ * @typedef {{scene: string|undefined, total: number, done: number, asleepMs?: number}} SceneOptions
  */
 (function (window, document) {
 	'use strict';
 
-	// The global namespace is built up across many files and has no type.
-	var BS = /** @type {any} */ (window).BS;
+	/** @type {SceneBS} */
+	var BS = window.BS;
 
 	BS.load('scene.html');
 
-	/** @type {SceneMotion} */
 	var motion = BS.scene.motion;
 	var stageWidth = BS.scene.width;
 	var stageHeight = BS.scene.height;
@@ -65,7 +65,7 @@
 	 * BS.components.scene.dimAfterMs asleep the sound fades and the picture
 	 * darkens, for good.
 	 *
-	 * @param {{ scene: string, total: number, done: number, asleepMs?: number }} options
+	 * @param {SceneOptions} options
 	 *   scene is the name of the scene, the puffin's for an unknown one, total
 	 *   the steps of the whole trip and done those already taken. asleepMs is
 	 *   how long the animal has slept already, with every step done.
@@ -74,24 +74,23 @@
 	 *   The demo uses playFrom and seek on the same timeline. draw and
 	 *   seek pause playback and leave the episode count alone.
 	 */
-	BS.components.scene = function (options) {
+	function scene(options) {
 		var view = BS.templates.clone('scene');
-		var element = /** @type {HTMLElement} */ (view.element);
-		var caption = /** @type {HTMLElement} */ (view.refs.caption);
+		var element = view.element;
+		var caption = view.refs.caption;
 		var total = Math.max(options.total, 1);
 		var done = Math.min(Math.max(options.done, 0), total);
 		/** @type {Object<string,(total: number) => SceneStory>} */
 		var drawings = { puffin: BS.scene.flying, fish: BS.scene.eating, lamb: BS.scene.jumping };
+		var name = options.scene;
 		var drawing = (
-			Object.prototype.hasOwnProperty.call(drawings, options.scene)
-				? drawings[options.scene]
+			name && Object.prototype.hasOwnProperty.call(drawings, name)
+				? drawings[name]
 				: drawings.puffin
 		)(total);
 
-		/** @type {(steps: number) => void} */
 		var setSky = BS.scene.landscape(view.refs.landscape, view.refs.shade, total);
 		var timing = drawing.timing;
-		/** @type {SceneTimeline} */
 		var timeline = BS.scene.timeline(total, timing);
 		var lastDone = -1;
 		var lastAction = '';
@@ -136,7 +135,7 @@
 		/** @returns {SceneAudio} */
 		function listen() {
 			if (!audio) {
-				var session = /** @type {SceneAudio} */ (BS.audio.open(animalVolume, landscapeVolume));
+				var session = BS.audio.open(animalVolume, landscapeVolume);
 				audio = session;
 				atmosphere = BS.scene.ambience(session, drawing.night, timeline.duration);
 				unlock();
@@ -364,9 +363,7 @@
 			}
 
 			var session = listen();
-			/** @type {SceneCue[]} */
 			var cues = BS.scene.score(drawing, timeline, total, from, to);
-			/** @type {(position:number)=>void} */
 			var playSounds = BS.scene.track(session, cues, drawing.night, speed);
 			// Samsung stalls if sound overlaps the waiting video. Use the
 			// reaction after landing to fade, disconnect, then load. A skipped
@@ -498,11 +495,9 @@
 				return { label: beat.label, time: timeline.hold + beat.time };
 			}),
 			cueTimes: function () {
-				return BS.scene
-					.score(drawing, timeline, total, 0, timeline.duration)
-					.map(function (/** @type {SceneCue} */ cue) {
-						return cue.time;
-					});
+				return BS.scene.score(drawing, timeline, total, 0, timeline.duration).map(function (cue) {
+					return cue.time;
+				});
 			},
 			mix: function (animal, landscape) {
 				animalVolume = animal;
@@ -567,12 +562,13 @@
 				document.removeEventListener('webkitfullscreenchange', fit);
 			}
 		};
-	};
+	}
 
 	// Every movement and pause is this many times faster. Tests raise it.
-	BS.components.scene.speed = 1;
+	scene.speed = 1;
 
 	// How long the animal sleeps before the picture darkens and the sound
 	// fades. In real time, whatever the speed. Tests shorten it.
-	BS.components.scene.dimAfterMs = 3 * 60 * 1000;
+	scene.dimAfterMs = 3 * 60 * 1000;
+	BS.components.scene = scene;
 })(window, document);

@@ -14,8 +14,9 @@
  */
 (function (window, document) {
 	'use strict';
-	// The global namespace is built up across many files and has no type.
-	var BS = /** @type {any} */ (window).BS;
+
+	/** @type {SceneBS} */
+	var BS = window.BS;
 
 	/** @param {CanvasRenderingContext2D} ctx */
 	function lambBrush(ctx) {

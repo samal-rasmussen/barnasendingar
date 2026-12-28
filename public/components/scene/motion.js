@@ -17,8 +17,8 @@
 (function (window) {
 	'use strict';
 
-	// The global namespace is built up across many files and has no type.
-	var BS = /** @type {any} */ (window).BS;
+	/** @type {SceneBS} */
+	var BS = window.BS;
 
 	/**
 	 * Ease out to a key pose and back. Times outside the beat give zero.
@@ -144,5 +144,12 @@
 		pointAt: pointAt
 	};
 	// Private to the scripts in this folder. Pages use BS.components.scene.
-	BS.scene = { motion: motion, width: 960, height: 540, margin: 24, maxSteps: 12 };
+	// The other scene scripts add the drawings and playback helpers.
+	BS.scene = /** @type {SceneBS['scene']} */ ({
+		motion: motion,
+		width: 960,
+		height: 540,
+		margin: 24,
+		maxSteps: 12
+	});
 })(window);

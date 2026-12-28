@@ -1,60 +1,64 @@
 // @ts-check
+
+/**
+ * @typedef {{height?: number, bitrate?: number}} QualityLevel
+ *   The parts of an hls.js quality level that callers use.
+ */
+
+/**
+ * A video player for HLS streams. It plays through hls.js where the
+ * browser supports it, otherwise through the browser's own HLS support,
+ * and otherwise shows a message. It starts playback and asks for
+ * fullscreen once a stream is ready. The player's element goes fullscreen,
+ * not the <video>, because nothing can be drawn over a fullscreen <video>.
+ *
+ * @callback PlayerFactory
+ * @param {{
+ *   onEnded: () => void,
+ *   onLevels: (levels: QualityLevel[]) => void,
+ *   onTime?: (position: number, duration: number) => void,
+ *   onFullscreenChange?: (fullscreen: boolean) => void
+ * }} options
+ *   onLevels gets the quality levels of the stream: none when a source
+ *   starts loading, then the stream's levels once hls.js has read them.
+ *   onTime is called several times a second during playback, and after a
+ *   seek, with the position and the duration (NaN until known) in seconds.
+ *   onFullscreenChange is called when the player has entered or left
+ *   fullscreen, whoever asked for it.
+ * @returns {{
+ *   element: HTMLElement,
+ *   load: (source: {src: string, poster?: string, autoplay?: boolean}) => void,
+ *   unload: () => void,
+ *   play: () => void,
+ *   showMessage: (text: string) => void,
+ *   showOverlay: (content: Element) => void,
+ *   hideOverlay: () => void,
+ *   setLevel: (index: number) => void,
+ *   requestFullscreen: (options?: {refusalExpected?: boolean}) => void,
+ *   exitFullscreen: () => void,
+ *   focus: () => boolean,
+ *   destroy: () => void
+ * }}
+ */
 (function (window, document) {
 	'use strict';
 
-	// The global namespace is built up across many files and has no type.
-	var BS = /** @type {any} */ (window).BS;
+	/** @type {ComponentBS} */
+	var BS = window.BS;
 
 	BS.load('player.html');
 
 	/**
-	 * @typedef {{height?: number, bitrate?: number}} Level
-	 *   The parts of an hls.js quality level that callers use.
-	 *
 	 * @typedef {{fatal?: boolean, type?: string, details?: string}} HlsErrorData
 	 *   The parts of an hls.js error event that the player uses.
 	 */
 
-	/**
-	 * A video player for HLS streams. It plays through hls.js where the
-	 * browser supports it, otherwise through the browser's own HLS support,
-	 * and otherwise shows a message. It starts playback and asks for
-	 * fullscreen once a stream is ready. The player's element goes fullscreen,
-	 * not the <video>, because nothing can be drawn over a fullscreen <video>.
-	 *
-	 * @param {{
-	 *   onEnded: () => void,
-	 *   onLevels: (levels: Level[]) => void,
-	 *   onTime?: (position: number, duration: number) => void,
-	 *   onFullscreenChange?: (fullscreen: boolean) => void
-	 * }} options
-	 *   onLevels gets the quality levels of the stream: none when a source
-	 *   starts loading, then the stream's levels once hls.js has read them.
-	 *   onTime is called several times a second during playback, and after a
-	 *   seek, with the position and the duration (NaN until known) in seconds.
-	 *   onFullscreenChange is called when the player has entered or left
-	 *   fullscreen, whoever asked for it.
-	 * @returns {{
-	 *   element: HTMLElement,
-	 *   load: (source: {src: string, poster?: string, autoplay?: boolean}) => void,
-	 *   unload: () => void,
-	 *   play: () => void,
-	 *   showMessage: (text: string) => void,
-	 *   showOverlay: (content: Element) => void,
-	 *   hideOverlay: () => void,
-	 *   setLevel: (index: number) => void,
-	 *   requestFullscreen: (options?: {refusalExpected?: boolean}) => void,
-	 *   exitFullscreen: () => void,
-	 *   focus: () => boolean,
-	 *   destroy: () => void
-	 * }}
-	 */
 	BS.components.player = function (options) {
 		var view = BS.templates.clone('player');
-		var element = /** @type {HTMLElement} */ (view.element);
-		var video = /** @type {HTMLVideoElement} */ (view.refs.video);
-		var message = /** @type {HTMLElement} */ (view.refs.message);
-		var overlay = /** @type {HTMLElement} */ (view.refs.overlay);
+		var element = view.element;
+		var video = view.refs.video;
+		var message = view.refs.message;
+		var overlay = view.refs.overlay;
 		// The hls.js instance. The vendored library has no types.
 		/** @type {any} */
 		var hls = null;
@@ -583,7 +587,7 @@
 	 * @param {any} Hls the hls.js constructor, which has no types
 	 * @param {HTMLVideoElement} video
 	 * @param {string} src
-	 * @param {(levels: Level[]) => void} onReady called once the stream's
+	 * @param {(levels: QualityLevel[]) => void} onReady called once the stream's
 	 *   levels are known
 	 * @param {(level: number) => void} onLevelSwitched called with the index
 	 *   of each quality level hls.js switches to

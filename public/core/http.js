@@ -2,10 +2,9 @@
 (function (window) {
 	'use strict';
 
-	// The global namespace is built up across many files and has no type.
-	var BS = /** @type {any} */ (window).BS;
+	var BS = window.BS;
 
-	BS.http = {};
+	var http = {};
 
 	/**
 	 * Loads a text file. The callback is called exactly once, with an error
@@ -16,7 +15,7 @@
 	 * @param {(error: ?Error, text?: string) => void} callback
 	 * @param {number=} timeoutMs
 	 */
-	BS.http.getText = function (url, callback, timeoutMs) {
+	http.getText = function (url, callback, timeoutMs) {
 		var xhr = new XMLHttpRequest();
 		var finished = false;
 		/** @type {?number} */
@@ -78,13 +77,9 @@
 	 * @param {(error: ?Error, result?: unknown) => void} callback
 	 * @param {number=} timeoutMs
 	 */
-	BS.http.getJson = function (url, callback, timeoutMs) {
-		BS.http.getText(
+	http.getJson = function (url, callback, timeoutMs) {
+		http.getText(
 			url,
-			/**
-			 * @param {?Error} error
-			 * @param {string=} text
-			 */
 			function (error, text) {
 				var result;
 				if (error) {
@@ -105,4 +100,6 @@
 			timeoutMs
 		);
 	};
+
+	BS.http = http;
 })(window);

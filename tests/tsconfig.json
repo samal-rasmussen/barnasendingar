@@ -11,7 +11,10 @@
 		"allowImportingTsExtensions": true,
 		"verbatimModuleSyntax": true,
 		"erasableSyntaxOnly": true,
-		"resolveJsonModule": true
+		"resolveJsonModule": true,
+		"moduleDetection": "legacy",
+		"allowJs": true
 	},
-	"include": ["**/*.ts", "../playwright.config.ts"]
+	"include": ["**/*.ts", "../playwright.config.ts", "../public/**/*.js", "../scripts/types/bs.ts"],
+	"exclude": ["../public/vendor"]
 }

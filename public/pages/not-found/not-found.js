@@ -2,8 +2,7 @@
 (function (window) {
 	'use strict';
 
-	// The global namespace is built up across many files and has no type.
-	var BS = /** @type {any} */ (window).BS;
+	var BS = window.BS;
 
 	BS.load('not-found.html');
 

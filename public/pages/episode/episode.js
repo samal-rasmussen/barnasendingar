@@ -2,15 +2,9 @@
 (function (window, document) {
 	'use strict';
 
-	// The global namespace is built up across many files and has no type.
-	var BS = /** @type {any} */ (window).BS;
+	var BS = window.BS;
 
 	BS.load('episode.html');
-
-	/**
-	 * @typedef {import('../../../scripts/shared-types').Show} Show
-	 * @typedef {import('../../../scripts/shared-types').Episode} Episode
-	 */
 
 	// A position this many seconds or more after the last one is a seek, not
 	// playback.
@@ -36,10 +30,10 @@
 		var videoDuration = NaN;
 		var playedSec = 0;
 		var endCounted = false;
-		// The scene that shows over the video, if any: a component, which has
-		// no shared type. tripOver is true once it shows the end of the trip,
+		// The scene that shows over the video, if any.
+		// tripOver is true once it shows the end of the trip,
 		// and stopWaiting then stops waiting for the app to wake.
-		/** @type {any} */
+		/** @type {ScenePlayer|null} */
 		var scene = null;
 		var tripOver = false;
 		var fullscreen = false;
@@ -47,17 +41,12 @@
 		var stopWaiting = null;
 		var quality = BS.components.qualitySelect({
 			id: 'quality-selector',
-			/** @param {number} level */
 			onChange: function (level) {
 				player.setLevel(level);
 			}
 		});
 		var player = BS.components.player({
 			onLevels: quality.setLevels,
-			/**
-			 * @param {number} position
-			 * @param {number} duration
-			 */
 			onTime: function (position, duration) {
 				var step = position - lastPosition;
 				lastPosition = position;
@@ -67,7 +56,6 @@
 					BS.limit.played(step);
 				}
 			},
-			/** @param {boolean} isFullscreen */
 			onFullscreenChange: function (isFullscreen) {
 				fullscreen = isFullscreen;
 				if (tripOver && !fullscreen) {
@@ -104,7 +92,7 @@
 					tookStep = false;
 				}
 				if (tookStep) {
-					showScene(nextEpisode, 1);
+					scene = showScene(nextEpisode, 1);
 				}
 				if (nextEpisode && nextEpisode.mediaId) {
 					// Same player, new address: keeps fullscreen (see player.load).
@@ -163,17 +151,19 @@
 			var trip = BS.limit.getTrip();
 			var plan = BS.limit.plan(show, nextEpisode);
 			if (trip && plan) {
-				scene = BS.components.scene({
+				var overlay = BS.components.scene({
 					scene: trip.scene,
 					total: plan.total,
 					done: plan.done - stepsToTake
 				});
-				player.showOverlay(scene.element);
+				player.showOverlay(overlay.element);
+				return overlay;
 			}
+			return null;
 		}
 
 		function hideScene() {
-			scene.destroy();
+			if (scene) scene.destroy();
 			scene = null;
 			player.hideOverlay();
 		}
@@ -195,9 +185,10 @@
 				BS.limit.started(episode);
 				trip = BS.limit.getTrip();
 				if (trip && trip.isNew) {
-					showScene(episode, 0);
+					return showScene(episode, 0);
 				}
 			}
+			return null;
 		}
 
 		/**
@@ -209,15 +200,16 @@
 		function endTrip(tookStep) {
 			tripOver = true;
 			if (tookStep) {
-				showScene(undefined, 1);
+				scene = showScene(undefined, 1);
 			}
 			if (!scene) {
 				showSleepPage();
 				return;
 			}
 			stopWaiting = BS.pages.sleep.whenAwake(showSleepPage);
-			scene.step(function () {
-				scene.fallAsleep(function () {
+			var bedtime = scene;
+			bedtime.step(function () {
+				bedtime.fallAsleep(function () {
 					if (!fullscreen) {
 						showSleepPage();
 					}
@@ -322,7 +314,7 @@
 
 		document.addEventListener('keydown', onKeyDown);
 		root.appendChild(view.fragment);
-		showArrival();
+		scene = showArrival();
 		showEpisode(episode);
 		if (scene) {
 			scene.arrive(playAfterScene, loadEpisode);

@@ -2,12 +2,11 @@
 (function (window) {
 	'use strict';
 
-	// The global namespace is built up across many files and has no type.
-	var BS = /** @type {any} */ (window).BS;
+	/** @type {SceneBS} */
+	var BS = window.BS;
 
 	BS.load('landscape.html');
 
-	/** @type {SceneMotion} */
 	var motion = BS.scene.motion;
 	var ease = motion.ease;
 	var part = motion.part;

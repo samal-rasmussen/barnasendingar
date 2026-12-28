@@ -2,8 +2,7 @@
 (function (window, document) {
 	'use strict';
 
-	// The global namespace is built up across many files and has no type.
-	var BS = /** @type {any} */ (window).BS;
+	var BS = window.BS;
 
 	/** @type {string[]} */
 	var urls = [];
@@ -14,9 +13,9 @@
 	/** @type {Object<string, HTMLTemplateElement>} */
 	var templatesById = {};
 
-	BS.templates = {};
+	var templates = {};
 
-	BS.templates.loadTimeoutMs = 20000;
+	templates.loadTimeoutMs = 20000;
 
 	/**
 	 * Adds an HTML file to load at startup. Each component and page script
@@ -45,7 +44,7 @@
 	 *
 	 * @param {(error: ?Error) => void} callback
 	 */
-	BS.templates.load = function (callback) {
+	templates.load = function (callback) {
 		/** @type {string[]} */
 		var pending = [];
 		/** @type {number} */
@@ -83,10 +82,6 @@
 		function loadOne(url) {
 			BS.http.getText(
 				url,
-				/**
-				 * @param {?Error} error
-				 * @param {string=} text
-				 */
 				function (error, text) {
 					if (finished) {
 						return;
@@ -102,7 +97,7 @@
 						addAll();
 					}
 				},
-				BS.templates.loadTimeoutMs
+				templates.loadTimeoutMs
 			);
 		}
 
@@ -156,10 +151,11 @@
 	 * - element: the first element in the template, for single-root templates.
 	 * - refs: every element with a data-ref attribute, keyed by its value.
 	 *
-	 * @param {string} id
-	 * @returns {{fragment: DocumentFragment, element: HTMLElement, refs: Object<string, Element>}}
+	 * @template {string} Id
+	 * @param {Id} id
+	 * @returns {TemplateView<Id>}
 	 */
-	BS.templates.clone = function (id) {
+	templates.clone = function (id) {
 		var template = templatesById[id];
 		var fragment;
 		/** @type {?Node} */
@@ -190,10 +186,13 @@
 			refs[/** @type {string} */ (node.getAttribute('data-ref'))] = node;
 		}
 
-		return {
+		// The template's markup determines the root and the types of its refs.
+		return /** @type {TemplateView<Id>} */ ({
 			fragment: fragment,
-			element: /** @type {HTMLElement} */ (element),
+			element: element,
 			refs: refs
-		};
+		});
 	};
+
+	BS.templates = templates;
 })(window, document);

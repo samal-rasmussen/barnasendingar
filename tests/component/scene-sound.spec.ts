@@ -11,9 +11,9 @@ test('a landing sounds on contact even without the recordings, and seeking cance
 	const result = await page.evaluate(async () => {
 		const scene = window.BS.components.scene({ scene: 'lamb', done: 0, total: 3 });
 		document.getElementById('root')!.appendChild(scene.element);
-		const contact =
-			scene.timeline.start(1) +
-			scene.beats.find((beat: { label: string }) => beat.label === 'Lendir').time;
+		const landing = scene.beats.find((beat) => beat.label === 'Lendir');
+		if (!landing) throw new Error('Missing landing beat');
+		const contact = scene.timeline.start(1) + landing.time;
 		async function render(animal: number, outside: number, cancel = false) {
 			const context = new OfflineAudioContext(1, 24000, 48000);
 			Object.defineProperty(context, 'state', { value: 'running' });

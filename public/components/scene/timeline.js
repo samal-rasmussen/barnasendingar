@@ -9,8 +9,8 @@
 (function (window) {
 	'use strict';
 
-	// The global namespace is built up across many files and has no type.
-	var BS = /** @type {any} */ (window).BS;
+	/** @type {SceneBS} */
+	var BS = window.BS;
 
 	/**
 	 * The episode page plays one stretch. The demo can visit the same

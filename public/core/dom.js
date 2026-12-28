@@ -2,10 +2,9 @@
 (function (window, document) {
 	'use strict';
 
-	// The global namespace is built up across many files and has no type.
-	var BS = /** @type {any} */ (window).BS;
+	var BS = window.BS;
 
-	BS.dom = {};
+	var dom = {};
 
 	/**
 	 * Puts element where placeholder is, and removes placeholder. Pages use it
@@ -14,7 +13,7 @@
 	 * @param {Element} placeholder
 	 * @param {Element} element
 	 */
-	BS.dom.replace = function (placeholder, element) {
+	dom.replace = function (placeholder, element) {
 		var parent = placeholder.parentNode;
 		if (!parent) {
 			throw new Error('BS.dom.replace: the placeholder has no parent.');
@@ -27,7 +26,7 @@
 	 *
 	 * @param {Element} element
 	 */
-	BS.dom.clear = function (element) {
+	dom.clear = function (element) {
 		while (element.firstChild) {
 			element.removeChild(element.firstChild);
 		}
@@ -40,7 +39,7 @@
 	 * @param {Element} button
 	 * @param {boolean} lit
 	 */
-	BS.dom.setLit = function (button, lit) {
+	dom.setLit = function (button, lit) {
 		button.classList.toggle('button-lit', lit);
 		button.setAttribute('aria-pressed', String(lit));
 	};
@@ -53,9 +52,11 @@
 	 *
 	 * @type {(...parts: string[]) => void}
 	 */
-	BS.dom.setTitle = function () {
+	dom.setTitle = function () {
 		var all = Array.prototype.slice.call(arguments);
 		all.push('Barnasendingar');
 		document.title = all.join(' - ');
 	};
+
+	BS.dom = dom;
 })(window, document);

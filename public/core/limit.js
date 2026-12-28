@@ -1,9 +1,15 @@
 // @ts-check
+
+/**
+ * @typedef {{unit: 'episodes'|'minutes'|'none', amount: number}} LimitChoice
+ *   The amount is 0 when the unit is 'none'.
+ * @typedef {LimitChoice & {askAtStart: boolean}} LimitSettings
+ * @typedef {{scene: string|undefined, episodes: number, isNew: boolean, asleepMs: number|undefined}} TripProgress
+ */
 (function (window) {
 	'use strict';
 
-	// The global namespace is built up across many files and has no type.
-	var BS = /** @type {any} */ (window).BS;
+	var BS = window.BS;
 	var storageKey = 'limit';
 
 	// With a limit in minutes, how far past it an episode may end.
@@ -20,15 +26,15 @@
 	 * questions and report what plays; nothing here touches the DOM. See
 	 * docs/tv-time-limit-plan.md for the rules and the words used.
 	 */
-	BS.limit = {};
+	var limit = {};
 
 	// How long without playing ends a trip, running or asleep.
-	BS.limit.restMs = 2 * 60 * 60 * 1000;
+	limit.restMs = 2 * 60 * 60 * 1000;
 
 	/**
 	 * @returns {number} the time in milliseconds; tests replace it
 	 */
-	BS.limit.now = function () {
+	limit.now = function () {
 		return Date.now();
 	};
 
@@ -36,21 +42,11 @@
 	 * @returns {number} from 0 up to but not including 1, to pick a trip's
 	 *   scene with; tests replace it
 	 */
-	BS.limit.random = function () {
+	limit.random = function () {
 		return Math.random();
 	};
 
 	/**
-	 * @typedef {import('../../scripts/shared-types').Show} Show
-	 * @typedef {import('../../scripts/shared-types').Episode} Episode
-	 *
-	 * @typedef {'episodes'|'minutes'|'none'} Unit
-	 *
-	 * @typedef {object} Settings
-	 * @property {Unit} unit
-	 * @property {number} amount 0 when the unit is 'none'
-	 * @property {boolean} askAtStart
-	 *
 	 * @typedef {object} Trip
 	 * @property {string=} scene missing without a limit
 	 * @property {number} episodes counted so far
@@ -62,7 +58,7 @@
 	 * @property {number=} asleepAt when it fell asleep, missing while awake
 	 *
 	 * @typedef {object} State what is stored
-	 * @property {Unit} unit
+	 * @property {LimitChoice['unit']} unit
 	 * @property {number} amount
 	 * @property {boolean} askAtStart
 	 * @property {string=} code
@@ -95,7 +91,7 @@
 
 	/**
 	 * @param {any} stored unvalidated JSON from localStorage
-	 * @returns {Settings} no limit where the stored one makes no sense
+	 * @returns {LimitSettings} no limit where the stored one makes no sense
 	 */
 	function toSettings(stored) {
 		var amount = positive(stored.amount);
@@ -139,7 +135,7 @@
 	 * @param {string=} event what happened, noted for error reports if it was saved
 	 */
 	function save(state, event) {
-		lastSavedAt = BS.limit.now();
+		lastSavedAt = limit.now();
 		saveFailed = !BS.storage.write(storageKey, state);
 		if (saveFailed) {
 			return;
@@ -159,7 +155,7 @@
 		var others = scenes.filter(function (scene) {
 			return scene !== lastScene;
 		});
-		return others[Math.floor(BS.limit.random() * others.length)];
+		return others[Math.floor(limit.random() * others.length)];
 	}
 
 	/**
@@ -168,7 +164,7 @@
 	 */
 	function setAsleep(trip, asleep) {
 		trip.asleep = asleep;
-		trip.asleepAt = asleep ? BS.limit.now() : undefined;
+		trip.asleepAt = asleep ? limit.now() : undefined;
 	}
 
 	/**
@@ -207,15 +203,16 @@
 	function load() {
 		// Unvalidated: storage can hold anything.
 		var stored = BS.storage.read(storageKey);
+		var code = String(stored.code);
 		var settings = toSettings(stored);
-		var now = BS.limit.now();
+		var now = limit.now();
 		var picked;
 		/** @type {State} */
 		var state = {
 			unit: settings.unit,
 			amount: settings.amount,
 			askAtStart: settings.askAtStart,
-			code: /^\d{4}$/.test(stored.code) ? String(stored.code) : undefined,
+			code: /^\d{4}$/.test(code) ? code : undefined,
 			lastScene: text(stored.lastScene),
 			trip: toTrip(stored.trip)
 		};
@@ -236,7 +233,7 @@
 			state.trip.lastPlayedAt = Math.min(state.trip.lastPlayedAt, now);
 			state.trip.asleepAt = state.trip.asleepAt && now;
 			save(state);
-		} else if (now - state.trip.lastPlayedAt > BS.limit.restMs) {
+		} else if (now - state.trip.lastPlayedAt > limit.restMs) {
 			state.trip = undefined;
 			save(state, 'trip over, nothing played for a while');
 		} else if (picked) {
@@ -253,7 +250,7 @@
 		return {
 			episodes: 0,
 			playedSeconds: 0,
-			lastPlayedAt: BS.limit.now(),
+			lastPlayedAt: limit.now(),
 			extraEpisodes: 0,
 			asleep: false
 		};
@@ -340,18 +337,18 @@
 	}
 
 	/**
-	 * @param {Settings} settings
+	 * @param {LimitSettings} settings
 	 * @returns {string} the limit as error reports show it
 	 */
 	function describe(settings) {
-		var limit = settings.unit === 'none' ? 'off' : settings.amount + ' ' + settings.unit;
-		return settings.askAtStart ? limit + ', asks at start' : limit;
+		var amount = settings.unit === 'none' ? 'off' : settings.amount + ' ' + settings.unit;
+		return settings.askAtStart ? amount + ', asks at start' : amount;
 	}
 
 	/**
-	 * @returns {Settings}
+	 * @returns {LimitSettings}
 	 */
-	BS.limit.getSettings = function () {
+	limit.getSettings = function () {
 		return toSettings(load());
 	};
 
@@ -360,9 +357,9 @@
 	 * under the new limit; a sleeping one stays asleep, unless the limit is
 	 * removed.
 	 *
-	 * @param {Settings} settings
+	 * @param {LimitSettings} settings
 	 */
-	BS.limit.setSettings = function (settings) {
+	limit.setSettings = function (settings) {
 		var state = load();
 		var wanted = toSettings(settings);
 		state.unit = wanted.unit;
@@ -370,14 +367,14 @@
 		state.askAtStart = wanted.askAtStart;
 		fitTripToSettings(state);
 		save(state, 'set to ' + describe(state));
-		BS.setErrorContext('limit', describe(BS.limit.getSettings()));
+		BS.setErrorContext('limit', describe(limit.getSettings()));
 	};
 
 	/**
 	 * @returns {'off'|'awake'|'asleep'} 'off' only with no limit and no
 	 *   asking at the start
 	 */
-	BS.limit.status = function () {
+	limit.status = function () {
 		var state = load();
 		if (!isOn(state)) {
 			return 'off';
@@ -392,7 +389,7 @@
 	 *
 	 * @returns {boolean}
 	 */
-	BS.limit.needsStart = function () {
+	limit.needsStart = function () {
 		var state = load();
 		return state.askAtStart && !state.trip && !saveFailed;
 	};
@@ -400,20 +397,20 @@
 	/**
 	 * @returns {boolean} whether there is a trip, running or asleep
 	 */
-	BS.limit.hasTrip = function () {
+	limit.hasTrip = function () {
 		return !!load().trip;
 	};
 
 	/**
 	 * What a page needs to know to show the trip as a scene.
 	 *
-	 * @returns {?{scene: string|undefined, episodes: number, isNew: boolean, asleepMs: number|undefined}}
+	 * @returns {?TripProgress}
 	 *   the trip, running or asleep, or null if there is none. scene is
 	 *   missing without a limit, episodes is how many are counted so far,
 	 *   isNew is true until something has played, and asleepMs is how long it
 	 *   has been asleep, missing while it runs.
 	 */
-	BS.limit.getTrip = function () {
+	limit.getTrip = function () {
 		var trip = load().trip;
 		if (!trip) {
 			return null;
@@ -422,7 +419,7 @@
 			scene: trip.scene,
 			episodes: trip.episodes,
 			isNew: isNew(trip),
-			asleepMs: trip.asleepAt && BS.limit.now() - trip.asleepAt
+			asleepMs: trip.asleepAt && limit.now() - trip.asleepAt
 		};
 	};
 
@@ -433,7 +430,7 @@
 	 * @param {Episode} episode
 	 * @returns {boolean}
 	 */
-	BS.limit.mayStart = function (episode) {
+	limit.mayStart = function (episode) {
 		var state = load();
 		return !state.trip || fits(state, state.trip, episode.durationSec);
 	};
@@ -443,7 +440,7 @@
 	 *
 	 * @param {Episode} episode
 	 */
-	BS.limit.started = function (episode) {
+	limit.started = function (episode) {
 		var state = load();
 		if (isOn(state)) {
 			ensureTrip(state, episode);
@@ -457,9 +454,9 @@
 	 *
 	 * @param {number} seconds
 	 */
-	BS.limit.played = function (seconds) {
+	limit.played = function (seconds) {
 		var state = load();
-		var now = BS.limit.now();
+		var now = limit.now();
 		var trip;
 		if (!isOn(state) || !positive(seconds)) {
 			return;
@@ -482,7 +479,7 @@
 	 *
 	 * @param {number|undefined} durationSec its length, if known
 	 */
-	BS.limit.ended = function (durationSec) {
+	limit.ended = function (durationSec) {
 		var state = load();
 		var trip;
 		if (!isOn(state)) {
@@ -493,7 +490,7 @@
 			return;
 		}
 		countEpisode(trip);
-		trip.lastPlayedAt = BS.limit.now();
+		trip.lastPlayedAt = limit.now();
 		trip.lastDurationSec = positive(durationSec);
 		save(state, 'episode ' + trip.episodes + ' ended');
 	};
@@ -504,7 +501,7 @@
 	 *
 	 * @param {number} fractionPlayed 0 to 1
 	 */
-	BS.limit.left = function (fractionPlayed) {
+	limit.left = function (fractionPlayed) {
 		var state = load();
 		if (!state.trip || state.trip.asleep) {
 			return;
@@ -527,7 +524,7 @@
 	 *   started; undefined after the last in the show
 	 * @returns {?{done: number, total: number}} null with no limit
 	 */
-	BS.limit.plan = function (show, episode) {
+	limit.plan = function (show, episode) {
 		var state = load();
 		var trip = state.trip || newTrip();
 		var done = trip.episodes;
@@ -551,7 +548,7 @@
 	/**
 	 * Ends the running trip. Does nothing without a limit or a trip.
 	 */
-	BS.limit.sleep = function () {
+	limit.sleep = function () {
 		var state = load();
 		if (state.unit === 'none' || !state.trip || state.trip.asleep) {
 			return;
@@ -564,7 +561,7 @@
 	/**
 	 * Clears the trip, running or asleep. The next episode starts a new one.
 	 */
-	BS.limit.reset = function () {
+	limit.reset = function () {
 		var state = load();
 		if (state.trip) {
 			state.trip = undefined;
@@ -576,7 +573,7 @@
 	 * Wakes a sleeping app for exactly one more episode. Does nothing while
 	 * a trip is running.
 	 */
-	BS.limit.oneMore = function () {
+	limit.oneMore = function () {
 		var state = load();
 		if (state.trip && state.trip.asleep) {
 			setAsleep(state.trip, false);
@@ -588,7 +585,7 @@
 	/**
 	 * @returns {boolean} whether the parents have chosen a code
 	 */
-	BS.limit.hasCode = function () {
+	limit.hasCode = function () {
 		return load().code !== undefined;
 	};
 
@@ -596,7 +593,7 @@
 	 * @param {string} code
 	 * @returns {boolean} false also when no code is chosen
 	 */
-	BS.limit.checkCode = function (code) {
+	limit.checkCode = function (code) {
 		var chosen = load().code;
 		return chosen !== undefined && chosen === code;
 	};
@@ -604,11 +601,12 @@
 	/**
 	 * @param {string} code four digits
 	 */
-	BS.limit.setCode = function (code) {
+	limit.setCode = function (code) {
 		var state = load();
 		state.code = code;
 		save(state);
 	};
 
-	BS.setErrorContext('limit', describe(BS.limit.getSettings()));
+	BS.limit = limit;
+	BS.setErrorContext('limit', describe(limit.getSettings()));
 })(window);

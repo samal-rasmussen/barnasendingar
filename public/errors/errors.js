@@ -2,10 +2,8 @@
 (function (window, document) {
 	'use strict';
 
-	// The global namespace is built up across many files and has no type.
-	var BS = /** @type {any} */ (window).BS || {};
-	// Window has no declaration for the BS property we set here.
-	/** @type {any} */ (window).BS = BS;
+	var BS = window.BS || {};
+	window.BS = BS;
 
 	/**
 	 * Error reporting, for finding out what goes wrong on the TV.
@@ -22,7 +20,7 @@
 	 * DOM, so it also catches errors in the scripts after it. It must never
 	 * throw itself.
 	 */
-	BS.errors = {};
+	var errors = {};
 
 	var posthogUrl = 'https://eu.i.posthog.com/i/v0/e/';
 	// A PostHog project API key can only send events, so it is public.
@@ -84,7 +82,7 @@
 	 * @param {unknown} error what was thrown or failed, if anything
 	 * @param {boolean=} uncaught true for errors no code caught
 	 */
-	BS.errors.report = function (message, error, uncaught) {
+	errors.report = function (message, error, uncaught) {
 		var details = describe(error);
 		var value = details ? message + ' ' + details : message;
 		try {
@@ -106,7 +104,7 @@
 	 *
 	 * @param {string} text
 	 */
-	BS.errors.note = function (text) {
+	errors.note = function (text) {
 		try {
 			breadcrumbs.push(new Date().toTimeString().slice(0, 8) + ' ' + text);
 			if (breadcrumbs.length > maxBreadcrumbs) {
@@ -123,9 +121,11 @@
 	 * @param {string} name
 	 * @param {string} value
 	 */
-	BS.errors.setContext = function (name, value) {
+	errors.setContext = function (name, value) {
 		context[name] = value;
 	};
+
+	BS.errors = errors;
 
 	/**
 	 * Promises that fail with nothing to handle the failure. The LG's

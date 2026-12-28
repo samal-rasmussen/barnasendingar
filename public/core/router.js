@@ -1,43 +1,44 @@
 // @ts-check
+
+/**
+ * @typedef {Object<string, string>} Params
+ *
+ * @typedef {Object} RouteDefinition
+ * @property {string} name
+ * @property {string} path Pattern such as '/items/:id'. `:name` segments become params.
+ * @property {string[]=} query
+ *   Names of params that go after a '?', as in '/items/42?sort=name'. A
+ *   page can open without them. They are for what a page shows of
+ *   itself, kept in the address so that a reload or a link returns to it.
+ * @property {(root: HTMLElement, params: Params) => ((() => void)|void)} render
+ *   Renders the page into the root element, which the router has emptied.
+ *   May return a cleanup function, which is called before the next page
+ *   renders.
+ *
+ * @typedef {Object} RouterOptions
+ * @property {HTMLElement} root
+ * @property {RouteDefinition[]} routes
+ * @property {(root: HTMLElement, path: string) => ((() => void)|void)} notFound
+ *   Renders any address that matches no route, into the emptied root.
+ *   Gets the unmatched path.
+ *
+ * @typedef {Object} GoOptions
+ * @property {boolean=} replace Replace the current history entry instead of adding one.
+ * @property {boolean=} render
+ *   With replace, false only changes the address and leaves the page as it
+ *   is. For pages that update themselves in place.
+ */
 (function (window) {
 	'use strict';
 
-	// The global namespace is built up across many files and has no type.
-	var BS = /** @type {any} */ (window).BS;
+	var BS = window.BS;
 
 	/**
-	 * @typedef {Object<string, string>} Params
-	 *
-	 * @typedef {Object} RouteDefinition
-	 * @property {string} name
-	 * @property {string} path Pattern such as '/items/:id'. `:name` segments become params.
-	 * @property {string[]=} query
-	 *   Names of params that go after a '?', as in '/items/42?sort=name'. A
-	 *   page can open without them. They are for what a page shows of
-	 *   itself, kept in the address so that a reload or a link returns to it.
-	 * @property {(root: HTMLElement, params: Params) => ((() => void)|void)} render
-	 *   Renders the page into the root element, which the router has emptied.
-	 *   May return a cleanup function, which is called before the next page
-	 *   renders.
-	 *
 	 * @typedef {Object} Route
 	 * @property {string} name
 	 * @property {string[]} segments The path pattern split at '/'.
 	 * @property {string[]} query
 	 * @property {RouteDefinition['render']} render
-	 *
-	 * @typedef {Object} RouterOptions
-	 * @property {HTMLElement} root
-	 * @property {RouteDefinition[]} routes
-	 * @property {(root: HTMLElement, path: string) => ((() => void)|void)} notFound
-	 *   Renders any address that matches no route, into the emptied root.
-	 *   Gets the unmatched path.
-	 *
-	 * @typedef {Object} GoOptions
-	 * @property {boolean=} replace Replace the current history entry instead of adding one.
-	 * @property {boolean=} render
-	 *   With replace, false only changes the address and leaves the page as it
-	 *   is. For pages that update themselves in place.
 	 */
 
 	/**

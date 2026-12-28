@@ -2,12 +2,11 @@
 (function (window) {
 	'use strict';
 
-	// The global namespace is built up across many files and has no type.
-	var BS = /** @type {any} */ (window).BS;
+	/** @type {SceneBS} */
+	var BS = window.BS;
 
 	BS.load('jumping.html');
 
-	/** @type {SceneMotion} */
 	var motion = BS.scene.motion;
 	var pulse = motion.pulse;
 	var part = motion.part;
@@ -20,7 +19,6 @@
 	var maxSteps = BS.scene.maxSteps;
 	var margin = BS.scene.margin;
 
-	/** @type {LayOutWay} */
 	var layOutWay = BS.scene.journey;
 	/** @type {(shown: number) => number} */
 	var sizeFor = BS.scene.sizeFor;
@@ -75,7 +73,6 @@
 		// with twelve walls. Spread out again during the leap.
 		var stance = Math.min(35, (way.gap / 2 - 24 * wallScale - 2) / lambScale - 11);
 
-		/** @type {Lamb} */
 		var lamb = BS.scene.lamb(lambScale, baseY, stance);
 		BS.dom.replace(yard.refs.lamb, lamb.element);
 		standAt(

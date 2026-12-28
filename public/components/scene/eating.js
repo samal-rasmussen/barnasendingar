@@ -2,12 +2,11 @@
 (function (window) {
 	'use strict';
 
-	// The global namespace is built up across many files and has no type.
-	var BS = /** @type {any} */ (window).BS;
+	/** @type {SceneBS} */
+	var BS = window.BS;
 
 	BS.load('eating.html');
 
-	/** @type {SceneMotion} */
 	var motion = BS.scene.motion;
 	var pulse = motion.pulse;
 	var part = motion.part;
@@ -49,13 +48,12 @@
 		var puffinY = 465;
 		var puffinScale = 1.42;
 
-		/** @type {Puffin} */
 		var puffin = BS.scene.puffin(puffinScale);
 		var placed = -1;
 		// The fish still to be eaten that show, the next one first.
 		/** @type {HTMLElement[]} */
 		var fishes = [];
-		/** @type {SVGElement} */
+		/** @type {Element} */
 		var tail;
 		var slot;
 

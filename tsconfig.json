@@ -17,6 +17,7 @@
 		"public/core/**/*.js",
 		"public/components/**/*.js",
 		"public/pages/**/*.js",
-		"scripts/shared-types.d.ts"
+		"scripts/shared-types.d.ts",
+		"scripts/types/bs.ts"
 	]
 }

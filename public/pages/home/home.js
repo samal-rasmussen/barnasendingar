@@ -2,14 +2,9 @@
 (function (window) {
 	'use strict';
 
-	// The global namespace is built up across many files and has no type.
-	var BS = /** @type {any} */ (window).BS;
+	var BS = window.BS;
 
 	BS.load('home.html');
-
-	/**
-	 * @typedef {import('../../../scripts/shared-types').Show} Show
-	 */
 
 	var page = {};
 	BS.pages.home = page;
@@ -33,7 +28,6 @@
 	 */
 	page.render = function (root) {
 		var view = BS.templates.clone('home-page');
-		/** @type {Show[]} */
 		var shows = BS.data.getShows();
 		var tiles = shows.map(page.createShowTile);
 		var focusIndex = 0;

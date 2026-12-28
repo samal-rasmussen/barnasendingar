@@ -1,8 +1,8 @@
 // @ts-check
 (function (window, document) {
 	'use strict';
-	// The global namespace is built up across many files and has no type.
-	var BS = /** @type {any} */ (window).BS;
+
+	var BS = window.BS;
 	BS.load('leap.html');
 
 	// Only this experiment needs Pixi. Keep its download and polyfills out of normal TV playback.
@@ -144,7 +144,7 @@
 			}
 			/** @param {boolean} running */
 			function controls(running) {
-				[
+				var keys = /** @type {const} */ ([
 					'renderer',
 					'height',
 					'toggle',
@@ -154,7 +154,8 @@
 					'sound',
 					'expand',
 					'compare'
-				].forEach(function (key) {
+				]);
+				keys.forEach(function (key) {
 					refs[key].disabled = running;
 				});
 				refs.suite.textContent = running ? 'Steðga royndini' : 'Royn allar';
@@ -391,7 +392,7 @@
 				BS.router.back('demo');
 			};
 			refs.compare.onclick = function () {
-				compare(refs.results.hidden);
+				compare(!!refs.results.hidden);
 			};
 			refs.expand.onclick = function () {
 				compare(false);

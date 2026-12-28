@@ -10,11 +10,14 @@
  *   stop: () => void
  * }} SceneAudio
  */
+/**
+ * @typedef {{at: number, rise: number, seconds: number, peak: number}} Swell
+ * @typedef {Swell & {filter: BiquadFilterType, from: number, to: number, q: number}} NoiseShape
+ */
 (function (window) {
 	'use strict';
 
-	// The global namespace is built up across many files and has no type.
-	var BS = /** @type {any} */ (window).BS;
+	var BS = window.BS;
 
 	// Shared level for the gestures, landscape and sleep. Check the peaks
 	// together and leave room for several overlapping cues on a landing.
@@ -195,7 +198,7 @@
 	 *
 	 * @param {AudioContext} context
 	 * @param {AudioNode} output
-	 * @param {{ at: number, rise: number, seconds: number, peak: number }} shape
+	 * @param {Swell} shape
 	 *   rise is how long it takes to reach the peak
 	 * @returns {GainNode} what the sound goes into
 	 */
@@ -218,10 +221,7 @@
 	 * @param {AudioContext} context
 	 * @param {AudioNode} output
 	 * @param {AudioBuffer} noise
-	 * @param {{
-	 *   at: number, rise: number, seconds: number, peak: number,
-	 *   filter: BiquadFilterType, from: number, to: number, q: number
-	 * }} sound
+	 * @param {NoiseShape} sound
 	 *   from and to are the filter's frequency at the start and the end
 	 */
 	function playNoise(context, output, noise, sound) {

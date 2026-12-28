@@ -1,45 +1,38 @@
 // @ts-check
+
+/**
+ * Every choice of how much may play in one sitting, as buttons, with the
+ * current one lit. A press only calls onChange: the page decides what it
+ * does, and calls setValue if another button should be lit.
+ *
+ * @callback LimitSelectFactory
+ * @param {LimitChoice & {onChange: (limit: LimitChoice) => void}} options
+ * @returns {{
+ *   element: HTMLElement,
+ *   setValue: (limit: LimitChoice) => void,
+ *   focus: () => void
+ * }} focus() focuses the lit button, or the first one if none is lit
+ */
 (function (window) {
 	'use strict';
 
-	// The global namespace is built up across many files and has no type.
-	var BS = /** @type {any} */ (window).BS;
+	/** @type {ComponentBS} */
+	var BS = window.BS;
 
 	BS.load('limit-select.html');
-
-	/**
-	 * @typedef {{unit: 'episodes'|'minutes'|'none', amount: number}} Limit
-	 *   The amount is 0 when the unit is 'none'.
-	 */
 
 	var episodeAmounts = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12];
 	var minuteAmounts = [15, 30, 45, 60, 90, 120, 150];
 
-	/**
-	 * Every choice of how much may play in one sitting, as buttons, with the
-	 * current one lit. A press only calls onChange: the page decides what it
-	 * does, and calls setValue if another button should be lit.
-	 *
-	 * @param {{
-	 *   unit: Limit['unit'],
-	 *   amount: number,
-	 *   onChange: (limit: Limit) => void
-	 * }} options
-	 * @returns {{
-	 *   element: HTMLElement,
-	 *   setValue: (limit: Limit) => void,
-	 *   focus: () => void
-	 * }} focus() focuses the lit button, or the first one if none is lit
-	 */
 	BS.components.limitSelect = function (options) {
 		var view = BS.templates.clone('limit-select');
-		/** @type {Array<{unit: Limit['unit'], amount: number, element: HTMLButtonElement}>} */
+		/** @type {Array<{unit: LimitChoice['unit'], amount: number, element: HTMLButtonElement}>} */
 		var choices = [];
 		/** @type {?HTMLButtonElement} */
 		var lit = null;
 
 		/**
-		 * @param {Limit['unit']} unit
+		 * @param {LimitChoice['unit']} unit
 		 * @param {number} amount
 		 * @param {HTMLButtonElement} element
 		 */
@@ -51,7 +44,7 @@
 		}
 
 		/**
-		 * @param {Limit['unit']} unit
+		 * @param {LimitChoice['unit']} unit
 		 * @param {number[]} amounts
 		 * @param {HTMLElement} row
 		 */
@@ -65,7 +58,7 @@
 		}
 
 		/**
-		 * @param {Limit} limit
+		 * @param {LimitChoice} limit
 		 */
 		function setValue(limit) {
 			lit = null;

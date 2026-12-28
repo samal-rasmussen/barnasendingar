@@ -10,8 +10,9 @@
  */
 (function (window) {
 	'use strict';
-	// The global namespace is built up across many files and has no type.
-	var BS = /** @type {any} */ (window).BS;
+
+	/** @type {SceneBS} */
+	var BS = window.BS;
 
 	/**
 	 * Only build the requested stretch. An interlude on the TV needs one

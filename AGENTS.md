@@ -44,7 +44,7 @@ The household also has a newer Samsung TV, and most testing on a real TV has bee
 A framework-free single-page app. [`docs/component-model.md`](docs/component-model.md) describes how components and pages are built, loaded and put together.
 
 - **Loading:** there are no modules. `public/index.html` loads every script with a plain `<script>` tag, in order: errors, boot, hls.js, core, components, pages. Adding a component or page is one line there.
-- **Namespace:** everything hangs on one global, `window.BS`. Each core file adds its own part (`BS.http`, `BS.data`, `BS.limit` and so on), components are functions on `BS.components`, and pages are objects on `BS.pages`.
+- **Namespace:** everything hangs on one global, `window.BS`. Each core file adds its own part (`BS.http`, `BS.data`, `BS.limit` and so on), components are functions on `BS.components`, and pages are objects on `BS.pages`. [The shared type](scripts/types/bs.ts) connects the runtime JSDoc to callers and Playwright tests.
 - **Folders:** each component and page has a folder with one `.js` and one `.html`. The [scene component](docs/scene-animation.md#change-the-right-layer) splits its drawings, stories and playback across several files in its own folder.
 - **Layers:** components take data in and give callbacks out. They never read `BS.data` or call the router. Pages decide what happens. `core/router.js` is a generic hash router, and `core/routes.js` is this app's route table.
 - **Pages:** front page (`#/`), show (`#/sending/<show>`), episode (`#/sending/<show>/partur/<episode>`), parents (`#/foreldur`), scene demo (`#/demo`, with the frame it shows as query params) and not-found. The route table shows the start screen and the sleep page in place of another page. Neither has its own address.
@@ -136,7 +136,7 @@ Read [Writing tests](docs/testing.md) before adding or changing tests. Write one
 Fix the cause, not the check.
 
 - Fix type errors with types, never by loosening a tsconfig, and never with `@ts-ignore` or `@ts-expect-error`. In runtime code that means JSDoc. In `scripts/` it means handling values that can really be missing, not asserting them away with `!`.
-- `any` is only for values that have no type here, such as the `BS` namespace and the hls.js instance, each with a comment saying why.
+- `any` is only for values that have no type here, such as the hls.js instance, each with a comment saying why.
 - When the Chrome 38 scan flags valid code, fix its pattern, not the runtime code.
 
 ### Trying a change on a TV

@@ -4,19 +4,25 @@
  * play:(from:number,onFrame:(time:number)=>void)=>void, pause:()=>void,
  * sound:(on:boolean)=>void,destroy:()=>void}} LeapPlayer
  */
+
+/**
+ * A single clock feeds all three renderers. Replay keeps the paintings
+ * and GPU textures warm, but starts a new score with no old cues.
+ * @callback LeapFactory
+ * @param {{mode:string,height:number,sound:boolean,onLost:()=>void,onRenderError?:()=>void}} options
+ * @returns {LeapPlayer}
+ */
 (function (window, document) {
 	'use strict';
-	// The global namespace is built up across many files and has no type.
-	var BS = /** @type {any} */ (window).BS;
-	/** @type {SceneMotion} */
+
+	/** @type {SceneBS} */
+	var BS = window.BS;
 	var m = BS.scene.motion;
 	var duration = 10500;
 
 	/** @param {Paint} paint @param {number} scale */
 	function story(paint, scale) {
-		/** @type {{behind:(put:Stamp,t:number,pan:number,zoom:number)=>void,front:(put:Stamp,t:number,pan:number)=>void}} */
 		var hills = BS.scene.pasture(paint);
-		/** @type {(put:Stamp,time:number,pan:number,zoom:number)=>ScenePoint} */
 		var lamb = BS.scene.springLamb(BS.scene.paint(scale * 1.5));
 		var wing = paint(29, 36, 3, 29, function (b) {
 			b.path('M0-1Q3-30 22-26Q30-21 15-10Q24-3 13 2Q7 6 0-1Z', '#ff9d24', '#8c3c39', 2);
@@ -94,17 +100,10 @@
 	cue(8090, 'baa', 0.85, 1);
 	cue(9310, 'wool', 0.47, 1);
 
-	/**
-	 * A single clock feeds all three renderers. Replay keeps the paintings
-	 * and GPU textures warm, but starts a new score with no old cues.
-	 * @param {{mode:string,height:number,sound:boolean,onLost:()=>void,onRenderError?:()=>void}} options
-	 * @returns {LeapPlayer}
-	 */
 	BS.components.leap = function (options) {
 		var scale = options.height / 540;
 		var show = story(BS.scene.paint(scale), scale);
 		var canvas = document.createElement('canvas');
-		/** @type {Surface} */
 		var surface = BS.scene.surface(canvas, scale, options.mode);
 		var enabled = options.sound;
 		/** @type {SceneAudio|null} */

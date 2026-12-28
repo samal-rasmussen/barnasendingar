@@ -79,6 +79,15 @@ At startup, every registered file is fetched with XHR, in parallel with `shows.j
 
 Styles and other content are added in the order the files were registered, which is the `<script>` order in `index.html`. The cascade is therefore always `base.css`, then components, then pages, whatever order the requests finish in. If any file fails to load or times out, the load-error screen with "Royn aftur" appears. That screen and the loading screen are static markup in `index.html`, styled by a `<style>` there and driven by `boot/boot.js`, so they work when nothing else has loaded.
 
+## Typing the namespace
+
+[The shared declaration](../scripts/types/bs.ts) describes `window.BS` after the scripts have registered their parts. It is checked with both the runtime and the Playwright tests. Nothing imports it in the browser. The tests use TypeScript's `legacy` module detection so the plain scripts share their top-level JSDoc types even under Node's module rules.
+
+- **Core and pages** use `var BS = window.BS;`. For an API with several methods, build a local object and assign it to its slot. TypeScript checks that the object supplies the declared methods. Only expose methods that other files need.
+- **Components** annotate that variable with `ComponentBS`. Scripts inside the scene folder use `SceneBS` for access to the shared drawings and sound. Neither view includes page state or the router.
+- **Public types** go above the enclosing function. A factory's `@callback` gives TypeScript the types of its arguments and return value at the definition and at every call. Keep private types inside the function. `Show` and `Episode` already refer to the scraper's shared types.
+- **Registration** still depends on script order. The only objects asserted before all their members exist are the component and page tables in `app.js` and the scene helpers in `motion.js`. The script list and registration tests cover loading. TypeScript cannot prove a script actually ran.
+
 ## Two Kinds Of Components
 
 Ask one question: does it have behaviour or data of its own?
@@ -122,17 +131,19 @@ A factory is a function on `BS.components` that takes an options object and retu
 
 ```js
 // @ts-check
+/**
+ * @callback TileFactory
+ * @param {{ title: string, image: string, watched?: boolean, onActivate: () => void }} options
+ * @returns {{ element: HTMLButtonElement, setWatched: (watched: boolean) => void, focus: () => void }}
+ */
 (function (window) {
 	'use strict';
 
-	// The global namespace is built up across many files and has no type.
-	var BS = /** @type {any} */ (window).BS;
+	/** @type {ComponentBS} */
+	var BS = window.BS;
 
 	BS.load('tile.html');
 
-	/**
-	 * @param {{ title: string, image: string, watched?: boolean, onActivate: Function }} options
-	 */
 	BS.components.tile = function (options) {
 		var view = BS.templates.clone('tile');
 
@@ -233,9 +244,9 @@ There are three places, each with one shared way in. Pick by what the thing is. 
 
 ## Adding And Removing
 
-- **Add a component:** create `public/components/<name>/` with `<name>.html` and `<name>.js` (starting with `BS.load('<name>.html')`), and add its `<script>` to `index.html` after core and before the pages. A factory component gets a component test.
-- **Add a page:** create `public/pages/<name>/` the same way, with `BS.pages.<name>` in the `.js`. Add its `<script>` after the components, and a route in `core/routes.js`, wrapped in `unlessAsleep` so that the sleep page can take its place.
-- **Remove either:** delete the folder and its `<script>` line, and any route.
+- **Add a component:** create `public/components/<name>/` with `<name>.html` and `<name>.js` (starting with `BS.load('<name>.html')`), and add its `<script>` to `index.html` after core and before the pages. For a factory, add its type under `components` in the shared declaration and write a component test.
+- **Add a page:** create `public/pages/<name>/` the same way, with `BS.pages.<name>` in the `.js` and its public methods under `pages` in the shared declaration. Add its `<script>` after the components, and a route in `core/routes.js`, wrapped in `unlessAsleep` so that the sleep page can take its place.
+- **Remove either:** delete the folder, its `<script>` line, its entry in the shared declaration and any route.
 
 ## Automatic checks
 

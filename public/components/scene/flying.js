@@ -2,12 +2,11 @@
 (function (window) {
 	'use strict';
 
-	// The global namespace is built up across many files and has no type.
-	var BS = /** @type {any} */ (window).BS;
+	/** @type {SceneBS} */
+	var BS = window.BS;
 
 	BS.load('flying.html');
 
-	/** @type {SceneMotion} */
 	var motion = BS.scene.motion;
 	var pulse = motion.pulse;
 	var part = motion.part;
@@ -21,7 +20,6 @@
 	var stageWidth = BS.scene.width;
 	var maxSteps = BS.scene.maxSteps;
 
-	/** @type {LayOutWay} */
 	var layOutWay = BS.scene.journey;
 	/** @type {(shown: number) => number} */
 	var sizeFor = BS.scene.sizeFor;
@@ -46,7 +44,6 @@
 		/** @type {HTMLElement | undefined} */
 		var lastArc;
 
-		/** @type {Puffin} */
 		var puffin = BS.scene.puffin(animalScale);
 		var zoom = 1.72 / animalScale;
 		var way = layOutWay(total, {

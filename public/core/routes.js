@@ -2,11 +2,11 @@
 (function (window) {
 	'use strict';
 
-	// The global namespace is built up across many files and has no type.
-	var BS = /** @type {any} */ (window).BS;
+	var BS = window.BS;
 
 	/**
-	 * @typedef {(root: HTMLElement, params: Object<string, string>) => ((() => void)|void)} Render
+	 * @template T
+	 * @typedef {(root: HTMLElement, params: T) => ((() => void)|void)} Render
 	 */
 
 	/**
@@ -22,8 +22,9 @@
 	 * Shows the sleep page in place of the page while the app is asleep (see
 	 * BS.limit).
 	 *
-	 * @param {Render} render
-	 * @returns {Render}
+	 * @template [T=Params]
+	 * @param {Render<T>} render
+	 * @returns {Render<T>}
 	 */
 	function unlessAsleep(render) {
 		return function (root, params) {

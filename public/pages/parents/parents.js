@@ -2,8 +2,7 @@
 (function (window, document) {
 	'use strict';
 
-	// The global namespace is built up across many files and has no type.
-	var BS = /** @type {any} */ (window).BS;
+	var BS = window.BS;
 
 	BS.load('parents.html');
 
@@ -49,7 +48,7 @@
 	page.open = function () {
 		var current = BS.router.current();
 		// An address that matches no route has no name to go back to.
-		opener = current && current.name ? current : null;
+		opener = current && current.name ? { name: current.name, params: current.params } : null;
 		BS.router.go('parents');
 	};
 
@@ -187,7 +186,6 @@
 			var limitSelect = BS.components.limitSelect({
 				unit: settings.unit,
 				amount: settings.amount,
-				/** @param {{unit: string, amount: number}} limit */
 				onChange: function (limit) {
 					BS.limit.setSettings({
 						unit: limit.unit,

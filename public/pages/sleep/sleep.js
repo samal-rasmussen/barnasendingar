@@ -2,8 +2,7 @@
 (function (window, document) {
 	'use strict';
 
-	// The global namespace is built up across many files and has no type.
-	var BS = /** @type {any} */ (window).BS;
+	var BS = window.BS;
 
 	BS.load('sleep.html');
 
@@ -74,7 +73,7 @@
 		 */
 		function leaveEpisode(render) {
 			var current = BS.router.current();
-			if (current.name !== 'episode') {
+			if (!current || current.name !== 'episode') {
 				return false;
 			}
 			BS.router.go('show', { show: current.params.show }, { replace: true, render: render });

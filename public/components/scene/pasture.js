@@ -1,8 +1,9 @@
 // @ts-check
 (function (window) {
 	'use strict';
-	// The global namespace is built up across many files and has no type.
-	var BS = /** @type {any} */ (window).BS;
+
+	/** @type {SceneBS} */
+	var BS = window.BS;
 
 	// Same tufts and specks every time, including when comparing two resolutions.
 	/** @param {Paint} paint */

@@ -2,15 +2,9 @@
 (function (window) {
 	'use strict';
 
-	// The global namespace is built up across many files and has no type.
-	var BS = /** @type {any} */ (window).BS;
+	var BS = window.BS;
 
 	BS.load('start.html');
-
-	/**
-	 * @typedef {import('../../../scripts/shared-types').Show} Show
-	 * @typedef {import('../../../scripts/shared-types').Episode} Episode
-	 */
 
 	/**
 	 * Asks how much may play, before the first episode of a trip. Shows in
@@ -31,7 +25,6 @@
 		var limitSelect = BS.components.limitSelect({
 			unit: settings.unit,
 			amount: settings.amount,
-			/** @param {{unit: string, amount: number}} limit */
 			onChange: function (limit) {
 				BS.limit.setSettings({
 					unit: limit.unit,

@@ -2,8 +2,7 @@
 (function (window, document) {
 	'use strict';
 
-	// The global namespace is built up across many files and has no type.
-	var BS = /** @type {any} */ (window).BS;
+	var BS = window.BS;
 
 	BS.load('demo.html');
 
@@ -16,6 +15,7 @@
 	// How the demo was last set up, kept for the next visit: the choice in
 	// each of these selects, and each switch of the dock.
 	var storageKey = 'demo';
+	/** @type {Array<'speed'|'animal'|'landscape'>} */
 	var levels = ['speed', 'animal', 'landscape'];
 
 	/** @param {number} ms */

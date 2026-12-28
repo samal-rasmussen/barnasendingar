@@ -1,9 +1,9 @@
 // @ts-check
 (function (window) {
 	'use strict';
-	// The global namespace is built up across many files and has no type.
-	var BS = /** @type {any} */ (window).BS;
-	/** @type {SceneMotion} */
+
+	/** @type {SceneBS} */
+	var BS = window.BS;
 	var m = BS.scene.motion;
 	var pulse = m.pulse;
 	var pi = Math.PI;

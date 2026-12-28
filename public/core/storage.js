@@ -2,8 +2,7 @@
 (function (window) {
 	'use strict';
 
-	// The global namespace is built up across many files and has no type.
-	var BS = /** @type {any} */ (window).BS;
+	var BS = window.BS;
 
 	/**
 	 * What the app remembers in this browser, and the only code that touches
@@ -15,7 +14,7 @@
 	 * Storage can be full, switched off or hold anything at all. Neither
 	 * function throws, and what read returns still has to be checked.
 	 */
-	BS.storage = {};
+	var storage = {};
 
 	// Failures already reported. Pages read all the time, and one report per
 	// key and direction says all there is to say.
@@ -35,10 +34,10 @@
 
 	/**
 	 * @param {string} key
-	 * @returns {any} unvalidated JSON: the object as stored, or an empty one
+	 * @returns {Record<string, unknown>} unvalidated JSON: the object as stored, or an empty one
 	 *   when there is none, it is something else or it can't be read
 	 */
-	BS.storage.read = function (key) {
+	storage.read = function (key) {
 		var string;
 		var stored;
 		try {
@@ -56,7 +55,7 @@
 	 * @param {object} value
 	 * @returns {boolean} whether it was saved
 	 */
-	BS.storage.write = function (key, value) {
+	storage.write = function (key, value) {
 		try {
 			window.localStorage.setItem(key, JSON.stringify(value));
 			return true;
@@ -65,4 +64,6 @@
 			return false;
 		}
 	};
+
+	BS.storage = storage;
 })(window);

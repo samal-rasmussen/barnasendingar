@@ -1,7 +1,7 @@
 import { test, expect, type Page } from '@playwright/test';
 import { loadComponents } from './mount.ts';
 
-const mount = (page: Page, unit: string, amount: number) =>
+const mount = (page: Page, unit: LimitChoice['unit'], amount: number) =>
 	page.evaluate(
 		([unit, amount]) => {
 			window.testChanges = [];

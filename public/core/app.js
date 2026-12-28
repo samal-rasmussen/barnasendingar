@@ -2,15 +2,13 @@
 (function (window, document) {
 	'use strict';
 
-	// The global namespace is built up across many files and has no type.
-	// boot/boot.js has already created it.
-	var BS = /** @type {any} */ (window).BS || {};
-	// Window has no declaration for the BS property we set here.
-	/** @type {any} */ (window).BS = BS;
+	// The boot script normally creates this. Tests can load app.js alone.
+	var BS = window.BS || {};
+	window.BS = BS;
 
-	// Filled by the component and page scripts, one entry per folder.
-	BS.components = {};
-	BS.pages = {};
+	// The component and page scripts fill these before startup.
+	BS.components = /** @type {Window['BS']['components']} */ ({});
+	BS.pages = /** @type {Window['BS']['pages']} */ ({});
 
 	/**
 	 * Logs an error to the console, and reports it through BS.errors
