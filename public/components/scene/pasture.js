@@ -1,4 +1,5 @@
 // @ts-check
+/** @typedef {{sky:Piece, cloud:Piece, cliffs:Piece, boat:Piece, ripple:Piece, gull:Piece, field:Piece, wall:Piece, bank:Piece, bunches:Piece[]}} PasturePieces */
 (function (window) {
 	'use strict';
 
@@ -7,7 +8,7 @@
 
 	// Same tufts and specks every time, including when comparing two resolutions.
 	/** @param {Paint} paint */
-	BS.scene.pasture = function (paint) {
+	BS.scene.pasturePieces = function (paint) {
 		var seed = 427;
 		function random() {
 			seed = (seed * 16807) % 2147483647;
@@ -327,17 +328,40 @@
 			});
 		}
 		var bunches = [flowers(0), flowers(1), flowers(2)];
+		return {
+			sky: sky,
+			cloud: cloud,
+			cliffs: cliffs,
+			boat: boat,
+			ripple: ripple,
+			gull: gull,
+			field: field,
+			wall: wall,
+			bank: bank,
+			bunches: bunches
+		};
+	};
+
+	/** @param {Paint} paint */
+	BS.scene.pasture = function (paint) {
+		var art = BS.scene.pasturePieces(paint);
 		/** @param {Stamp} put @param {number} t seconds @param {number} pan @param {number} zoom */
 		function behind(put, t, pan, zoom) {
-			put(sky, 0, 0);
-			put(cloud, 62 - 3 * t, 56, 1, -2, 0.84);
-			put(cloud, 774 - 2 * t, 18, 0.75, 0, 0.8);
-			put(cloud, 502 - 5 * t, 136, 0.47, 0, 0.78);
-			put(cliffs, -pan * 0.19, 46);
-			put(boat, 602 - t * 7 - pan * 0.24, 303 + 2 * Math.sin(t * 2.7), 0.68, 4 * Math.sin(t * 2));
+			put(art.sky, 0, 0);
+			put(art.cloud, 62 - 3 * t, 56, 1, -2, 0.84);
+			put(art.cloud, 774 - 2 * t, 18, 0.75, 0, 0.8);
+			put(art.cloud, 502 - 5 * t, 136, 0.47, 0, 0.78);
+			put(art.cliffs, -pan * 0.19, 46);
+			put(
+				art.boat,
+				602 - t * 7 - pan * 0.24,
+				303 + 2 * Math.sin(t * 2.7),
+				0.68,
+				4 * Math.sin(t * 2)
+			);
 			for (var i = 0; i < 12; i++)
 				put(
-					ripple,
+					art.ripple,
 					490 + i * 17 + Math.sin(t + i) * 12,
 					271 + i * 5.8,
 					0.32 + (i % 4) * 0.18,
@@ -346,7 +370,7 @@
 				);
 			for (i = 0; i < 3; i++)
 				put(
-					gull,
+					art.gull,
 					525 - i * 41 + t * 8 - pan * 0.13,
 					95 + i * 23 + 8 * Math.sin(t + i),
 					0.49 - i * 0.06,
@@ -354,20 +378,20 @@
 					1,
 					0.5 * Math.sin(t * 4 + i)
 				);
-			put(field, 480 - (480 + pan) * zoom, 310, zoom);
-			put(wall, 480 + (640 - pan - 480) * zoom, 310 + 128 * zoom, zoom);
+			put(art.field, 480 - (480 + pan) * zoom, 310, zoom);
+			put(art.wall, 480 + (640 - pan - 480) * zoom, 310 + 128 * zoom, zoom);
 		}
 		/** @param {Stamp} put @param {number} t @param {number} pan */
 		function front(put, t, pan) {
 			var shift = pan * 1.38;
-			put(bank, -shift, 430);
-			put(bank, 547 - shift, 430);
-			put(bank, 1094 - shift, 430);
+			put(art.bank, -shift, 430);
+			put(art.bank, 547 - shift, 430);
+			put(art.bank, 1094 - shift, 430);
 			for (var i = 0; i < 21; i++) {
 				var x = i * 78 + 34 + 22 * Math.sin(i * 18) - shift;
 				if (x > -60 && x < 1020)
 					put(
-						bunches[(i + Math.floor(i / 4)) % 3],
+						art.bunches[(i + Math.floor(i / 4)) % 3],
 						x,
 						529 + 10 * Math.sin(14 * i),
 						0.86 + 0.24 * Math.cos(i * 23),

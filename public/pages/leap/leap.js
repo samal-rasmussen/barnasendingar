@@ -114,18 +114,25 @@
 			// One complete run per renderer and resolution, just for this visit.
 			/** @type {Object<string, {setup:string, size:string, stats:ReturnType<typeof measure>} | null>} */
 			var runs = {};
-			// Use the same choices and ordering as the two manual controls.
+			// Keep the original ten case numbers stable across PostHog reports.
 			/** @type {{renderer:HTMLOptionElement,height:string}[]} */
 			var cases = [];
-			for (var h = 0; h < refs.height.options.length; h++) {
-				for (var r = 0; r < refs.renderer.options.length; r++) {
-					var renderer = refs.renderer.options[r];
-					// HTML/SVG fits the display directly. It has no backing canvas to resize.
-					if (renderer.value !== 'svg') {
-						cases.push({ renderer: renderer, height: refs.height.options[h].value });
-					} else if (h === refs.height.options.length - 1) {
-						cases.push({ renderer: renderer, height: '' });
+			var modes = refs.renderer.options;
+			var sizes = refs.height.options;
+			for (var h = 0; h < sizes.length; h++) {
+				for (var r = 0; r < modes.length; r++) {
+					var renderer = modes[r];
+					if (renderer.value !== 'svg' && renderer.value !== 'rig') {
+						cases.push({ renderer: renderer, height: sizes[h].value });
 					}
+				}
+			}
+			for (var i = 0; i < modes.length; i++) {
+				// HTML/SVG fits the display directly. It has no backing canvas to resize.
+				if (modes[i].value === 'svg') cases.push({ renderer: modes[i], height: '' });
+				if (modes[i].value === 'rig') {
+					for (var j = 0; j < sizes.length; j++)
+						cases.push({ renderer: modes[i], height: sizes[j].value });
 				}
 			}
 			var index = -1;
@@ -139,9 +146,17 @@
 			var generation = 0;
 			var lastReport = -1;
 			var message = '';
-			if (at.renderer === 'pixi' || at.renderer === 'webgl' || at.renderer === 'svg')
+			if (!at.renderer) refs.renderer.value = 'rig';
+			else if (
+				at.renderer === 'pixi' ||
+				at.renderer === 'webgl' ||
+				at.renderer === 'svg' ||
+				at.renderer === 'rig'
+			)
 				refs.renderer.value = at.renderer;
-			if (at.height === '1080' || at.height === '720') refs.height.value = at.height;
+			if (at.height === '1080' || at.height === '720' || at.height === '540')
+				refs.height.value = at.height;
+			else if (refs.renderer.value === 'rig') refs.height.value = '720';
 
 			function runKey() {
 				return refs.renderer.value + (refs.renderer.value === 'svg' ? '' : refs.height.value);
@@ -168,6 +183,7 @@
 				cases.forEach(function (item) {
 					if (!allSizes && item.height && item.height !== refs.height.value) return;
 					var row = BS.templates.clone('leap-result');
+					if (item.renderer.value === 'rig') row.element.classList.add('leap-rig');
 					var run = runs[item.renderer.value + item.height];
 					row.refs.mode.textContent =
 						(allSizes && item.height ? item.height + 'p · ' : '') + item.renderer.text;
@@ -401,7 +417,7 @@
 				refs.first.textContent = '–';
 				var mode = refs.renderer.value;
 				refs.height.hidden = mode === 'svg';
-				if ((mode === 'pixi' || mode === 'webgl') && !hasPixi()) {
+				if (mode !== 'canvas' && mode !== 'svg' && !hasPixi()) {
 					note('Lesur PixiJS…');
 					loadPixi(function () {
 						if (removed || current !== generation) return;

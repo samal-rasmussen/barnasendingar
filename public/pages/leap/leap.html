@@ -213,12 +213,16 @@
 	}
 	.leap-all th,
 	.leap-all td {
-		padding: 0.35em 0.2em;
+		padding: 0.19em 0.2em;
 	}
-	.leap-all tbody tr:nth-child(3n + 1) {
+	.leap-all tbody tr:nth-child(3n + 1):nth-child(-n + 10),
+	.leap-all tbody tr:nth-child(11) {
 		border-top-color: #80b5c6;
 	}
-	@media screen and (max-height: 630px), screen and (max-width: 900px) {
+	.leap-results .leap-rig th {
+		color: #ffe69b;
+	}
+	@media screen and (max-height: 660px), screen and (max-width: 900px) {
 		.leap .leap-all {
 			font-size: 2.4vh;
 			line-height: 1.15;
@@ -341,6 +345,7 @@
 						<option value="pixi">PixiJS Canvas</option>
 						<option value="webgl">PixiJS WebGL</option>
 						<option value="svg">HTML/SVG</option>
+						<option value="rig">PixiJS · Nýtt lamb</option>
 					</select>
 					<select class="select" aria-label="Upploysn" data-ref="height">
 						<option value="540">960 × 540</option>

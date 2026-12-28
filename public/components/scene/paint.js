@@ -10,6 +10,14 @@
  * wash:(y:number,bottom:number,colours:string[])=>CanvasGradient}} Brush
  * @typedef {(w:number,h:number,x:number,y:number,draw:(brush:Brush)=>void)=>Piece} Paint
  * @typedef {(piece:Piece,x:number,y:number,scale?:number,angle?:number,alpha?:number,scaleY?:number)=>void} Stamp
+ * Only the part of PixiJS 4's display tree used to pose the scene.
+ * @typedef {{set:(x:number,y?:number)=>void}} PixiPair
+ * @typedef {{x:number,y:number, rotation:number, visible:boolean, alpha:number,
+ * position:PixiPair,scale:PixiPair,pivot:PixiPair,addChild:(child:PixiNode)=>PixiNode,
+ * toLocal:(point:ScenePoint,from:PixiNode,out?:ScenePoint)=>ScenePoint}} PixiNode
+ * @typedef {{root:PixiNode, group:(parent:PixiNode,x?:number,y?:number)=>PixiNode,
+ * sprite:(parent:PixiNode,piece:Piece,x?:number,y?:number,size?:number)=>PixiNode,
+ * stamp:Stamp,finish:()=>void,destroy:()=>void}} PixiStage
  * @typedef {{stamp:Stamp,finish:()=>void,destroy:()=>void}} Surface
  */
 (function (window, document) {
@@ -93,8 +101,8 @@
 		};
 	}
 
-	/** @param {HTMLCanvasElement} canvas @param {number} scale @param {boolean} gl @returns {Surface} */
-	function pixiSurface(canvas, scale, gl) {
+	/** @param {HTMLCanvasElement} canvas @param {number} scale @param {boolean} gl @returns {PixiStage} */
+	BS.scene.pixiStage = function (canvas, scale, gl) {
 		// PixiJS 4 is a standalone vendor script without type declarations.
 		var pixi = /** @type {any} */ (window).PIXI;
 		pixi.utils.skipHello();
@@ -116,18 +124,38 @@
 		// Pixi textures come from the untyped browser bundle.
 		/** @type {any[]} */
 		var textures = [];
+		/** @param {Piece} piece */
+		function texture(piece) {
+			var index = pieces.indexOf(piece);
+			if (index === -1) {
+				index = pieces.length;
+				pieces.push(piece);
+				textures.push(pixi.Texture.fromCanvas(piece.image));
+			}
+			return textures[index];
+		}
 		return {
+			root: stage,
+			group: function (parent, x, y) {
+				var group = new pixi.Container();
+				group.position.set(x || 0, y || 0);
+				return parent.addChild(group);
+			},
+			sprite: function (parent, piece, x, y, size) {
+				var node = new pixi.Sprite(texture(piece));
+				node.anchor.set(piece.x / piece.w, piece.y / piece.h);
+				node.position.set(x || 0, y || 0);
+				node.width = piece.w * (size || 1);
+				node.height = piece.h * (size || 1);
+				parent.addChild(node);
+				return node;
+			},
 			stamp: function (piece, x, y, size, angle, alpha, sy) {
-				var index = pieces.indexOf(piece);
-				if (index === -1) {
-					index = pieces.length;
-					pieces.push(piece);
-					textures.push(pixi.Texture.fromCanvas(piece.image));
-				}
+				var image = texture(piece);
 				var sprite = stage.children[used++];
-				if (!sprite) sprite = stage.addChild(new pixi.Sprite(textures[index]));
+				if (!sprite) sprite = stage.addChild(new pixi.Sprite(image));
 				sprite.visible = true;
-				sprite.texture = textures[index];
+				sprite.texture = image;
 				sprite.anchor.set(piece.x / piece.w, piece.y / piece.h);
 				sprite.position.set(x, y);
 				sprite.rotation = ((angle || 0) * Math.PI) / 180;
@@ -139,7 +167,10 @@
 				sprite.alpha = alpha === undefined ? 1 : alpha;
 			},
 			finish: function () {
-				for (var i = used; i < stage.children.length; i++) stage.children[i].visible = false;
+				// Only the flat benchmark reuses the root children as a pool.
+				if (used) {
+					for (var i = used; i < stage.children.length; i++) stage.children[i].visible = false;
+				}
 				renderer.render(stage);
 				used = 0;
 			},
@@ -152,11 +183,11 @@
 				canvas.width = 0;
 			}
 		};
-	}
+	};
 	/** @param {HTMLCanvasElement} canvas @param {number} scale @param {string} mode */
 	BS.scene.surface = function (canvas, scale, mode) {
 		return mode === 'canvas'
 			? nativeSurface(canvas, scale)
-			: pixiSurface(canvas, scale, mode === 'webgl');
+			: BS.scene.pixiStage(canvas, scale, mode === 'webgl');
 	};
 })(window, document);

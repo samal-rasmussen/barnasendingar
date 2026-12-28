@@ -200,11 +200,16 @@ interface Scene {
 	) => (time: number) => void;
 	ambience: (audio: SceneAudio, night: string, duration: number) => (time: number) => void;
 	paint: (scale: number) => Paint;
+	pixiStage: (canvas: HTMLCanvasElement, scale: number, gl: boolean) => PixiStage;
+	riggedLamb: (stage: PixiStage, parent: PixiNode, art: LambPieces) => LambRig;
+	pixiLeap: (stage: PixiStage, scale: number) => (time: number) => void;
 	surface: (canvas: HTMLCanvasElement, scale: number, mode: string) => Surface;
+	pasturePieces: (paint: Paint) => PasturePieces;
 	pasture: (paint: Paint) => {
 		behind: (put: Stamp, time: number, pan: number, zoom: number) => void;
 		front: (put: Stamp, time: number, pan: number) => void;
 	};
+	lambPieces: (paint: Paint) => LambPieces;
 	springLamb: (paint: Paint) => (put: Stamp, time: number, pan: number, zoom: number) => ScenePoint;
 }
 

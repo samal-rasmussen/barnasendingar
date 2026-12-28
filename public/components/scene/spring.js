@@ -1,4 +1,5 @@
 // @ts-check
+/** @typedef {{shadow:Piece, coat:Piece, tail:Piece, head:Piece, eye:Piece, pupil:Piece, happy:Piece, mouth:Piece, ear:Piece, knot:Piece, scarf:Piece, bell:Piece, legs:Piece[], hoof:Piece}} LambPieces */
 (function (window) {
 	'use strict';
 
@@ -11,7 +12,7 @@
 	var cocoa = '#824139';
 
 	/** @param {Paint} paint */
-	BS.scene.springLamb = function (paint) {
+	BS.scene.lambPieces = function (paint) {
 		var shadow = paint(168, 24, 84, 12, function (b) {
 			b.dot(0, 0, 82, 11, '#30592c');
 		});
@@ -137,6 +138,27 @@
 			b.path('M-8 0L7-1Q15 2 13 8H-8Z', '#3e2b38', ink, 2.3);
 		});
 
+		return {
+			shadow: shadow,
+			coat: coat,
+			tail: tail,
+			head: head,
+			eye: eye,
+			pupil: pupil,
+			happy: happy,
+			mouth: mouth,
+			ear: ear,
+			knot: knot,
+			scarf: scarf,
+			bell: bell,
+			legs: legs,
+			hoof: hoof
+		};
+	};
+
+	/** @param {Paint} paint */
+	BS.scene.springLamb = function (paint) {
+		var art = BS.scene.lambPieces(paint);
 		// Each bound travels only while airborne. The last, longer jump has its own
 		// anticipation and landing. The torso and each hoof share this one clock.
 		/** @param {Stamp} put @param {number} time @param {number} pan @param {number} zoom */
@@ -185,7 +207,14 @@
 			var hip = -46 + 16 * kneel;
 			var chest = -78 + 17 * kneel + 1.8 * breathe;
 			var squash = 1 - 0.14 * kneel + 0.035 * jump - 0.018 * breathe;
-			put(shadow, ox, ground + 1, size * (1 - 0.45 * jump), 0, 0.41 - 0.29 * jump - 0.095 * hop);
+			put(
+				art.shadow,
+				ox,
+				ground + 1,
+				size * (1 - 0.45 * jump),
+				0,
+				0.41 - 0.29 * jump - 0.095 * hop
+			);
 			/** @param {Piece} art @param {number} dx @param {number} dy @param {number} degrees @param {number=} sx @param {number=} sy */
 			function part(art, dx, dy, degrees, sx, sy) {
 				put(
@@ -210,9 +239,9 @@
 				var bend = ((Math.acos(((-hip - 8) / 38) * (1 - fold)) * 180) / pi) * (front ? -1 : 1);
 				var knee = m.pointAt(root, hip, angle + bend, 0, 19);
 				var ankle = m.pointAt(knee.x, knee.y, angle - bend, 0, 19);
-				part(legs[side], root, hip, angle + bend);
-				part(legs[side], knee.x, knee.y, angle - bend);
-				part(hoof, ankle.x, ankle.y, angle);
+				part(art.legs[side], root, hip, angle + bend);
+				part(art.legs[side], knee.x, knee.y, angle - bend);
+				part(art.hoof, ankle.x, ankle.y, angle);
 			}
 			leg(0, false);
 			leg(0, true);
@@ -220,14 +249,14 @@
 			leg(1, true);
 			var wag = 12 * Math.sin(12 * t) + 20 * Math.sin(23 * t) * call;
 			var tailAt = m.pointAt(0, chest, pitch, -58, -9);
-			part(tail, tailAt.x, tailAt.y, 18 + pitch + wag + 14 * jump);
-			part(coat, 0, chest, pitch, 1 + 0.09 * kneel + 0.055 * jump, squash);
+			part(art.tail, tailAt.x, tailAt.y, 18 + pitch + wag + 14 * jump);
+			part(art.coat, 0, chest, pitch, 1 + 0.09 * kneel + 0.055 * jump, squash);
 			var neck = m.pointAt(0, chest, pitch, 37, -28 + 4 * kneel);
 			var wave = 7 * Math.sin(t * 5) + 14 * Math.sin(2 * pi * cycle) + 31 * jump + 18 * land;
-			part(scarf, neck.x - 21, neck.y + 4, -25 + wave);
-			part(knot, neck.x, neck.y + 21, 6 + pitch * 0.5);
+			part(art.scarf, neck.x - 21, neck.y + 4, -25 + wave);
+			part(art.knot, neck.x, neck.y + 21, 6 + pitch * 0.5);
 			part(
-				bell,
+				art.bell,
 				neck.x + 16,
 				neck.y + 30,
 				14 * Math.sin(5 * t) + 29 * rise - 34 * dive + 28 * land
@@ -235,20 +264,20 @@
 			var turn = pitch * 0.4 + nod + 2 * Math.sin(t * 3);
 			var hx = neck.x + 11 + 4 * look,
 				hy = neck.y - 14 + 5 * look;
-			part(head, hx, hy, turn);
+			part(art.head, hx, hy, turn);
 			var earAt = m.pointAt(hx, hy, turn, -25, -15);
 			var twitch =
 				22 * (pulse(time, 990, 1130, 1240) - pulse(time, 1140, 1250, 1420)) +
 				24 * pulse(time, 7950, 8080, 8240);
 			part(
-				ear,
+				art.ear,
 				earAt.x,
 				earAt.y,
 				turn + 4 * breathe + 14 * hop + 32 * dive - 20 * rise - 25 * land + twitch
 			);
 			var eyeAt = m.pointAt(hx, hy, turn, 2, -8);
 			if ((time > 4620 && time < 5490) || call > 0.25 || land > 0.66)
-				part(happy, eyeAt.x, eyeAt.y, turn);
+				part(art.happy, eyeAt.x, eyeAt.y, turn);
 			else {
 				var blink =
 					1 -
@@ -256,9 +285,9 @@
 						(pulse(time, 850, 925, 1010) +
 							pulse(time, 3860, 3920, 4000) +
 							pulse(time, 9520, 9590, 9670));
-				part(eye, eyeAt.x, eyeAt.y, turn, 1, blink);
+				part(art.eye, eyeAt.x, eyeAt.y, turn, 1, blink);
 				part(
-					pupil,
+					art.pupil,
 					eyeAt.x + 2.4 - 5 * pulse(time, 7610, 7900, 8180),
 					eyeAt.y + (-2 * look - 3 * rise) * blink,
 					turn,
@@ -268,7 +297,7 @@
 			}
 			if (call > 0) {
 				var mouthAt = m.pointAt(hx, hy, turn, 39, 18);
-				part(mouth, mouthAt.x, mouthAt.y, turn, 1, call);
+				part(art.mouth, mouthAt.x, mouthAt.y, turn, 1, call);
 			}
 			// Return the point where the butterfly can perch, even during the nod.
 			var nose = m.pointAt(hx, hy, turn, 48, -2);

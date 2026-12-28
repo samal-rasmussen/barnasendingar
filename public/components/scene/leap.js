@@ -106,15 +106,33 @@
 	/** @param {string} mode @param {number} height @returns {LeapStage} */
 	function canvasStage(mode, height) {
 		var scale = height / 540;
-		var show = story(BS.scene.paint(scale), scale);
 		var canvas = document.createElement('canvas');
-		var surface = BS.scene.surface(canvas, scale, mode);
+		/** @type {Surface} */
+		var surface;
+		/** @type {(time:number)=>void} */
+		var draw;
+		if (mode === 'rig') {
+			var stage = BS.scene.pixiStage(canvas, scale, false);
+			surface = stage;
+			try {
+				draw = BS.scene.pixiLeap(stage, scale);
+			} catch (error) {
+				stage.destroy();
+				throw error;
+			}
+		} else {
+			var show = story(BS.scene.paint(scale), scale);
+			surface = BS.scene.surface(canvas, scale, mode);
+			draw = function (time) {
+				show(surface.stamp, time);
+			};
+		}
 		return {
 			element: canvas,
 			beats: { ready: 4200, launch: 4350, apex: 5200, landing: 6050, call: 8370 },
 			cues: cues,
 			draw: function (time) {
-				show(surface.stamp, time);
+				draw(time);
 				surface.finish();
 			},
 			destroy: surface.destroy
