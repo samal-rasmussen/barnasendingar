@@ -170,6 +170,18 @@
 		font-weight: 600;
 		padding-bottom: 0.4rem;
 	}
+	.leap-upload {
+		color: #f3f7fa;
+		font-weight: 400;
+	}
+	.leap-upload:not(:empty)::before {
+		content: ' · ';
+	}
+	.leap .leap-retry {
+		margin-left: 0.6rem;
+		background: #ffe69b;
+		color: #192839;
+	}
 	.leap-results th,
 	.leap-results td {
 		padding: 0.5rem 0.2rem;
@@ -282,7 +294,8 @@
 				<table>
 					<caption>
 						Seinasta heila avspælingin ·
-						<span data-ref="resolution"></span>
+						<span data-ref="resolution"></span
+						><span class="leap-upload" aria-live="polite" data-ref="upload"></span>
 					</caption>
 					<thead>
 						<tr>
@@ -395,6 +408,9 @@
 				<span>Yvir 33 ms<b data-ref="late">–</b></span>
 				<button class="button leap-compare" type="button" aria-pressed="false" data-ref="compare">
 					Samanber
+				</button>
+				<button class="button leap-compare leap-retry" type="button" data-ref="retry" hidden>
+					Send aftur
 				</button>
 				<button class="button leap-compare leap-suite" type="button" data-ref="suite">
 					Royn allar

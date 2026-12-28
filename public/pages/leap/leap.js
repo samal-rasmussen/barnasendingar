@@ -1,4 +1,11 @@
 // @ts-check
+/**
+ * @typedef {'pixi_unavailable'|'setup_failed'|'context_lost'|'render_failed'} LeapFailure
+ * @typedef {{case_number:number, renderer:string, width:number, height:number,
+ *   status:'completed'|LeapFailure, first_frame_ms?:number, opening_fps?:number|null,
+ *   jump_fps?:number|null, longest_frame_ms?:number|null, over_33_ms_pct?:number|null}} LeapResult
+ * @typedef {{suite_id:string, sound:boolean, complete:boolean, results:LeapResult[]}} LeapReport
+ */
 (function (window, document) {
 	'use strict';
 
@@ -25,6 +32,14 @@
 	function hasPixi() {
 		// The optional PixiJS script defines a global with no type declaration.
 		return !!(/** @type {any} */ (window).PIXI);
+	}
+
+	// Use the same event UUID if the TV retries an upload after a timeout.
+	function suiteId() {
+		return 'xxxxxxxx-xxxx-4xxx-yxxx-xxxxxxxxxxxx'.replace(/[xy]/g, function (letter) {
+			var digit = Math.floor(Math.random() * 16);
+			return (letter === 'x' ? digit : 8 + (digit % 4)).toString(16);
+		});
 	}
 
 	// Count frame intervals on the elapsed playback clock. A seek or pause
@@ -107,7 +122,10 @@
 				}
 			}
 			var index = -1;
-			var suiteId = '';
+			/** @type {LeapResult[]} */
+			var results = [];
+			/** @type {LeapReport|null} */
+			var report = null;
 			var setupMs = 0;
 			var allSizes = false;
 			var saved = { renderer: '', height: '', time: 0 };
@@ -161,6 +179,27 @@
 				refs.suite.textContent = running ? 'Steðga royndini' : 'Royn allar';
 				refs.suite.focus();
 			}
+			function upload() {
+				if (!report || !BS.reportLambBenchmark) return;
+				var current = report;
+				refs.retry.hidden = true;
+				refs.upload.textContent = 'Sendi til PostHog…';
+				BS.reportLambBenchmark(current, function (state) {
+					if (removed || current !== report) return;
+					refs.retry.hidden = state !== 'failed';
+					refs.upload.textContent =
+						state === 'local'
+							? ''
+							: state === 'sent'
+								? 'Sent til PostHog'
+								: 'Kundi ikki senda til PostHog';
+				});
+			}
+			refs.retry.onclick = function () {
+				compare(true);
+				refs.compare.focus();
+				upload();
+			};
 			function finishSuite() {
 				index = -1;
 				controls(false);
@@ -170,6 +209,15 @@
 				mount(saved.time);
 				compare(true);
 				refs.compare.focus();
+				if (results.length) {
+					report = {
+						suite_id: suiteId(),
+						sound: sound,
+						complete: results.length === cases.length,
+						results: results
+					};
+					upload();
+				}
 			}
 			function nextCase() {
 				index++;
@@ -183,29 +231,33 @@
 				refs.suite.textContent = 'Steðga royndini · ' + (index + 1) + '/' + cases.length;
 				mount();
 			}
-			// Send between runs, while no frame clock is running. A stopped
-			// suite still has one event for each case that reached an outcome.
-			/** @param {'completed'|'pixi_unavailable'|'setup_failed'|'context_lost'|'render_failed'} status */
-			function reportCase(status) {
-				if (!BS.reportLambBenchmark) return;
+			// Keep a snapshot for upload, independent of later manual runs in the table.
+			/** @param {'completed'|LeapFailure} status */
+			function recordCase(status) {
 				var item = cases[index];
 				var height = Number(item.height.value);
-				/** @type {Object<string, unknown>} */
-				var data = status === 'completed' ? stats.values() : {};
-				if (status === 'completed') data.first_frame_ms = setupMs;
-				data.suite_id = suiteId;
-				data.case_number = index + 1;
-				data.renderer = item.renderer.value;
-				data.width = (height * 16) / 9;
-				data.height = height;
-				data.sound = sound;
-				data.status = status;
-				BS.reportLambBenchmark(data);
+				/** @type {LeapResult} */
+				var result = {
+					case_number: index + 1,
+					renderer: item.renderer.value,
+					width: (height * 16) / 9,
+					height: height,
+					status: status
+				};
+				if (status === 'completed') {
+					var data = stats.values();
+					result.first_frame_ms = setupMs;
+					result.opening_fps = data.opening_fps;
+					result.jump_fps = data.jump_fps;
+					result.longest_frame_ms = data.longest_frame_ms;
+					result.over_33_ms_pct = data.over_33_ms_pct;
+				}
+				results.push(result);
 			}
 			// Never credit a fallback Canvas run to the renderer that failed.
-			/** @param {'pixi_unavailable'|'setup_failed'|'context_lost'|'render_failed'} status */
+			/** @param {LeapFailure} status */
 			function unavailable(status) {
-				reportCase(status);
+				recordCase(status);
 				runs[refs.renderer.value + refs.height.value] = null;
 				nextCase();
 			}
@@ -216,7 +268,10 @@
 				}
 				saved = { renderer: refs.renderer.value, height: refs.height.value, time: position };
 				runs = {};
-				suiteId = Date.now().toString(36) + '-' + Math.random().toString(36).slice(2);
+				results = [];
+				report = null;
+				refs.upload.textContent = '';
+				refs.retry.hidden = true;
 				allSizes = true;
 				message = '';
 				controls(true);
@@ -268,7 +323,7 @@
 					measuring = false;
 					active(false);
 					if (index >= 0) {
-						reportCase('completed');
+						recordCase('completed');
 						nextCase();
 					} else address();
 				}

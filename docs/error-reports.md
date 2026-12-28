@@ -59,20 +59,21 @@ Reports from the player also describe the playback: position, duration, buffered
 
 ## Lamb benchmark results
 
-On Vercel, **Royn allar** sends one `lamb_benchmark` event as each case finishes or fails. A full suite has nine events with a shared `suite_id`. Stopping early leaves only the cases that reached an outcome. Requests are asynchronous and best effort. The table on the TV works even if a request fails.
+On Vercel, **Royn allar** sends one `lamb_benchmark_suite` event after all nine cases finish. Pressing **Steðga royndini** sends a partial suite with `complete` set to false if at least one case finished or failed. An immediate stop or leaving the page mid-run sends nothing.
 
-Use the query API above with this HogQL query. Group by `distinct_id` and `suite_id`. The install ID is the same one used in error reports. It belongs to a browser on a particular deployment origin, so check the user agent when comparing deployments.
+**Sent til PostHog** means the request received a successful HTTP response. The event can take a few minutes to appear in queries. If the upload fails or times out after 15 seconds, press **Send aftur** to resend the same snapshot and event UUID. Leaving the page or starting another suite replaces the in-memory snapshot.
+
+Use the query API above with this HogQL query. For a fresh lookup include `"refresh":"force_blocking"` alongside `"query"` in the request body. Each row contains the suite's ordered `results` array. Check the user agent as well as the install ID, which is specific to a browser on a deployment origin.
 
 ```sql
 SELECT timestamp, distinct_id, properties.$raw_user_agent, properties.deployment,
-       properties.suite_id, properties.case_number, properties.renderer,
-       properties.width, properties.height, properties.sound, properties.status,
-       properties.first_frame_ms, properties.opening_fps, properties.jump_fps,
-       properties.longest_frame_ms, properties.over_33_ms_pct
+       properties.suite_id, properties.complete, properties.sound, properties.results
 FROM events
-WHERE event = 'lamb_benchmark' AND timestamp > now() - INTERVAL 7 DAY
+WHERE event = 'lamb_benchmark_suite' AND timestamp > now() - INTERVAL 7 DAY
 ORDER BY timestamp DESC
-LIMIT 180
+LIMIT 20
 ```
 
-Only `completed` cases have timing fields. The other outcomes are `pixi_unavailable`, `setup_failed`, `context_lost` and `render_failed`. The events include the screen size and omit error context, viewing history, page addresses and breadcrumbs. They do not consume the exception reporting quota.
+Every result has `case_number`, `renderer`, `width`, `height` and `status`. Only `completed` cases have `first_frame_ms`, `opening_fps`, `jump_fps`, `longest_frame_ms` and `over_33_ms_pct`. The other outcomes are `pixi_unavailable`, `setup_failed`, `context_lost` and `render_failed`. The event includes the screen size and omits error context, viewing history, page addresses and breadcrumbs. It does not consume the exception reporting quota.
+
+Older deployments sent one `lamb_benchmark` event per case. For those, group by `distinct_id` and `properties.suite_id` and read the result fields directly from each event's properties.

@@ -93,7 +93,7 @@ Test observable behaviour such as clearing a wall or reaching the bill. Keep the
 
 Open [the lamb experiment](http://localhost:4387/#/demo/lamb) while the app is awake, or choose **Lambið · Canvas** under **Søga** in the demo. No limit is needed. Only the experiment uses this jump. Episode playback, trip progress and bedtime still use the regular scenes.
 
-On Vercel, the automatic suite sends [benchmark results to PostHog](error-reports.md#lamb-benchmark-results) after each case. Manual runs and localhost stay local.
+On Vercel, the automatic suite sends [benchmark results to PostHog](error-reports.md#lamb-benchmark-results) in one event when the suite finishes or you stop it early. If the upload fails, choose **Send aftur** before leaving or starting a new suite. Manual runs and localhost stay local.
 
 1. Press **Royn allar** to start a fresh comparison. Each renderer plays once at 540p, 720p and 1080p with the current sound setting. Allow about 95 seconds plus setup. **Steðga royndini** stops early. Either way the page restores the original frame, paused, and shows all nine rows. **Ótøkt** means the renderer failed or lost its context. A dash means the run did not finish.
 2. **Samanber** hides or reopens the results. Before the first automatic run it shows only the selected resolution. Each complete manual run updates its own row. Manual playback falls back to Canvas 2D if Pixi or WebGL is unavailable. Results last until you leave the page or start another suite.

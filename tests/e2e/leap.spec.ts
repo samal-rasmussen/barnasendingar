@@ -134,11 +134,16 @@ test('one press compares every size, skips unavailable WebGL and returns to the 
 		const response = await route.fetch({ url: new URL(path, baseURL).href });
 		await route.fulfill({ response });
 	});
-	const results: Record<string, unknown>[] = [];
+	const reports: { uuid: string; properties: LeapReport }[] = [];
 	await page.route('https://eu.i.posthog.com/i/v0/e/', async (route) => {
 		const body = route.request().postDataJSON();
-		if (body.event === 'lamb_benchmark') results.push(body.properties);
-		await route.fulfill({ status: 200, headers: { 'Access-Control-Allow-Origin': host } });
+		expect(body.event).toBe('lamb_benchmark_suite');
+		reports.push(body);
+		// Make the first upload fail so a retry has to use the saved report.
+		await route.fulfill({
+			status: reports.length === 1 ? 503 : 200,
+			headers: { 'Access-Control-Allow-Origin': host }
+		});
 	});
 	await page.goto(host + '/#/demo/lamb?height=720');
 	await expect(page.getByLabel('Steðga')).toBeFocused();
@@ -151,6 +156,7 @@ test('one press compares every size, skips unavailable WebGL and returns to the 
 	for (const height of ['540', '720', '1080']) {
 		for (const renderer of ['canvas', 'pixi']) {
 			await expect(page).toHaveURL(new RegExp('renderer=' + renderer + '&height=' + height + '$'));
+			expect(reports).toHaveLength(0);
 			await page.clock.fastForward(10600);
 		}
 	}
@@ -161,17 +167,19 @@ test('one press compares every size, skips unavailable WebGL and returns to the 
 	await expect(rows).toHaveCount(9);
 	await expect(rows.filter({ hasText: 'fps' })).toHaveCount(6);
 	await expect(rows.filter({ hasText: 'WebGL' }).filter({ hasText: 'Ótøkt' })).toHaveCount(3);
-	await expect.poll(() => results.length).toBe(9);
-	results.sort((a, b) => Number(a.case_number) - Number(b.case_number));
-	expect(results[0].suite_id).toEqual(expect.any(String));
+	await expect(page.getByText('Kundi ikki senda til PostHog')).toBeVisible();
+	expect(reports).toHaveLength(1);
+	const { uuid, properties } = reports[0];
+	expect(uuid).toEqual(expect.any(String));
+	expect(properties).toMatchObject({ suite_id: uuid, complete: true, sound: false });
+	const results = properties.results;
+	expect(results).toHaveLength(9);
 	for (const [i, result] of results.entries()) {
 		expect(result).toMatchObject({
-			suite_id: results[0].suite_id,
 			case_number: i + 1,
 			renderer: ['canvas', 'pixi', 'webgl'][i % 3],
 			width: [960, 1280, 1920][Math.floor(i / 3)],
-			height: [540, 720, 1080][Math.floor(i / 3)],
-			sound: false
+			height: [540, 720, 1080][Math.floor(i / 3)]
 		});
 		if (i % 3 === 2) {
 			expect(result.status).toBe('setup_failed');
@@ -188,6 +196,12 @@ test('one press compares every size, skips unavailable WebGL and returns to the 
 		}
 	}
 
+	await page.getByRole('button', { name: 'Send aftur' }).press('Enter');
+	await expect(page.getByText('Sent til PostHog')).toBeVisible();
+	expect(reports).toHaveLength(2);
+	expect(reports[1]).toEqual(reports[0]);
+	await expect(page.getByRole('button', { name: 'Samanber' })).toBeFocused();
+
 	// A fresh suite gets its own ID. A failed frame should advance to the
 	// next renderer, and stopping during that run must not report it.
 	await start.press('Enter');
@@ -199,10 +213,18 @@ test('one press compares every size, skips unavailable WebGL and returns to the 
 	await page.clock.runFor(32);
 	await expect(page).toHaveURL(/renderer=pixi&height=540$/);
 	await page.keyboard.press('Enter');
-	await expect.poll(() => results.length).toBe(10);
-	expect(results[9]).toMatchObject({ case_number: 1, status: 'render_failed', renderer: 'canvas' });
-	expect(results[9].suite_id).not.toBe(results[0].suite_id);
-	expect(results[9]).not.toHaveProperty('opening_fps');
+	await expect(page.getByText('Sent til PostHog')).toBeVisible();
+	expect(reports).toHaveLength(3);
+	const partial = reports[2].properties;
+	expect(partial.complete).toBe(false);
+	expect(partial.suite_id).not.toBe(uuid);
+	expect(partial.results).toHaveLength(1);
+	expect(partial.results[0]).toMatchObject({
+		case_number: 1,
+		status: 'render_failed',
+		renderer: 'canvas'
+	});
+	expect(partial.results[0]).not.toHaveProperty('opening_fps');
 });
 
 test('OK stops the suite and retains only completed measurements', async ({ page }) => {

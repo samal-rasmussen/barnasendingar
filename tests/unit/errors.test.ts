@@ -191,7 +191,11 @@ test('sends nothing anywhere else', () => {
 	for (const hostname of ['localhost', '192.168.1.20', 'example.com']) {
 		const { BS, sent } = setup(hostname);
 		BS.logError('Could not load.', new Error('nope'));
-		BS.reportLambBenchmark({ suite_id: 'test' });
+		let state = '';
+		BS.reportLambBenchmark({ suite_id: 'test' }, (value: string) => {
+			state = value;
+		});
+		assert.equal(state, 'local');
 		assert.deepEqual(sent, [], hostname);
 	}
 });
@@ -200,13 +204,17 @@ test('benchmarks share the install ID but neither error context nor exception li
 	const { BS, sent } = setup('barnasendingar-git-x.vercel.app');
 	BS.setErrorContext('limit', 'private');
 	BS.logEvent('Page: episode');
-	for (let i = 0; i < 9; i++) BS.reportLambBenchmark({ case_number: i + 1 });
+	for (let i = 0; i < 9; i++)
+		BS.reportLambBenchmark(
+			{ suite_id: 'suite-' + i, sound: false, complete: true, results: [] },
+			() => {}
+		);
 	BS.logError('Test error', null);
 	assert.equal(sent.length, 10);
 	const error = sent[9].body;
 	assert.equal(error.event, '$exception');
 	for (const { body } of sent.slice(0, 9)) {
-		assert.equal(body.event, 'lamb_benchmark');
+		assert.equal(body.event, 'lamb_benchmark_suite');
 		assert.equal(body.properties.distinct_id, error.properties.distinct_id);
 		assert.equal(body.properties.$raw_user_agent, 'TestTV/1.0');
 		for (const key of ['limit', 'breadcrumbs', '$exception_list', '$current_url'])

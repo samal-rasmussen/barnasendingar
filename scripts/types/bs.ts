@@ -34,7 +34,10 @@ interface App {
 	logError: (message: string, error: unknown) => void;
 	logEvent: (text: string) => void;
 	setErrorContext: (name: string, value: string) => void;
-	reportLambBenchmark?: (result: Record<string, unknown>) => void;
+	reportLambBenchmark?: (
+		report: LeapReport,
+		done: (state: 'local' | 'sent' | 'failed') => void
+	) => void;
 	errors: {
 		report: (message: string, error: unknown, uncaught?: boolean) => void;
 		note: (text: string) => void;
