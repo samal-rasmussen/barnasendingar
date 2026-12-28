@@ -2,6 +2,7 @@
 	/* The sky, by how far the trip has come. */
 	.scene-day,
 	.scene-dusk,
+	.scene-afterglow,
 	.scene-night,
 	.scene-shade {
 		position: absolute;
@@ -15,15 +16,25 @@
 		background: linear-gradient(#70c8e9, #d6f7f2 285px);
 	}
 	.scene-dusk {
-		background: linear-gradient(#968eca, #ffaaa0 155px, #ffe799 282px);
+		background: linear-gradient(#756bc0, #f58ea0 150px, #ffce83 233px, #fff1ac 287px);
 		opacity: 0;
+	}
+	.scene-afterglow {
+		background: linear-gradient(
+			transparent 50px,
+			rgba(248, 138, 114, 0.24) 180px,
+			rgba(255, 192, 97, 0.42) 277px,
+			rgba(212, 103, 130, 0.23) 354px,
+			transparent
+		);
 	}
 	.scene-night {
 		background: linear-gradient(
-			#202354,
-			rgba(58, 60, 123, 0.93) 136px,
-			rgba(51, 56, 121, 0.5) 277px,
-			rgba(26, 35, 89, 0.78)
+			#171d50,
+			rgba(48, 57, 132, 0.94) 124px,
+			rgba(73, 65, 137, 0.65) 241px,
+			rgba(43, 60, 133, 0.52) 299px,
+			rgba(21, 35, 86, 0.79)
 		);
 		opacity: 0;
 	}
@@ -37,6 +48,31 @@
 	}
 	.scene-stars {
 		opacity: 0;
+	}
+	/* Ripples run through the reflection while the light follows the sky. */
+	.scene-glints {
+		-webkit-animation: scene-ripple 3.6s ease-in-out infinite alternate;
+		animation: scene-ripple 3.6s ease-in-out infinite alternate;
+	}
+	@-webkit-keyframes scene-ripple {
+		from {
+			transform: translateX(-5px) scaleX(0.82);
+			opacity: 0.5;
+		}
+		to {
+			transform: translateX(5px) scaleX(1.08);
+			opacity: 1;
+		}
+	}
+	@keyframes scene-ripple {
+		from {
+			transform: translateX(-5px) scaleX(0.82);
+			opacity: 0.5;
+		}
+		to {
+			transform: translateX(5px) scaleX(1.08);
+			opacity: 1;
+		}
 	}
 
 	.scene-clouds {
@@ -167,6 +203,7 @@
 	.scene-dimmed .scene-breeze,
 	.scene-dimmed .scene-clouds,
 	.scene-dimmed .scene-sparkle,
+	.scene-dimmed .scene-glints,
 	.scene-dimmed .scene-boat {
 		-webkit-animation-play-state: paused;
 		animation-play-state: paused;
@@ -438,8 +475,98 @@
 			/>
 		</svg>
 	</div>
+	<div class="scene-afterglow" data-ref="afterglow"></div>
+	<div class="scene-layer" data-ref="reflection">
+		<div class="scene-layer scene-glints">
+			<svg
+				width="208"
+				height="229"
+				style="left: -104px"
+				viewBox="-104 0 208 229"
+				aria-hidden="true"
+				focusable="false"
+			>
+				<g id="scene-reflection" stroke-linecap="round" fill="none">
+					<path stroke-width="3" d="M-12 3H9M-21 10H21M-14 19H32M-33 29H8M18 29H25M-12 36H13" />
+					<path
+						stroke-width="4"
+						d="M-30 46H27M-48 57H-32M-21 57H38M-15 66H6M-40 80H19M31 80H46M-16 92H54"
+						opacity=".8"
+					/>
+					<path
+						stroke-width="5"
+						d="M-68 112H-44M-29 112H33M-9 125H64M-54 141H12M-34 167H31M54 167H70M-84 196H-28M-4 218H52"
+						opacity=".46"
+					/>
+				</g>
+				<use xlink:href="#scene-reflection" stroke="#fff3af" />
+			</svg>
+		</div>
+	</div>
 	<div class="scene-night" data-ref="night"></div>
+	<!-- A few houses light up on the hillside, then along the shore. -->
+	<div class="scene-layer" data-ref="hillside">
+		<svg
+			width="310"
+			height="140"
+			style="left: 490px; top: 170px"
+			viewBox="490 170 310 140"
+			aria-hidden="true"
+			focusable="false"
+		>
+			<g fill="#ffbd65" opacity=".16">
+				<circle cx="532" cy="221" r="10" />
+				<circle cx="683" cy="201" r="11" />
+				<circle cx="729" cy="183" r="10" />
+			</g>
+			<path
+				fill="#ffde89"
+				d="M531 219h4v5h-4zM542 220h4v4h-4zM581 205h4v4h-4zM680 199h4v4h-4zM689 201h4v4h-4zM726 181h4v6h-4z"
+			/>
+		</svg>
+	</div>
+	<div class="scene-layer" data-ref="harbour">
+		<svg
+			width="235"
+			height="116"
+			style="left: 508px; top: 211px"
+			viewBox="508 211 235 116"
+			aria-hidden="true"
+			focusable="false"
+		>
+			<g fill="#ffc76f" opacity=".18">
+				<circle cx="546" cy="250" r="12" />
+				<circle cx="599" cy="257" r="13" />
+				<circle cx="625" cy="241" r="9" />
+				<circle cx="672" cy="258" r="13" />
+			</g>
+			<path
+				fill="#ffe597"
+				d="M540 247h4v6h-4zM548 247h4v6h-4zM593 254h5v6h-5zM601 254h5v6h-5zM622 238h5v7h-5zM636 253h4v7h-4zM646 253h4v7h-4zM666 255h5v6h-5zM678 255h5v6h-5zM712 238h5v7h-5z"
+			/>
+			<path
+				fill="none"
+				stroke="#ffde89"
+				stroke-width="2.6"
+				stroke-linecap="round"
+				opacity=".55"
+				d="M544 294h9m-12 5h6m42-14h16m-12 6h10m-13 8h7m42-14h8m-12 5h8m23-2h14m-10 6h14m-17 8h9m-12 8h8"
+			/>
+		</svg>
+	</div>
 	<div class="scene-layer scene-stars" data-ref="stars">
+		<div class="scene-layer scene-glints" style="left: 454px; top: 299px">
+			<svg
+				width="208"
+				height="229"
+				style="left: -104px"
+				viewBox="-104 0 208 229"
+				aria-hidden="true"
+				focusable="false"
+			>
+				<use xlink:href="#scene-reflection" stroke="#b4efff" opacity=".69" />
+			</svg>
+		</div>
 		<svg width="960" height="216" fill="#fff6cd" aria-hidden="true" focusable="false">
 			<g transform="translate(-111 43)">
 				<circle cx="565" cy="93" r="66" opacity=".07" />

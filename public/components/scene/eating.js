@@ -55,6 +55,8 @@
 		// The fish still to be eaten that show, the next one first.
 		/** @type {HTMLElement[]} */
 		var fishes = [];
+		/** @type {SVGElement} */
+		var tail;
 		var slot;
 
 		/**
@@ -95,7 +97,9 @@
 		 * @returns {HTMLElement}
 		 */
 		function drawAt(layer, template, at) {
-			var drawn = BS.templates.clone(template).element;
+			var view = BS.templates.clone(template);
+			var drawn = view.element;
+			if (layer === front.refs.next) tail = view.refs.tail;
 			standAt(drawn, at.x, at.y, fishScale);
 			layer.appendChild(drawn);
 			return drawn;
@@ -194,6 +198,10 @@
 					});
 				}
 				moveTo(front.refs.row, 0, 0);
+				if (fishes.length) tail.removeAttribute('transform');
+				moveTo(front.refs.shadow, puffinX, puffinY + 2, 0.81 + (0.19 * done) / total);
+				front.refs.spray.style.transform = '';
+				setOpacity(front.refs.spray, 0);
 				setOpacity(world.refs.prints, 1);
 
 				puffin.pose({ x: puffinX, y: puffinY, full: done / total });
@@ -201,16 +209,25 @@
 
 			arrive: function (done, progress) {
 				var walked = 1 - Math.pow(1 - part(progress, 0, 0.52), 1.6);
-				var stride = Math.sin(walked * 7 * Math.PI);
+				var stepsLeft = 7 * (1 - walked);
+				var stride = Math.sin(stepsLeft * Math.PI);
+				var x = puffinX - puffin.stride * stepsLeft;
 
 				setOpacity(world.refs.prints, 0);
+				moveTo(
+					front.refs.shadow,
+					x,
+					puffinY + 2,
+					0.81 + (0.19 * done) / total - 0.07 * Math.abs(stride)
+				);
 
 				puffin.pose({
-					x: -148 + (puffinX + 148) * walked,
-					y: puffinY - 8 * Math.abs(stride),
-					pitch: 5 * stride,
+					x: x,
+					y: puffinY,
+					stepsLeft: stepsLeft,
+					lean: 0.46 * stride,
+					squash: -0.04 * Math.abs(stride),
 					full: done / total,
-					stride: stride,
 					wing: 12 * Math.abs(stride),
 					nod: -20 * pulse(progress, 0.32, 0.53, 0.69) + 12 * pulse(progress, 0.59, 0.77, 0.97)
 				});
@@ -219,9 +236,18 @@
 					var t = part(progress, 0.22 + index * dropSpacing, fall);
 					var drop = part(t, 0, 0.66);
 					var bounce = part(t, 0.66, 0.34);
-					var height = (1 - drop * drop) * (to.y + 54) + 116 * bounce * (1 - bounce);
+					var height = (1 - drop * drop) * (to.y + 54) + 143 * bounce * (1 - bounce);
 					if (t > 0 && t < 1) {
-						moveTo(fish, to.x, to.y - height, fishScale, 22 * Math.sin(t * Math.PI * 2) * (1 - t));
+						var squash = 0.25 * pulse(t, 0.62, 0.676, 0.8);
+						var roll = (index % 2 ? -1 : 1) * 29 * Math.sin(drop * Math.PI) * (1 - drop);
+						moveTo(
+							fish,
+							to.x,
+							to.y - height,
+							fishScale * (1 + 0.13 * squash),
+							roll,
+							fishScale * (1 - squash)
+						);
 					} else {
 						standAt(fish, to.x, to.y - height, fishScale);
 					}
@@ -231,50 +257,61 @@
 			step: function (done, time) {
 				var progress = time / meal.finish;
 				var from = spot(nextSlot(done));
-				var lean = pulse(progress, 0, 0.16, 0.34);
-				var open = ease(part(progress, 0.22, 0.19)) * (1 - ease(part(progress, 0.59, 0.1)));
-				var tip = pulse(progress, 0.27, 0.57, 0.77);
-				var gulp = pulse(time, 2220, meal.gulp, 2850);
-				var nod = 14 * lean - 34 * tip + 11 * gulp;
-				var eaten = ease(motion.between(time, meal.swallow, 3010));
+				var t = motion.between(time, meal.toss, meal.catchFish);
+				var lean = pulse(time, 0, meal.toss, 960);
+				var open = ease(part(time, 810, 530)) * (1 - ease(part(time, meal.bite, 380)));
+				var tip = pulse(time, 790, 1640, 2440);
+				var snap = pulse(time, meal.catchFish, 1940, 2150);
+				var gulp = pulse(time, 2300, meal.gulp, 2810);
+				var bounce = pulse(time, 2620, 2930, 3370);
+				var nod =
+					21 * lean -
+					39 * tip +
+					10 * snap -
+					19 * pulse(time, 1990, 2210, 2430) +
+					16 * gulp -
+					8 * bounce;
+				var eaten = ease(motion.between(time, meal.swallow, 2920));
 
 				puffin.pose({
 					x: puffinX,
 					y: puffinY,
-					expression: progress > 0.57 && progress < 0.81 ? 'happy' : 'open',
+					expression: time > meal.bite && time < 3030 ? 'happy' : 'open',
 					full: (done + eaten) / total,
+					lean: lean + 0.64 * snap - 0.42 * tip,
+					gaze: lean - pulse(time, 700, 1220, meal.catchFish),
 					nod: nod,
 					gape: open,
-					squash:
-						0.09 * lean - 0.08 * tip + 0.14 * gulp - 0.045 * pulse(progress, 0.74, 0.83, 0.94),
-					wing: 9 * lean + 44 * tip - 6 * gulp
+					gulp: pulse(time, meal.gulp, 2730, 3120),
+					squash: 0.16 * lean - 0.09 * tip + 0.1 * snap + 0.18 * gulp - 0.066 * bounce,
+					wing: 18 * lean + 66 * tip - 22 * gulp + 18 * bounce
 				});
 
+				// The tail kicks against the grass. Let the nose trace one arc
+				// into the mouth, then ride the bill through the little recoil.
 				var bill = puffin.bill();
-				// The fish springs up tail first, tumbles over, then follows the
-				// moving bill all the way into the mouth. Rotate about its nose.
-				var t = motion.between(time, meal.toss, meal.catchFish);
 				var swallow = ease(motion.between(time, meal.bite, meal.swallow));
-				var flick = pulse(progress, 0.01, 0.14, 0.21);
-				var scale = (fishScale + (0.77 - fishScale) * ease(t)) * (1 - swallow);
-				var turn = nod * ease(t) - 22 * flick + 52 * Math.sin(2 * Math.PI * t);
-				var angle = (turn * Math.PI) / 180;
+				var flick = pulse(time, 130, 410, 690);
+				var scale = (fishScale + (0.98 - fishScale) * ease(t)) * (1 - swallow);
+				var turn =
+					-19 * flick +
+					55 * pulse(t, 0, 0.28, 0.56) -
+					54 * pulse(t, 0.46, 0.72, 1) +
+					nod * ease(part(t, 0.72, 0.28));
 				var nose = curvePoint(
 					{ x: from.x - 45 * fishScale, y: from.y - 21 * fishScale },
-					{ x: from.x - 52, y: 42 },
-					{
-						x: bill.x - puffinScale * 22 * swallow,
-						y: bill.y + puffinScale * 7 * swallow
-					},
-					1 - (1 - t) * (1 - t)
+					{ x: Math.min(from.x + 45, 831), y: -42 - 38 * (done % 2) },
+					motion.pointAt(bill.x, bill.y, nod, -30 * swallow, 0),
+					t
 				);
-				moveTo(
-					fishes[0],
-					nose.x + scale * (45 * Math.cos(angle) - 21 * Math.sin(angle)),
-					nose.y + scale * (45 * Math.sin(angle) + 21 * Math.cos(angle)),
-					scale,
-					turn
-				);
+				var centre = motion.pointAt(nose.x, nose.y, turn, 45, 21, scale);
+				moveTo(fishes[0], centre.x, centre.y, scale, turn);
+				var swish = -24 * flick + 28 * Math.sin(t * Math.PI * 4) + 25 * snap;
+				tail.setAttribute('transform', 'rotate(' + swish.toFixed(1) + ' 14 -21)');
+
+				var spray = part(time, meal.toss, 510);
+				moveTo(front.refs.spray, from.x, from.y - 162 * spray * (1 - spray), 0.38 + 0.92 * spray);
+				setOpacity(front.refs.spray, pulse(spray, 0, 0.26, 1));
 				if (waiting(done)) {
 					moveTo(front.refs.row, -cell * ease(part(progress, 0.36, 0.48)), 0);
 				}
@@ -284,15 +321,17 @@
 				var content = pulse(progress, 0.03, 0.32, 0.72);
 				// Pull the wing in for a little pat as the belly fills.
 				var pat =
-					done > 0 && done % 2 === 0 && done < total ? pulse(progress, 0.42, 0.56, 0.72) : 0;
+					done > 0 && done % 2 === 0 && done < total
+						? pulse(progress, 0.407, 0.473, 0.517) + pulse(progress, 0.517, 0.56, 0.676)
+						: 0;
 
 				puffin.pose({
 					x: puffinX,
 					y: puffinY,
 					expression: done > 0 && content > 0.56 ? 'happy' : 'open',
 					full: done / total,
-					nod: (done ? -11 : 14) * content,
-					wing: -19 * content - 18 * pat,
+					nod: (done ? -14 : 17) * content + 9 * pat,
+					wing: -27 * content - 55 * pat,
 					squash: 0.045 * content + 0.055 * pat
 				});
 			},

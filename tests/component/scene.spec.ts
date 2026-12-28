@@ -148,6 +148,44 @@ test('the animal comes into the picture from outside it', async ({ page }) => {
 	await expect(taken(page)).toHaveCount(0);
 });
 
+test('the outstretched wing stays in frame on the highest flight and during a pan', async ({
+	page
+}) => {
+	await page.addStyleTag({ content: '.scene * { animation: none !important; }' });
+	for (const total of [1, 14]) {
+		await mount(page, total, 0);
+		const clearance = await page.evaluate(() => {
+			const scene = window.testScene;
+			const wing = document.querySelectorAll('.scene-wing path');
+			let margin = Infinity;
+			for (let t = 0; t <= scene.beats[2].time; t += 40) {
+				scene.seek(scene.timeline.start(0) + t);
+				for (const feather of wing) {
+					const { left, top } = feather.getBoundingClientRect();
+					margin = Math.min(margin, left, top);
+				}
+			}
+			return margin;
+		});
+		expect(clearance, `${total} steps`).toBeGreaterThan(0);
+	}
+});
+
+test('the chick hops and calls while the parent is still approaching', async ({ page }) => {
+	await mount(page, 3, 2);
+	const mouth = page.locator('.scene-chick [data-ref="peep"] svg');
+	const chick = page.locator('.scene-chick > svg');
+	const waiting = await box(chick);
+	await page.evaluate(() => {
+		const scene = window.testScene;
+		scene.seek(scene.timeline.start(2) + scene.beats[1].time);
+	});
+	expect((await box(chick)).y).toBeLessThan(waiting.y - 10);
+	expect((await box(mouth)).height).toBeGreaterThan(5);
+	await page.evaluate(() => window.testScene.seek(window.testScene.timeline.bedtime));
+	expect((await box(mouth)).height).toBe(0);
+});
+
 test('falls asleep at home, and a key press opens one eye for a moment', async ({ page }) => {
 	await mount(page, 2, 1);
 	await run(page, 'step');
@@ -295,6 +333,34 @@ test.describe('the fish', () => {
 		fishes(page).evaluateAll((fish) => fish.map((item) => item.getBoundingClientRect()));
 	const belly = (page: Page) => page.locator('.scene-eater [data-ref="body"] svg');
 
+	test('the puffin walks past each planted foot on the way to the fish', async ({ page }) => {
+		await mount(page, 3, 0, 'fish');
+		const planted = await page.evaluate(() => {
+			const feet = ['foot', 'farFoot'].map((ref) =>
+				document.querySelector(`.scene-eater [data-ref="${ref}"] svg`)!
+			);
+			const bird = document.querySelector('.scene-eater')!;
+			const movingPast = [false, false];
+			for (let time = 800; time < 1500; time += 50) {
+				window.testScene.seek(time);
+				const start = bird.getBoundingClientRect().left;
+				const before = feet.map((foot) => foot.getBoundingClientRect());
+				window.testScene.seek(time + 80);
+				if (bird.getBoundingClientRect().left < start + 5) continue;
+				feet.forEach((foot, i) => {
+					const after = foot.getBoundingClientRect();
+					if (
+						Math.abs(before[i].left - after.left) < 0.5 &&
+						Math.abs(before[i].bottom - after.bottom) < 0.5
+					)
+						movingPast[i] = true;
+				});
+			}
+			return movingPast;
+		});
+		expect(planted).toEqual([true, true]);
+	});
+
 	test('the puffin eats one per step, and its belly grows', async ({ page }) => {
 		await mount(page, 3, 0, 'fish');
 		await run(page, 'arrive');
@@ -386,6 +452,31 @@ test.describe('the fish', () => {
 		expect(Math.abs(points[0].height - points[1].height)).toBeGreaterThan(1);
 	});
 
+	test('the fish rises above the bill and turns nose down before the catch', async ({ page }) => {
+		await mount(page, 3, 0, 'fish');
+		const { rising, falling, bill } = await page.evaluate(() => {
+			const scene = window.testScene;
+			const [launch, contact] = scene.beats;
+			const fish = document.querySelector<SVGSVGElement>('[data-ref="next"] .scene-fish svg')!;
+			const sample = (progress: number) => {
+				scene.seek(scene.timeline.start(0) + launch.time + progress * (contact.time - launch.time));
+				const matrix = fish.getScreenCTM()!;
+				return {
+					nose: new DOMPoint(-45, -21).matrixTransform(matrix).y,
+					tail: new DOMPoint(14, -21).matrixTransform(matrix).y
+				};
+			};
+			return {
+				rising: sample(0.3),
+				falling: sample(0.7),
+				bill: document.querySelector('.scene-bill')!.getBoundingClientRect().top
+			};
+		});
+		expect(rising.nose).toBeLessThan(rising.tail);
+		expect(falling.nose).toBeGreaterThan(falling.tail);
+		expect(falling.nose).toBeLessThan(bill);
+	});
+
 	test('they land one at a time on arrival', async ({ page }) => {
 		await pauseClock(page);
 		await setSpeed(page, 1);
@@ -418,6 +509,49 @@ test.describe('the lamb', () => {
 	const jumped = (page: Page) => page.locator('.scene-wall-done');
 	const hind = (page: Page) => page.locator('.scene-lamb [data-ref="hind"] svg');
 	const fore = (page: Page) => page.locator('.scene-lamb [data-ref="fore"] svg');
+
+	test('the hind hooves push off last and the front hooves land first', async ({ page }) => {
+		await page.addStyleTag({ content: '.scene * { animation: none !important; }' });
+		await mount(page, 3, 0, 'lamb');
+		const feet = () => Promise.all([box(fore(page)), box(hind(page))]);
+		const [front, back] = await feet();
+		const ground = front.y + front.height;
+		for (const beat of [0, 2]) {
+			await page.evaluate((index) => {
+				const scene = window.testScene;
+				scene.seek(scene.timeline.start(0) + scene.beats[index].time);
+			}, beat);
+			const [forefoot, hindfoot] = await feet();
+			const [onGround, raised] = beat === 0 ? [hindfoot, forefoot] : [forefoot, hindfoot];
+			expect(onGround.y + onGround.height).toBeCloseTo(ground, 0);
+			expect(raised.y + raised.height).toBeLessThan(ground - 4);
+			if (beat === 0) expect(onGround.x).toBeCloseTo(back.x, 0);
+		}
+	});
+
+	test('all four hooves clear the stones throughout the jump', async ({ page }) => {
+		await page.addStyleTag({ content: '.scene * { animation: none !important; }' });
+		for (const total of [4, 5, 12]) {
+			await mount(page, total, 0, 'lamb');
+			const hit = await page.evaluate(() => {
+				const scene = window.testScene;
+				const wall = document.querySelector('.scene-wall svg')!;
+				const feet = document.querySelectorAll('.scene-lamb [data-ref="ankle"] svg');
+				if (feet.length !== 4) throw new Error('Expected four hooves');
+				for (let t = scene.beats[0].time; t <= scene.beats[2].time; t += 25) {
+					scene.seek(scene.timeline.start(0) + t);
+					const stones = wall.getBoundingClientRect();
+					for (const foot of feet) {
+						const hoof = foot.getBoundingClientRect();
+						if (hoof.right > stones.left && hoof.left < stones.right && hoof.bottom > stones.top)
+							return t;
+					}
+				}
+				return null;
+			});
+			expect(hit, `${total} walls`).toBeNull();
+		}
+	});
 
 	test('clears the wall in midair and lands between closely spaced walls', async ({ page }) => {
 		await pauseClock(page);

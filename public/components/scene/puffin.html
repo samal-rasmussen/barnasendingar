@@ -88,6 +88,34 @@
 				</svg>
 			</div>
 			<div class="scene-layer scene-wing" data-ref="wing">
+				<!-- The long flight feathers slide out from under the coverts.
+				     Their wrist can trail the shoulder as a stroke reverses. -->
+				<div class="scene-layer" data-ref="primaries">
+					<svg
+						width="96"
+						height="77"
+						style="left: -77px; top: -14px"
+						viewBox="-77 -14 96 77"
+						aria-hidden="true"
+						focusable="false"
+					>
+						<path
+							fill="#303355"
+							stroke="#20213d"
+							stroke-width="3.5"
+							stroke-linejoin="round"
+							d="M8-10C-23-9-40 18-69 23C-76 24-71 35-51 36C-64 46-47 52-30 46C-39 61-9 57 9 31Q25 3 8-10Z"
+						/>
+						<path fill="#525879" d="M5-5Q-9 15-37 25Q-49 29-63 27Q-41 24-26 9Q-10-5 5-5Z" />
+						<path
+							d="M-52 36Q-33 33-21 23M-31 46Q-18 40-11 32"
+							stroke="#20213d"
+							stroke-linecap="round"
+							stroke-width="3"
+							fill="none"
+						/>
+					</svg>
+				</div>
 				<svg
 					width="78"
 					height="82"
@@ -179,18 +207,20 @@
 						/>
 					</svg>
 					<div class="scene-layer scene-eye-open scene-blink" style="left: 15px; top: -18px">
-						<svg
-							width="24"
-							height="27"
-							style="left: -12px; top: -13px"
-							viewBox="-12 -13 24 27"
-							aria-hidden="true"
-							focusable="false"
-						>
-							<ellipse rx="10.2" ry="11.7" fill="#211f37" />
-							<circle cx="3" cy="-4" r="4" fill="white" />
-							<circle cx="-3" cy="5" r="2" fill="#adbde5" />
-						</svg>
+						<div class="scene-layer" data-ref="gaze">
+							<svg
+								width="24"
+								height="27"
+								style="left: -12px; top: -13px"
+								viewBox="-12 -13 24 27"
+								aria-hidden="true"
+								focusable="false"
+							>
+								<ellipse rx="10.2" ry="11.7" fill="#211f37" />
+								<circle cx="3" cy="-4" r="4" fill="white" />
+								<circle cx="-3" cy="5" r="2" fill="#adbde5" />
+							</svg>
+						</div>
 					</div>
 					<div class="scene-layer scene-catch" data-ref="catch">
 						<svg

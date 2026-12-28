@@ -1,4 +1,24 @@
 <style>
+	.scene-thigh,
+	.scene-shin {
+		position: absolute;
+		left: -8px;
+		top: -6px;
+		width: 16px;
+		height: 30px;
+		background: #ac6041;
+		border: 2.5px solid #743937;
+		border-radius: 9px;
+		box-sizing: border-box;
+	}
+	.scene-shin {
+		width: 14px;
+		left: -7px;
+	}
+	.scene-far-leg .scene-thigh,
+	.scene-far-leg .scene-shin {
+		background: #834038;
+	}
 	/* Drift left over the lamb’s back, away from the cottage and moon. */
 	.scene-lamb .scene-zs {
 		left: -59px;
@@ -28,8 +48,8 @@
 		</div>
 		<div class="scene-layer scene-animal scene-lamb" data-ref="lamb">
 			<div class="scene-layer scene-breath">
-				<div class="scene-layer" data-ref="farHind"></div>
-				<div class="scene-layer" data-ref="farFore"></div>
+				<div class="scene-layer scene-far-leg" data-ref="farHind"></div>
+				<div class="scene-layer scene-far-leg" data-ref="farFore"></div>
 				<div class="scene-layer" data-ref="hind"></div>
 				<div class="scene-layer" data-ref="fore"></div>
 				<div class="scene-layer" data-ref="coat">
@@ -196,6 +216,19 @@
 								fill="none"
 							/>
 						</svg>
+						<div class="scene-layer" data-ref="mouth">
+							<svg
+								width="23"
+								height="18"
+								style="left: -11px; top: -4px"
+								viewBox="-11 -4 23 18"
+								aria-hidden="true"
+								focusable="false"
+							>
+								<path d="M-9 0Q1 4 9-3Q10 10 1 12Q-7 13-9 0Z" fill="#5b2936" />
+								<path d="M-5 8Q-2 4 5 7Q1 14-5 8Z" fill="#fa8d83" />
+							</svg>
+						</div>
 						<div class="scene-layer scene-eye-open scene-blink" style="left: 8px; top: -7px">
 							<svg
 								width="25"
@@ -240,15 +273,23 @@
 </template>
 
 <template id="scene-leg">
-	<svg
-		width="25"
-		height="52"
-		style="left: -11px; top: -7px"
-		viewBox="-11 -7 25 52"
-		aria-hidden="true"
-		focusable="false"
-	>
-		<path fill="#a75b3d" stroke="#733932" stroke-width="3" d="M-8-4H7L5 36H-5Z" />
-		<path fill="#44283a" d="M-7 31Q2 27 7 31L11 38Q11 43 6 43H-7Z" />
-	</svg>
+	<div>
+		<div class="scene-thigh"></div>
+		<div class="scene-layer" data-ref="knee" style="top: 17px">
+			<div class="scene-shin"></div>
+			<div class="scene-layer" data-ref="ankle" style="top: 17px">
+				<svg
+					width="22"
+					height="16"
+					style="left: -10px; top: -4px"
+					viewBox="-10 -4 22 16"
+					aria-hidden="true"
+					focusable="false"
+				>
+					<path fill="#44283a" d="M-7 0Q1-4 7 0L11 7Q11 10 6 10H-7Z" />
+					<path d="M4 2l2 3" fill="none" stroke="#805158" stroke-width="2" stroke-linecap="round" />
+				</svg>
+			</div>
+		</div>
+	</div>
 </template>

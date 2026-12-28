@@ -6,9 +6,6 @@
 		stroke-linecap: round;
 		stroke-dasharray: 0.1 14;
 	}
-	.scene-arc-done {
-		opacity: 0.23;
-	}
 	.scene-islet-first .scene-grass {
 		display: none;
 	}
@@ -94,6 +91,23 @@
 			</div>
 			<div class="scene-layer" data-ref="chick">
 				<div class="scene-layer scene-chick">
+					<div class="scene-layer" data-ref="flippers">
+						<svg
+							width="110"
+							height="49"
+							style="left: -55px; top: -19px"
+							viewBox="-55 -19 110 49"
+							aria-hidden="true"
+							focusable="false"
+						>
+							<path
+								fill="#8997b9"
+								stroke="#3b4561"
+								stroke-width="3"
+								d="M-17-5Q-35 0-48-14Q-58-14-47 2Q-52 10-27 18L-15 12ZM17-5Q35 0 48-14Q58-14 47 2Q52 10 27 18L15 12Z"
+							/>
+						</svg>
+					</div>
 					<svg
 						width="80"
 						height="82"
@@ -102,7 +116,6 @@
 						aria-hidden="true"
 						focusable="false"
 					>
-						<ellipse cy="1" rx="33" ry="5" fill="#304044" opacity=".32" />
 						<path d="M-23 0q4-12 17-6l3 6zm26 0q4-12 16-5l3 5z" fill="#ff9f4e" />
 						<path
 							d="M-27-8Q-37-30-25-49Q-21-58-8-60L-15-67Q-5-70 2-63L5-71Q13-69 14-59Q38-46 28-16Q26-2 3-3Q-18-2-27-8Z"
@@ -132,8 +145,39 @@
 						<path d="M-12-26Q-4-31 4-26L-5-18Z" fill="#df7448" />
 						<ellipse cx="15" cy="-25" rx="5" ry="3" fill="#ffb0a0" />
 					</svg>
+					<div class="scene-layer" data-ref="peep">
+						<svg
+							width="26"
+							height="21"
+							style="left: -13px; top: -10px"
+							viewBox="-13 -10 26 21"
+							aria-hidden="true"
+							focusable="false"
+						>
+							<path
+								d="M-10-2Q-6-10 8-6Q12 1 0 9Z"
+								fill="#5c273e"
+								stroke="#ff9646"
+								stroke-width="3"
+								stroke-linejoin="round"
+							/>
+							<path d="M-4 2Q0-1 4 2L0 6Z" fill="#ff8d80" />
+						</svg>
+					</div>
 				</div>
 			</div>
+		</div>
+		<div class="scene-layer" data-ref="shadow">
+			<svg
+				width="90"
+				height="16"
+				style="left: -45px; top: -8px"
+				viewBox="-45 -8 90 16"
+				aria-hidden="true"
+				focusable="false"
+			>
+				<ellipse rx="43" ry="7" fill="#2d3853" opacity=".38" />
+			</svg>
 		</div>
 	</div>
 </template>

@@ -20,7 +20,6 @@
 
 	var stageWidth = BS.scene.width;
 	var maxSteps = BS.scene.maxSteps;
-	var margin = BS.scene.margin;
 
 	/** @type {LayOutWay} */
 	var layOutWay = BS.scene.journey;
@@ -44,6 +43,8 @@
 		var animalScale = 0.55 + 0.45 * sizeFor(shown);
 		// Where the islets and home stand in the water.
 		var baseY = 410;
+		/** @type {HTMLElement | undefined} */
+		var lastArc;
 
 		/** @type {Puffin} */
 		var puffin = BS.scene.puffin(animalScale);
@@ -51,12 +52,14 @@
 		var way = layOutWay(total, {
 			steps: world.refs.steps,
 			home: world.refs.home,
-			firstX: margin + isletWidth / 2,
+			// Keep the outer feathers on screen through the first downstroke.
+			firstX: 150 * animalScale,
 			// To the left of the burrow.
 			landing: 0.29,
 			stepWidth: isletWidth,
 			stepOffset: 0,
 			baseY: baseY,
+			pastOpacity: 0.23,
 			drawStep: drawIslet
 		});
 
@@ -83,7 +86,7 @@
 		function peak(from, to) {
 			return {
 				x: (from.x + to.x) / 2,
-				y: Math.min(from.y, to.y) - Math.min(278, 95 + 0.56 * (to.x - from.x))
+				y: Math.min(from.y, to.y) - Math.min(225, 95 + 0.56 * (to.x - from.x))
 			};
 		}
 
@@ -125,60 +128,78 @@
 			var arc = drawArc(spot(index), spot(index + 1));
 			var islet = BS.templates.clone('scene-islet').element;
 			arc.classList.toggle('scene-arc-done', index < done);
-			// The flight home from beyond the edge can't be drawn yet: home
-			// scrolls into view faster than the islets.
-			if (index < total - 1 || way.homeShows(done)) {
-				world.refs.steps.appendChild(arc);
-			}
+			// The last arc only joins up once the burrow has scrolled in.
+			if (index === done) lastArc = undefined;
+			if (index === total - 1 && !way.homeShows(done)) lastArc = arc;
+			world.refs.steps.appendChild(arc);
 			islet.classList.toggle('scene-islet-first', index === 0);
 			standAt(islet, spot(index).x, baseY, isletWidth / 150);
 			world.refs.steps.appendChild(islet);
+			return arc;
 		}
 
-		/**
-		 * Fold the wings and reach for the rock before touching down. A short
-		 * flutter, a glide, then a quicker pair of braking strokes.
-		 *
-		 * @param {ScenePoint} at
-		 * @param {number} time from launch to the end of the landing bounce
-		 * @param {boolean} arriving
-		 * @param {number} glance
-		 */
-		function fly(at, time, arriving, glance) {
-			var air = arriving ? 1 : ease(part(time, 0.1, 0.18));
-			var level = air * (1 - ease(part(time, 0.62, 0.22)));
-			var windUp = arriving ? 0 : pulse(time, 0, 0.12, 0.21);
-			var bounce = pulse(time, 0.8, 0.85, 0.94) - 0.27 * pulse(time, 0.88, 0.94, 1);
-			var brake = pulse(time, 0.56, 0.74, 0.85);
-			var glide = pulse(time, 0.27, 0.47, 0.64);
-			var beat = Math.PI * 2 * (6 * time + 0.65 * ease(part(time, 0.6, 0.21)));
-			var flap = 0.5 + 0.5 * (1 - glide) * Math.cos(beat);
-			var spread =
-				(arriving ? 1 : ease(part(time, 0.04, 0.11))) * (1 - ease(part(time, 0.78, 0.18)));
-			var tilt = arriving ? 6 : -14 * Math.cos(Math.PI * part(time, 0.14, 0.67));
-			var dip = 5 * (1 - glide) * level * Math.sin(beat - 0.9);
+		// Upstrokes are slower than the push down. Hold the wings out
+		// between the two launch strokes and the closer pair on approach.
+		/** @param {number} t @param {boolean} arriving */
+		function stroke(t, arriving) {
+			var launch = arriving
+				? pulse(t, -0.13, 0.03, 0.12) + pulse(t, 0.12, 0.185, 0.26)
+				: pulse(t, 0, 0.105, 0.17) + pulse(t, 0.17, 0.237, 0.31);
+			var glide = arriving ? 0.26 : 0.31;
+			return (
+				launch +
+				0.6 * ease(part(t, glide, 0.09)) * (1 - ease(part(t, 0.605, 0.06))) +
+				0.4 * pulse(t, 0.51, 0.605, 0.665) +
+				pulse(t, 0.665, 0.723, 0.778) +
+				0.76 * pulse(t, 0.778, 0.835, 0.965)
+			);
+		}
 
+		/** @param {ScenePoint} at @param {number} contact */
+		function shadow(at, contact) {
+			moveTo(world.refs.shadow, at.x, at.y + 2, animalScale * (0.55 + 0.45 * contact));
+			setOpacity(world.refs.shadow, contact);
+		}
+
+		/** @param {ScenePoint} at @param {number} t @param {boolean} arriving @param {number} glance */
+		function fly(at, t, arriving, glance) {
+			var windUp = arriving ? 0 : pulse(t, 0, 0.095, 0.147);
+			var air = arriving ? 1 : ease(part(t, 0.14, 0.105));
+			var level = air * (1 - ease(part(t, 0.59, 0.16)));
+			var brake = pulse(t, 0.6, 0.746, 0.81);
+			var bounce = pulse(t, 0.81, 0.844, 0.905) - 0.25 * pulse(t, 0.905, 0.94, 1);
+			var spread = (arriving ? 1 : ease(part(t, 0.06, 0.09))) * (1 - ease(part(t, 0.81, 0.145)));
+			var flap = stroke(t, arriving);
+			var lag = stroke(t - 0.023, arriving) - flap;
+			var dip = 10 * lag * level + 5 * pulse(t, 0.34, 0.47, 0.59);
+			var soar = arriving ? 0 : pulse(t, 0.14, 0.24, 0.47);
 			puffin.pose({
 				x: at.x,
-				y: at.y + dip * animalScale,
+				y: at.y - dip * animalScale,
 				flight: level,
-				squash: 0.2 * windUp + 0.21 * bounce - 0.07 * pulse(time, 0.13, 0.2, 0.27),
-				wing: spread * (10 + 110 * flap + 18 * brake),
-				nod: level * tilt + 11 * glance + 8 * windUp - 18 * brake + 13 * bounce,
-				swing: spread * (12 * (1 - glide) * Math.sin(beat - 1.2) + 32 * level) - 18 * brake,
-				stride: brake
+				spread: spread,
+				reach: brake,
+				squash: 0.26 * windUp + 0.28 * bounce - 0.09 * soar,
+				wing: spread * (8 + 114 * flap + 20 * brake * (1 - flap)),
+				wrist: 53 * lag - 13 * soar + 9 * brake,
+				gaze: glance + 0.8 * pulse(t, 0.53, 0.66, 0.78),
+				nod: -15 * soar + 16 * glance + 13 * windUp + 9 * level - 19 * brake + 17 * bounce,
+				swing: 48 * level + 28 * lag - 27 * brake + 25 * pulse(t, 0.84, 0.89, 0.96)
 			});
 		}
 
-		/** @param {number} excitement @param {number} tuck */
-		function chick(excitement, tuck) {
+		/** @param {number} hop @param {number} peep @param {number} offer @param {number} tuck */
+		function chick(hop, peep, offer, tuck) {
 			moveTo(
 				world.refs.chick,
-				58 - 17 * excitement - 7 * tuck,
-				-104 - 13 * excitement,
-				1 - 0.07 * tuck,
-				-11 * excitement - 8 * tuck
+				58 - 10 * hop - 18 * offer - 13 * tuck,
+				-104 - 25 * hop,
+				1 + 0.06 * peep,
+				-10 * hop - 7 * offer - 12 * tuck,
+				1 - 0.12 * tuck
 			);
+			moveTo(world.refs.flippers, 0, -27, 0.48 + 0.52 * hop, 0, 0.58 + 0.42 * peep);
+			moveTo(world.refs.peep, -5, -23, peep);
 		}
 
 		/** @param {number} done */
@@ -242,18 +263,21 @@
 
 			place: function (done) {
 				way.place(done);
+				if (lastArc) setOpacity(lastArc, 0);
 
 				puffin.pose(perch(done));
 				setOpacity(world.refs.steps, 1);
 				world.refs.heart.style.transform = '';
 				setOpacity(world.refs.heart, 0);
-				chick(0, 0);
+				chick(0, 0, 0, 0);
+				shadow(perch(done), 1);
 			},
 
 			arrive: function (done, progress) {
 				var to = perch(done);
 				var t = part(progress, 0, 0.81);
-				var at = curvePoint({ x: -154, y: 182 }, { x: to.x + 62, y: 165 }, to, t);
+				var at = curvePoint({ x: -154, y: 182 }, { x: to.x - 16, y: 145 }, to, t);
+				shadow(to, ease(part(progress, 0.74, 0.07)));
 				fly(at, progress, true, 0);
 			},
 
@@ -265,13 +289,26 @@
 				// A short run-up to cruising speed, then brake just before landing.
 				t = 0.62 * t + 0.38 * ease(t);
 				var at = curvePoint(from, peak(from, to), to, t);
-				way.scroll(done + t);
-				at.x = way.toStage(at.x, done + t);
+				// Let the bird get ahead of the pan on long journeys.
+				var pan = done + ease(between(time, flight.launch + 760, flight.touchdown + 300));
+				way.scroll(pan, ease(part(time, flight.touchdown, 540)));
+				at.x = way.toStage(at.x, pan);
+				// The shadow belongs to the rock, even while the camera pans.
+				var rock = t < 0.5 ? from : to;
+				shadow(
+					{ x: way.toStage(rock.x, pan), y: rock.y },
+					1 - ease(part(t, 0, 0.09)) + ease(part(t, 0.91, 0.09))
+				);
+				if (lastArc && way.homeShows(done + 1)) {
+					setOpacity(lastArc, ease(part(time, flight.touchdown + 300, 440)));
+				}
 				// On the last glide the parent looks down. The chick pops up to answer.
 				var home = done === total - 1;
 				fly(at, progress, false, home ? pulse(time, 1350, flight.glide, 2470) : 0);
 				if (home) {
-					chick(pulse(progress, 0.35, 0.48, 0.57) + pulse(progress, 0.58, 0.68, 0.79), 0);
+					var hop = pulse(time, 1530, 1880, 2180) + 0.76 * pulse(time, 2220, 2540, 2850);
+					var peep = pulse(time, 1700, 1850, 2040) + pulse(time, 2380, 2520, 2700);
+					chick(hop, peep, 0, 0);
 				}
 			},
 
@@ -294,9 +331,9 @@
 
 			settle: function (progress) {
 				// Offer the catch, then lift the head once before tucking in.
-				var offer = pulse(progress, 0.02, 0.28, 0.48);
+				var offer = ease(part(progress, 0.01, 0.22)) * (1 - ease(part(progress, 0.34, 0.17)));
 				var tuck = ease(part(progress, 0.48, 0.38));
-				var eaten = ease(part(progress, 0.22, 0.11));
+				var eaten = ease(part(progress, 0.245, 0.09));
 				var heart = part(progress, 0.27, 0.37);
 
 				var at = perch(total);
@@ -307,15 +344,15 @@
 					squash: 0.12 * offer + 0.2 * tuck,
 					nod: 37 * offer + 25 * tuck,
 					gape: offer * 0.38,
-					swing: -85 * offer,
+					swing: -88 * offer,
 					tuck: tuck
 				});
-				chick(offer, tuck);
+				chick(0, pulse(progress, 0.13, 0.25, 0.36), offer, tuck);
 				setOpacity(world.refs.steps, 1 - ease(part(progress, 0, 0.45)));
 				moveTo(
 					world.refs.heart,
-					44 + 9 * Math.sin(Math.PI * heart),
-					-179 - 46 * heart,
+					60 + 9 * Math.sin(Math.PI * heart),
+					-186 - 46 * heart,
 					0.5 + 0.65 * ease(part(heart, 0, 0.37)),
 					-13 + 22 * heart
 				);

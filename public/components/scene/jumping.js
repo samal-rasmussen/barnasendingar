@@ -30,6 +30,7 @@
 		launch: 1254,
 		apex: 1862,
 		touchdown: 2470,
+		hind: 2562,
 		recover: 2812,
 		finish: 3800
 	};
@@ -58,11 +59,13 @@
 			stepWidth: 44 * wallScale,
 			stepOffset: 0.5,
 			baseY: cottageY,
+			pastOpacity: 0.43,
 			drawStep: function (index, done) {
 				var wall = BS.templates.clone('scene-wall').element;
 				wall.classList.toggle('scene-wall-done', index < done);
 				standAt(wall, wallX(index), baseY, wallScale);
 				world.refs.steps.appendChild(wall);
+				return wall;
 			}
 		});
 		// Keep the right edge fixed and the cottage the same width at
@@ -100,13 +103,23 @@
 			lamb.pose({
 				x: x,
 				height: 25 * lambScale * up,
-				reach: 0.63 * up,
-				kick: 0.46 * up,
+				reach: 0.5 * up,
+				kick: 0.45 * up,
+				gather: 0.44 * strength * pulse(cycle, 0.04, 0.24, 0.56),
+				trail: 0.47 * strength * pulse(cycle, 0.48, 0.8, 0.98),
 				pitch: -5 * up * Math.cos(Math.PI * air),
 				crouch: 0.29 * strength * (pulse(cycle, 0, 0.07, 0.15) + pulse(cycle, 0.82, 0.9, 1)),
 				ears: strength * 18 * Math.sin(2 * Math.PI * cycle),
+				scarf: 22 * strength * Math.sin(2 * Math.PI * cycle),
 				nod: 4 * up
 			});
+		}
+
+		// Put the travel into the airborne part of each bound, leaving the
+		// ground still under the feet on either side of it.
+		/** @param {number} hops */
+		function distance(hops) {
+			return Math.floor(hops) + part(hops % 1, 0.12, 0.73);
 		}
 
 		return {
@@ -138,7 +151,7 @@
 					add(leap.crouch, 'wool', 0.83, 0.86);
 					add(leap.launch, 'spring', 1, pitch);
 					add(leap.touchdown, 'hoof', 1.06, pitch);
-					add(leap.touchdown + 92, 'land', 0.86, 0.96 * pitch);
+					add(leap.hind, 'land', 0.86, 0.96 * pitch);
 					if (room) {
 						add(leap.recover + 431, 'hoof', 0.74, 1.08);
 						add(leap.finish - 74, 'hoof', 0.66, 0.96);
@@ -168,31 +181,49 @@
 
 				setOpacity(world.refs.steps, 1);
 				setOpacity(yard.refs.lights, 0);
+				setOpacity(yard.refs.grass, 0);
+				yard.refs.grass.style.transform = '';
 				lamb.pose({ x: way.toStage(way.spotX(done), done) });
 			},
 
 			arrive: function (done, progress) {
 				var to = way.toStage(way.spotX(done), done);
 				var t = 1 - Math.pow(1 - progress, 1.42);
-				trot(-125 + (to + 125) * t, 5 * t, 1);
+				trot(-125 + ((to + 125) * distance(5 * t)) / 5, 5 * t, 1);
 			},
 
 			step: function (done, time) {
 				var from = way.spotX(done);
 				var to = way.spotX(done + 1);
 				var wall = wallX(done);
-				var reach = Math.min(way.gap / 2, 132 * lambScale);
-				var takeOff = wall - reach;
-				var landing = Math.min(wall + reach, to);
+				var halfLeap = Math.min(way.gap / 2, 132 * lambScale);
+				var takeOff = wall - halfLeap;
+				var landing = Math.min(wall + halfLeap, to);
 
 				var before = between(time, 0, leap.crouch);
 				var jump = between(time, leap.launch, leap.touchdown);
 				var after = between(time, leap.recover, leap.finish);
+				// Rise clear of the stones before stretching out, and cross
+				// the far edge before the hind hooves drop.
+				var across = 0.35 * jump + 0.65 * ease(jump);
 				var x =
-					from + (takeOff - from) * before + (landing - takeOff) * jump + (to - landing) * after;
-				var moved = done + (x - from) / (to - from);
-				way.scroll(moved);
+					from +
+					((takeOff - from) * distance(2 * before)) / 2 +
+					(landing - takeOff) * across +
+					((to - landing) * distance(2 * after)) / 2;
+				var moved = done + ease(between(time, leap.launch + 285, leap.hind + 150));
+				way.scroll(moved, ease(part(time, leap.touchdown, 450)));
 				x = way.toStage(x, moved);
+				// Grass kicked loose by the two impacts falls back at the
+				// landing spot, even if the lamb has already bounded on.
+				var scatter = part(time, leap.touchdown, 520);
+				motion.moveTo(
+					yard.refs.grass,
+					way.toStage(landing, moved),
+					baseY - 84 * lambScale * scatter * (1 - scatter),
+					lambScale * (0.58 + 0.68 * scatter)
+				);
+				setOpacity(yard.refs.grass, pulse(scatter, 0, 0.24, 1));
 				if (time < leap.crouch) {
 					if (takeOff - from > 26) {
 						trot(x, before * 2, Math.min(1, (takeOff - from) / 75));
@@ -220,19 +251,26 @@
 					}
 				} else {
 					var lift = 4 * jump * (1 - jump);
-
-					var push = pulse(time, leap.crouch, 1178, 1330);
-					var land = pulse(time, 2432, 2565, leap.recover);
+					var push = pulse(time, leap.crouch, 1150, 1290);
+					var land = pulse(time, leap.touchdown, leap.hind + 32, leap.recover);
+					var spring = pulse(time, 1150, 1380, leap.apex);
+					var dive = pulse(time, leap.apex, 2360, 2680);
+					var reach = pulse(time, 1420, 1760, 2420);
+					var trail = pulse(time, 2010, 2390, leap.hind);
 					lamb.pose({
 						x: x,
-						expression: jump > 0.24 && jump < 0.68 ? 'happy' : 'open',
-						height: lift * (65 * wallScale + 78 * lambScale),
-						pitch: -18 * Math.sin(2 * Math.PI * jump),
-						reach: pulse(jump, 0, 0.35, 0.94),
-						kick: pulse(jump, 0.07, 0.62, 1),
-						crouch: push + 0.92 * land,
-						ears: -23 * push + 31 * lift - 38 * land,
-						nod: 11 * push - 10 * lift + 12 * land
+						expression: jump > 0.22 && jump < 0.61 ? 'happy' : 'open',
+						height: lift * (67 * wallScale + 84 * lambScale),
+						pitch: 6 * push - 23 * spring + 16 * dive,
+						gather: pulse(time, 1150, 1350, 1640),
+						reach: reach,
+						kick: pulse(time, 1360, 1940, 2380),
+						trail: trail,
+						crouch: push + land,
+						ears: 22 * push - 33 * spring + 38 * dive - 41 * land,
+						scarf: -21 * spring + 42 * pulse(time, 1470, 2170, 2580) - 23 * land,
+						wag: 26 * lift - 19 * land,
+						nod: 16 * push - 13 * spring + 7 * dive + 18 * pulse(time, 2510, 2630, leap.recover)
 					});
 				}
 			},
@@ -242,11 +280,14 @@
 				var twitch = pulse(progress, 0.31, 0.39, 0.48);
 				// A second ear flick follows the nod once the hooves are planted.
 				var listen = done < total && done % 2 === 1 ? pulse(progress, 0.46, 0.58, 0.81) : 0;
+				var call =
+					done < total && (done === 0 || done % 3 === 2) ? pulse(progress, 0.13, 0.22, 0.43) : 0;
 
 				lamb.pose({
 					x: way.toStage(way.spotX(done), done),
 					expression: pride > 0.81 ? 'happy' : 'open',
-					nod: -10 * pride + 9 * listen,
+					call: call,
+					nod: -13 * pride + 12 * listen - 7 * call,
 					ears: 16 * pride - 39 * twitch + 29 * listen,
 					wag: 28 * pride * Math.sin(8 * Math.PI * progress) - 13 * listen
 				});

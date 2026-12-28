@@ -9,10 +9,11 @@
  *   stepWidth: number,
  *   stepOffset: number,
  *   baseY: number,
- *   drawStep: (index: number, done: number) => void
+ *   pastOpacity: number,
+ *   drawStep: (index: number, done: number) => HTMLElement
  * }} JourneyOptions
  * @typedef {(total: number, options: JourneyOptions) => {
- *   gap: number, homeWidth: number, scroll: (steps: number) => void, homeShows: (done: number) => boolean,
+ *   gap: number, homeWidth: number, scroll: (steps: number, fade: number) => void, homeShows: (done: number) => boolean,
  *   spotX: (done: number) => number, toStage: (x: number, steps: number) => number, place: (done: number) => void
  * }} LayOutWay
  */
@@ -53,6 +54,8 @@
 	 */
 	function layOutWay(total, options) {
 		var placed = -1;
+		/** @type {HTMLElement | undefined} */
+		var current;
 		var shown = Math.min(total, maxSteps);
 		var homeWidth = 135 + 105 * sizeFor(shown);
 		var homeLeft = stageWidth - margin - homeWidth;
@@ -76,8 +79,10 @@
 
 		/**
 		 * @param {number} done with part of a step while moving
+		 * @param {number} fade how far the current wall or arc has faded after landing
 		 */
-		function scroll(done) {
+		function scroll(done, fade) {
+			if (current) motion.setOpacity(current, 1 - fade * (1 - options.pastOpacity));
 			var offset = scrolled(done);
 			// Home is beyond the edge until every step left shows, and then
 			// comes in within one step.
@@ -137,15 +142,18 @@
 				var last = Math.min(start + Math.ceil(stageWidth / gap) + 1, total);
 				var i;
 				if (placed === done) {
-					scroll(done);
+					scroll(done, 0);
 					return;
 				}
 				placed = done;
+				current = undefined;
 				BS.dom.clear(options.steps);
 				for (i = Math.max(start - 1, 0); i < last; i += 1) {
-					options.drawStep(i, done);
+					var marker = options.drawStep(i, done);
+					if (i === done) current = marker;
+					if (i < done) motion.setOpacity(marker, options.pastOpacity);
 				}
-				scroll(done);
+				scroll(done, 0);
 			}
 		};
 	}
