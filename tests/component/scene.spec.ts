@@ -57,7 +57,11 @@ const step = (page: Page, done: number, offset = 0) =>
 		[done, offset]
 	);
 const canvas = (page: Page) => page.locator('.scene canvas');
-const eyeClosed = (page: Page) => page.evaluate(() => window.testParts('shut')[0].visible);
+const eyeClosed = (page: Page) =>
+	page.evaluate(() => {
+		const lids = window.testParts('eyelids')[0];
+		return lids instanceof PIXI.extras.AnimatedSprite && lids.currentFrame === 1;
+	});
 const caption = (page: Page) =>
 	page.evaluate(() => {
 		const label = window.testParts('caption')[0];
@@ -127,7 +131,7 @@ test('the sun travels down and right before disappearing behind the hills', asyn
 				String(image.getContext('2d')!.getImageData(x * scale, y * scale, 1, 1).data);
 			const before = pixel();
 			sun.visible = false;
-			window.testStage.finish();
+			window.testStage.app.render();
 			const behind = pixel();
 			sun.visible = true;
 			return { x, y, lit: before !== behind };
@@ -182,6 +186,29 @@ test('seeking into a moving step from bedtime matches the playing frame', async 
 		});
 		expect(same, scene).toBe(true);
 	}
+});
+
+test('a slow frame advances once at the chosen speed and a paused trip stops rendering', async ({
+	page
+}) => {
+	await mount(page, 'lamb', 3);
+	await page.evaluate(() => {
+		window.testCalls = [];
+		window.testStage.app.renderer.on('postrender', () => window.testCalls.push('paint'));
+		window.testScene.playFrom(1000, 0.5, (ms) => window.testCalls.push(String(ms)));
+	});
+	// One long gap, well beyond the default 100 ms cap on Pixi's deltaTime.
+	await page.clock.fastForward(640);
+	expect(await page.evaluate(() => window.testCalls)).toEqual(['paint', '1000', 'paint', '1320']);
+	await seek(page, 1500);
+	await page.clock.runFor(96);
+	expect(await page.evaluate(() => window.testCalls.slice(4))).toEqual(['paint']);
+	await page.evaluate(() => {
+		window.testScene.playFrom(1500, 1, (ms) => window.testCalls.push(String(ms)));
+		window.testScene.destroy();
+	});
+	await page.clock.runFor(96);
+	expect(await page.evaluate(() => window.testCalls.slice(5))).toEqual(['paint', '1500']);
 });
 
 test('long journeys recycle props and bring home into view with twelve steps left', async ({
@@ -298,7 +325,7 @@ test('outstretched primary feathers stay in frame in high flight and during a pa
 		await mount(page, 'puffin', total);
 		const margin = await page.evaluate(() => {
 			const trip = window.testScene;
-			window.testStage.finish = () => {};
+			window.testStage.app.render = () => {};
 			const feathers = window.testParts('wing')[0].children[0];
 			let clearance = Infinity;
 			for (let t = 0; t < trip.beats[2].time; t += 40) {
@@ -328,7 +355,7 @@ test('the chick answers before touchdown and the parent offers the catch before 
 			const trip = window.testScene,
 				chick = window.testParts('chick')[0],
 				fish = window.testParts('catch')[0];
-			window.testStage.finish = () => {};
+			window.testStage.app.render = () => {};
 			const waiting = chick.y;
 			let right = 0,
 				hop = 0,
@@ -358,7 +385,7 @@ test('the puffin walks past each planted foot on the way to the fish', async ({ 
 		const feet = ['foot', 'farFoot'].map((name) => window.testParts(name)[0]);
 		const bird = window.testParts('puffin')[0];
 		const movingPast = [false, false];
-		window.testStage.finish = () => {};
+		window.testStage.app.render = () => {};
 		const sole = new PIXI.Point(0, 14);
 		for (let t = 2300; t < 3000; t += 50) {
 			window.testScene.seek(t);
@@ -567,7 +594,7 @@ test('all four hooves clear the stones on a long jump, a short jump and a scroll
 			const walls = window.testParts('stones').slice(0, 2);
 			// Only the geometry matters during the sweep. Work in world coordinates.
 			const stage = window.testStage;
-			stage.finish = () => {};
+			stage.app.render = () => {};
 			const corners = [
 				[-8, 0],
 				[-8, 8],

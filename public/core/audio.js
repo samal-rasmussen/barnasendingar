@@ -240,51 +240,57 @@
 		source.stop(sound.at + sound.seconds);
 	}
 
-	// Cache the decoded sound, never a source node. A late download can help
-	// the next gesture, but must never start playing over the next episode.
-	/** @type {Object<string, AudioBuffer | undefined>} */
+	// Recordings outlive a stage. A late download can help the next gesture,
+	// but never starts playback. null means the file is loading or decoding.
+	/** @type {Object<string, AudioBuffer | null | undefined>} */
 	var clips = {};
-	/** @type {Object<string, boolean>} */
-	var loading = {};
 
-	/** @param {AudioContext} context @param {string} file */
-	function load(context, file) {
-		if (clips[file] || loading[file]) return;
-		loading[file] = true;
-		function failed() {
-			loading[file] = false;
-		}
-		try {
-			var request = new XMLHttpRequest();
-			request.open('GET', '/assets/sounds/' + file);
-			request.responseType = 'arraybuffer';
-			request.timeout = 8000;
-			request.onerror = request.onabort = request.ontimeout = failed;
-			request.onload = function () {
-				if (request.status !== 200 || !request.response) {
-					failed();
-					return;
-				}
-				try {
-					// Chrome 38 only supports the callback form.
-					ignoreRejection(
-						context.decodeAudioData(
-							request.response,
-							function (buffer) {
-								clips[file] = buffer;
-								loading[file] = false;
-							},
-							failed
-						)
-					);
-				} catch (_error) {
-					failed();
-				}
-			};
-			request.send();
-		} catch (_error) {
-			failed();
-		}
+	/** @param {AudioContext} context @param {string[]} files */
+	function load(context, files) {
+		var missing = files.filter(function (file) {
+			return clips[file] === undefined;
+		});
+		if (!missing.length) return;
+		var Resource = window.PIXI.loaders.Resource;
+		var loader = new window.PIXI.loaders.Loader('/assets/sounds/');
+		missing.forEach(function (file) {
+			// The default audio loader creates a media element. Request bytes
+			// so recordings and synthesised cues share one disconnectable output.
+			loader.add(file, file, {
+				loadType: Resource.LOAD_TYPE.XHR,
+				xhrType: Resource.XHR_RESPONSE_TYPE.BUFFER,
+				timeout: 8000
+			});
+			clips[file] = null;
+		});
+		// Decode each clip as soon as it arrives, even if another is stalled.
+		loader.onProgress.add(function (_, resource) {
+			var file = resource.name;
+			function failed() {
+				delete clips[file];
+			}
+			if (resource.error || !(resource.data instanceof window.ArrayBuffer)) {
+				failed();
+				return;
+			}
+			try {
+				// Chrome 38 only supports the callback form.
+				ignoreRejection(
+					context.decodeAudioData(
+						resource.data,
+						function (buffer) {
+							clips[file] = buffer;
+						},
+						failed
+					)
+				);
+			} catch (_error) {
+				failed();
+			}
+		});
+		loader.load(function () {
+			loader.destroy();
+		});
 	}
 
 	/**

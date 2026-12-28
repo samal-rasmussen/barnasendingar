@@ -261,7 +261,7 @@
 				fish.root.pivot.set(-45, -21);
 				moveTo(fish.root, nose.x, nose.y, scale, turn);
 				var swish = -24 * flick + 28 * Math.sin(t * Math.PI * 4) + 25 * snap;
-				fish.tail.rotation = (swish * Math.PI) / 180;
+				fish.tail.rotation = swish * window.PIXI.DEG_TO_RAD;
 				front.splash(from.x, from.y, part(time, meal.toss, 510));
 				stage.focus(480, 330, 1 + 0.045 * pulse(progress, 0, 0.52, 1));
 				if (waiting(done)) {

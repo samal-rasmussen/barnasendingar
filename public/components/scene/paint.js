@@ -2,6 +2,8 @@
 /**
  * Each interlude paints each piece once. Its origin is the point that
  * turns (e.g. the base of an ear), in the same units as the 960 × 540 stage.
+ * Keep the exact drawing size. Rounding to whole pixels and limiting the
+ * longest edge can give the two axes different pixel densities.
  * @typedef {{texture:PIXI.Texture,w:number,h:number}} Piece
  * @typedef {string|CanvasGradient} Colour
  * @typedef {{ctx: CanvasRenderingContext2D,
@@ -10,7 +12,7 @@
  * wash:(y:number,bottom:number,colours:string[])=>CanvasGradient}} Brush
  * @typedef {(w:number,h:number,x:number,y:number,draw:(brush:Brush)=>void)=>Piece} Paint
  */
-(function (window, document) {
+(function (window) {
 	'use strict';
 
 	/** @type {SceneBS} */
@@ -52,18 +54,21 @@
 	// keeps our canvases out of Pixi's global cache, including on setup failure.
 	BS.scene.paint = function (scale, textures) {
 		return function (w, h, x, y, draw) {
-			var image = document.createElement('canvas');
-			image.width = Math.min(2048, Math.ceil(w * scale));
-			image.height = Math.min(2048, Math.ceil(h * scale));
-			var ctx = image.getContext('2d');
+			var pixi = window.PIXI;
+			var target = new pixi.CanvasRenderTarget(
+				Math.min(2048, Math.ceil(w * scale)),
+				Math.min(2048, Math.ceil(h * scale)),
+				1
+			);
+			var ctx = target.context;
 			if (!ctx) throw new Error('Canvas 2D unavailable');
-			ctx.scale(image.width / w, image.height / h);
+			ctx.scale(target.width / w, target.height / h);
 			ctx.translate(x, y);
 			draw(brush(ctx));
-			var texture = new window.PIXI.Texture(new window.PIXI.BaseTexture(image));
+			var texture = new pixi.Texture(new pixi.BaseTexture(target.canvas));
 			texture.defaultAnchor.set(x / w, y / h);
 			textures.push(texture);
 			return { texture: texture, w: w, h: h };
 		};
 	};
-})(window, document);
+})(window);

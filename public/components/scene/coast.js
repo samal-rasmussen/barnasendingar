@@ -256,7 +256,7 @@
 			sprite(lamps, lit, p[0], p[1], 0.8);
 			sprite(lamps, pane, p[0], p[1]);
 		});
-		stage.animate.push(function (moment) {
+		stage.root.on('pose', function (/** @type {SceneMoment} */ moment) {
 			var day = moment.day;
 			var t = moment.seconds;
 			var dark = moment.night;
@@ -338,7 +338,7 @@
 			var size = tuft[2] * (tuft[0] > 280 ? bankScale : 1);
 			heads.push(stage.sprite(clump, art.bunches[tuft[1]], tuft[0], 545, size));
 		}
-		stage.animate.push(function (a) {
+		stage.root.on('pose', function (/** @type {SceneMoment} */ a) {
 			var t = a.seconds;
 			for (var i = 0; i < heads.length; i++)
 				heads[i].rotation =
@@ -369,7 +369,7 @@
 				b.ctx.fillRect(0, 205, 8, 335);
 			})
 		);
-		stage.animate.push(function (a) {
+		stage.root.on('pose', function (/** @type {SceneMoment} */ a) {
 			tint.alpha = a.night;
 		});
 		return meadow;

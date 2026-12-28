@@ -162,7 +162,7 @@
 		/** @param {number} done */
 		function perch(done) {
 			var at = spot(done);
-			return { x: way.toStage(at.x, done), y: at.y };
+			return { x: way.toStage(at.x), y: at.y };
 		}
 
 		return {
@@ -244,11 +244,11 @@
 				// Let the bird get ahead of the pan on long journeys.
 				var pan = done + ease(between(time, flight.launch + 760, flight.touchdown + 300));
 				way.scroll(pan, ease(part(time, flight.touchdown, 540)));
-				at.x = way.toStage(at.x, pan);
+				at.x = way.toStage(at.x);
 				// The shadow belongs to the rock, even while the camera pans.
 				var rock = t < 0.5 ? from : to;
 				shadow(
-					{ x: way.toStage(rock.x, pan), y: rock.y },
+					{ x: way.toStage(rock.x), y: rock.y },
 					1 - ease(part(t, 0, 0.09)) + ease(part(t, 0.91, 0.09))
 				);
 				if (lastArc && !way.homeShows(done) && way.homeShows(done + 1)) {

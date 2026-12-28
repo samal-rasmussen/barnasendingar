@@ -142,7 +142,7 @@ interface App {
 			noise: AudioBuffer,
 			sound: NoiseShape
 		) => void;
-		load: (context: AudioContext, file: string) => void;
+		load: (context: AudioContext, files: string[]) => void;
 		sample: (
 			context: AudioContext,
 			output: AudioNode,

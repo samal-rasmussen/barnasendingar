@@ -17,16 +17,13 @@ function device(initial: object = {}) {
 		document,
 		run(remember = true) {
 			const quality: SceneQuality = BS.sceneQuality(remember);
-			let t = 0;
 			quality.begin();
-			quality.sample(t);
 			return {
 				height: quality.height,
 				frames(n: number, ms: number, skipEvery = 0) {
 					let h = 0;
 					for (let i = 1; i <= n; i++) {
-						t += ms * (skipEvery && i % skipEvery === 0 ? 2 : 1);
-						h = quality.sample(t);
+						h = quality.sample(ms * (skipEvery && i % skipEvery === 0 ? 2 : 1));
 					}
 					return h;
 				},

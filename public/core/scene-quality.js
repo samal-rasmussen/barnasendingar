@@ -1,6 +1,6 @@
 // @ts-check
 /**
- * @typedef {{ height:number, begin:()=>void, sample:(now:number)=>number, finish:()=>void }} SceneQuality
+ * @typedef {{ height:number, begin:()=>void, sample:(elapsedMS:number)=>number, finish:()=>void }} SceneQuality
  */
 (function (window) {
 	'use strict';
@@ -45,16 +45,14 @@
 				smooth = streak + 8;
 			} else smooth = counter(streak, 1);
 		}
-		var previous = -1;
-		var start = -1;
-		var last = -1;
+		var windowMs = 0;
 		var budget = 0;
 		var slow = 0;
 		var seen = 0;
 		var misses = 0;
 		var clean = true;
 		var windows = 0;
-		var settleUntil = 0;
+		var settleMs = 0;
 		/** @type {number[]} */
 		var warmup = [];
 
@@ -70,27 +68,29 @@
 		}
 
 		function reset() {
-			previous = start = last = -1;
+			windowMs = 0;
 			warmup = [];
 			slow = seen = misses = windows = 0;
 			budget = 0;
-			settleUntil = 0;
+			settleMs = 0;
 			clean = true;
 		}
 
-		/** @param {number} now */
-		function sample(now) {
-			var elapsed = now - previous;
-			previous = now;
-			if (start < 0 || elapsed > 500 || document.hidden) {
+		/** @param {number} elapsed the uncapped interval from the Pixi ticker */
+		function sample(elapsed) {
+			if (elapsed > 500 || document.hidden) {
 				// A tab switch and an interrupted clock tell us nothing about drawing.
 				reset();
-				previous = start = last = now;
 				return heights[level];
 			}
+			if (settleMs > 0) {
+				settleMs -= elapsed;
+				if (settleMs > 0) return heights[level];
+			}
+			windowMs += elapsed;
 			if (!budget) {
 				if (elapsed > 4 && elapsed < 80) warmup.push(elapsed);
-				if (now - start < 1450) return heights[level];
+				if (windowMs < 1450) return heights[level];
 				warmup.sort(function (a, b) {
 					return a - b;
 				});
@@ -98,16 +98,12 @@
 				budget = Math.min(24, warmup[Math.floor(warmup.length / 5)] || 20);
 				// A steady but already slow opening leaves no headroom to try more pixels.
 				if (budget === 24) clean = false;
-				last = now;
-				return heights[level];
-			}
-			if (now < settleUntil) {
-				last = now;
+				windowMs = 0;
 				return heights[level];
 			}
 			seen++;
 			if (elapsed > 1.5 * budget) misses++;
-			if (now - last >= 750) {
+			if (windowMs >= 750) {
 				var late = misses / seen;
 				windows++;
 				if (misses >= 2 && late > 0.045) clean = false;
@@ -119,9 +115,9 @@
 					save();
 					// Give the new canvas a window to settle before deciding again.
 					slow = 0;
-					settleUntil = now + 750;
+					settleMs = 750;
 				}
-				last = now;
+				windowMs = 0;
 				seen = misses = 0;
 			}
 			return heights[level];

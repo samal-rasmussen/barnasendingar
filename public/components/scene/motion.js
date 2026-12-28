@@ -74,7 +74,7 @@
 	/** @type {SceneMotion['moveTo']} */
 	function moveTo(node, x, y, scale, degrees, scaleY) {
 		node.position.set(x, y);
-		node.rotation = ((degrees || 0) * Math.PI) / 180;
+		node.rotation = (degrees || 0) * window.PIXI.DEG_TO_RAD;
 		node.scale.set(scale === undefined ? 1 : scale, scaleY);
 	}
 

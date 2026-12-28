@@ -14,7 +14,7 @@
  * }} JourneyOptions
  * @typedef {(total: number, options: JourneyOptions) => {
  *   gap: number, homeWidth: number, scroll: (steps: number, fade: number) => void, homeShows: (done: number) => boolean,
- *   spotX: (done: number) => number, toStage: (x: number, steps: number) => number, place: (done: number) => void
+ *   spotX: (done: number) => number, toStage: (x: number) => number, place: (done: number) => void
  * }} LayOutWay
  */
 (function (window) {
@@ -52,6 +52,7 @@
 	function layOutWay(total, options) {
 		/** @type {{node:PIXI.Container,marker:PIXI.Container}[]} */
 		var slots = [];
+		var point = new window.PIXI.Point();
 		/** @type {PIXI.Container | undefined} */
 		var current;
 		var shown = Math.min(total, maxSteps);
@@ -86,6 +87,7 @@
 			// comes in within one step.
 			var hidden = Math.min(total - shown - offset, 1);
 			options.steps.x = -offset * gap;
+			options.steps.transform.updateLocalTransform();
 			moveTo(
 				options.home,
 				homeLeft + homeWidth / 2 + hidden * (homeWidth + 2 * margin),
@@ -119,14 +121,12 @@
 			},
 
 			/**
-			 * From the steps layer to the picture.
-			 *
+			 * Apply the same pan to a traveller or a landing in the actors layer.
 			 * @param {number} x
-			 * @param {number} done with part of a step while moving
-			 * @returns {number}
 			 */
-			toStage: function (x, done) {
-				return x - scrolled(done) * gap;
+			toStage: function (x) {
+				point.set(x, 0);
+				return options.steps.localTransform.apply(point, point).x;
 			},
 
 			// Keep the first and last drawings (they can differ) and enough

@@ -70,7 +70,7 @@
 		var lamb = BS.scene.lamb(stage, lambScale, baseY, stance);
 		var butterfly = BS.scene.butterfly(stage);
 		var insect = butterfly.node;
-		stage.animate.push(function (a) {
+		stage.root.on('pose', function (/** @type {SceneMoment} */ a) {
 			var f = a.frame;
 			// The red admiral flies by day. Leave the next landing for the bleat.
 			var visit = f.action === 'rest' && f.done % 3 === 1 && a.night === 0;
@@ -197,11 +197,11 @@
 				yard.steps.alpha = 1;
 				yard.lights.alpha = 0;
 				yard.scatter(0, 0, 1, 0);
-				lamb.pose({ x: way.toStage(way.spotX(done), done) });
+				lamb.pose({ x: way.toStage(way.spotX(done)) });
 			},
 
 			arrive: function (done, progress) {
-				var to = way.toStage(way.spotX(done), done);
+				var to = way.toStage(way.spotX(done));
 				var t = 1 - Math.pow(1 - progress, 1.42);
 				trot(-125 + ((to + 125) * distance(5 * t)) / 5, 5 * t, 1);
 			},
@@ -227,15 +227,10 @@
 					((to - landing) * distance(2 * after)) / 2;
 				var moved = done + ease(between(time, leap.launch + 285, leap.hind + 150));
 				way.scroll(moved, ease(part(time, leap.touchdown, 450)));
-				x = way.toStage(x, moved);
+				x = way.toStage(x);
 				// Grass kicked loose by the two impacts falls back at the
 				// landing spot, even if the lamb has already bounded on.
-				yard.scatter(
-					way.toStage(landing, moved),
-					baseY,
-					lambScale,
-					part(time, leap.touchdown, 520)
-				);
+				yard.scatter(way.toStage(landing), baseY, lambScale, part(time, leap.touchdown, 520));
 				if (time < leap.crouch) {
 					if (takeOff - from > 26) {
 						trot(x, before * 2, Math.min(1, (takeOff - from) / 75));
@@ -298,7 +293,7 @@
 					done < total && (done === 0 || done % 3 === 2) ? pulse(progress, 0.13, 0.22, 0.43) : 0;
 
 				lamb.pose({
-					x: way.toStage(way.spotX(done), done),
+					x: way.toStage(way.spotX(done)),
 					expression: pride > 0.81 ? 'happy' : 'open',
 					call: call,
 					nod: -13 * pride + 12 * listen - 7 * call,
@@ -315,7 +310,7 @@
 				yard.steps.alpha = 1 - ease(part(progress, 0, 0.45));
 
 				lamb.pose({
-					x: way.toStage(way.spotX(total), total),
+					x: way.toStage(way.spotX(total)),
 					nod: 16 * nod - 8 * pulse(progress, 0.32, 0.48, 0.63),
 					ears:
 						-18 * nod +

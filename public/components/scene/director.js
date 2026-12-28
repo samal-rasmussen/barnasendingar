@@ -87,7 +87,7 @@
 					: 0.34 * m.pulse((seconds % 3) / 3, 0, 0.45, 1) * (1 - settled),
 				blink: m.pulse(blink, 0.79, 0.88, 1.03) + m.pulse(blink, 4.07, 4.16, 4.27)
 			};
-			for (var i = 0; i < stage.animate.length; i++) stage.animate[i](moment);
+			stage.root.emit('pose', moment);
 			overlay(
 				moment,
 				caption,
@@ -95,7 +95,7 @@
 				guides ? story.ground(done) : 0,
 				darkness
 			);
-			stage.finish();
+			stage.app.render();
 			return caption;
 		};
 	};

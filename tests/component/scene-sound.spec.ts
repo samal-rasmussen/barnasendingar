@@ -89,3 +89,51 @@ test('each trip loads playable recordings and reuses them on replay', async ({ p
 		await page.evaluate(() => window.testScene.destroy());
 	}
 });
+
+test('a slow recording leaves the others usable and only a failed clip needs a retry', async ({
+	page
+}) => {
+	await loadComponents(page, ['scene']);
+	const requests: string[] = [];
+	page.on('request', (request) => {
+		if (request.url().includes('/assets/sounds/')) requests.push(request.url().split('/').pop()!);
+	});
+	let release!: () => void;
+	const slow = new Promise<void>((resolve) => {
+		release = resolve;
+	});
+	await page.route('**/assets/sounds/lamb.wav', async (route) => {
+		await slow;
+		await route.continue();
+	});
+	await page.route('**/assets/sounds/wool.wav', (route) => route.abort(), { times: 1 });
+	const recordings = await page.evaluateHandle(() => {
+		const context = new AudioContext();
+		const audio = window.BS.audio;
+		return {
+			load: () => audio.load(context, ['lamb.wav', 'grass.wav', 'wool.wav']),
+			ready: (file: string) =>
+				audio.sample(context, context.destination, file, context.currentTime, 0, 1),
+			close: () => context.close()
+		};
+	});
+	try {
+		await recordings.evaluate((clips) => clips.load());
+		await expect.poll(() => recordings.evaluate((clips) => clips.ready('grass.wav'))).toBe(true);
+		expect(await recordings.evaluate((clips) => clips.ready('lamb.wav'))).toBe(false);
+		await expect
+			.poll(() =>
+				recordings.evaluate((clips) => {
+					clips.load();
+					return clips.ready('wool.wav');
+				})
+			)
+			.toBe(true);
+		release();
+		await expect.poll(() => recordings.evaluate((clips) => clips.ready('lamb.wav'))).toBe(true);
+		expect(requests.toSorted()).toEqual(['grass.wav', 'lamb.wav', 'wool.wav', 'wool.wav']);
+	} finally {
+		release();
+		await recordings.evaluate((clips) => clips.close());
+	}
+});

@@ -134,13 +134,7 @@
 		var shut = paint(44, 19, 22, 10, function (b) {
 			b.path('M-17-1q5 6 10 0M7-1q5 6 10 0', null, '#282744', 3.1);
 		});
-		// Sample the lids on the trip clock so a paused picture never advances.
-		var lids = eyes.addChild(
-			new window.PIXI.extras.AnimatedSprite([awake.texture, shut.texture], false)
-		);
-		lids.anchor.copy(awake.texture.defaultAnchor);
-		lids.width = awake.w;
-		lids.height = awake.h;
+		var lids = stage.frames(eyes, [awake, shut]);
 		var peep = group(fluff, 0, 0, 'peep');
 		sprite(
 			peep,
@@ -172,9 +166,9 @@
 				b.dot(0, 0, 43, 7, 'rgba(38,48,75,.4)');
 			})
 		);
-		stage.animate.push(function (a) {
-			ledge.position.set(home.x, home.y);
-			ledge.scale.set(home.scale.x);
+		stage.root.on('pose', function (/** @type {SceneMoment} */ a) {
+			ledge.position.copy(home.position);
+			ledge.scale.copy(home.scale);
 			var t = a.seconds;
 			var landing = a.frame.action === 'step' ? a.frame.time - touchdown : -1;
 			var wash = BS.scene.motion.part(landing, 0, 770);

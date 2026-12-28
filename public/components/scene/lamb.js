@@ -13,9 +13,9 @@
 	var BS = window.BS;
 	var m = BS.scene.motion;
 	var pulse = m.pulse;
-	var rad = Math.PI / 180;
 
 	BS.scene.lamb = function (stage, scale, baseY, stance) {
+		var rad = window.PIXI.DEG_TO_RAD;
 		var parent = stage.front;
 		var art = BS.scene.lambPieces(stage.detail);
 		var group = stage.group;
@@ -35,7 +35,9 @@
 		/** @param {boolean} front @param {boolean} near */
 		function leg(front, near) {
 			var x = (front ? 1 : -1) * stance * (near ? 1 : 0.36);
-			var hip = group(legs, x, 34);
+			var joint = new window.PIXI.Point(x, 34);
+			var hip = group(legs, joint.x, joint.y);
+			var hipPosition = new window.PIXI.Point();
 			var bone = art.legs[near ? 1 : 0];
 			sprite(hip, bone, 0, 0, 1.12);
 			var knee = group(hip, 0, 23);
@@ -51,8 +53,9 @@
 				var air =
 					m.ease(m.between(phase, lift, lift + 0.23)) *
 					(1 - m.ease(m.between(phase, touch - 0.23, touch)));
-				var dx = x - body.x - x * Math.cos(body.rotation) + 34 * Math.sin(body.rotation);
-				var dy = -8 - body.y - x * Math.sin(body.rotation) - 34 * Math.cos(body.rotation);
+				body.localTransform.apply(joint, hipPosition);
+				var dx = x - hipPosition.x;
+				var dy = -8 - hipPosition.y;
 				var onGround = Math.atan2(-dx, dy);
 				var bend = Math.acos(Math.min(1, Math.sqrt(dx * dx + dy * dy) / 46));
 				var reach = front ? (near ? -65 : -36) : near ? 38 : 72;
@@ -87,14 +90,11 @@
 		sprite(head, art.head);
 		var ear = sprite(head, art.ear, -25, -15);
 		var eye = group(head, 2, -8);
-		var open = group(eye);
-		sprite(open, art.eye);
-		var pupil = sprite(open, art.pupil, 0, 0, 0.88);
-		var happy = sprite(eye, art.happy);
-		var shut = sprite(eye, art.happy);
-		shut.rotation = Math.PI;
-		shut.name = 'shut';
-		shut.visible = false;
+		var expression = group(eye);
+		// Turn the same dark stroke upside down for the sleeping lid.
+		var lids = stage.frames(expression, [art.eye, art.happy, art.happy]);
+		lids.name = 'eyelids';
+		var pupil = sprite(expression, art.pupil, 0, 0, 0.88);
 		var smiling = false;
 		var resting = 0;
 		var glance = 0;
@@ -137,6 +137,8 @@
 				shadow.alpha = 0.39 - 0.29 * lift;
 				body.position.set(-6 * compress, -85 + 14 * compress + 34 * tuck);
 				body.rotation = pitch * rad;
+				// The four legs need this pose before Pixi renders the tree.
+				body.transform.updateLocalTransform();
 				fleece.scale.set(
 					1 + 0.087 * compress + 0.04 * lift + 0.055 * tuck,
 					1 - 0.14 * compress - 0.085 * tuck
@@ -171,10 +173,15 @@
 				tail.rotation = tailAngle + rad * (9 * awake * Math.sin(t * 8) + 4 * tickle);
 				bell.rotation = bellAngle + rad * (6 * air - 5 * tickle);
 				ear.rotation = earAngle + rad * (3 * air + 13 * tickle);
-				shut.visible = (a.shut && a.peek < 0.15) || (!smiling && a.blink > 0.72 && a.peek === 0);
-				happy.visible = !shut.visible && (smiling || tickle > 0.67);
-				open.visible = !shut.visible && !happy.visible;
-				open.scale.set(1, a.peek > 0 ? 0.58 + 0.42 * a.peek : 1 - 0.8 * a.blink);
+				var shut = (a.shut && a.peek < 0.15) || (!smiling && a.blink > 0.72 && a.peek === 0);
+				lids.gotoAndStop(shut ? 1 : smiling || tickle > 0.67 ? 2 : 0);
+				lids.rotation = shut ? Math.PI : 0;
+				pupil.visible = lids.currentFrame === 0;
+				expression.scale.y = !pupil.visible
+					? 1
+					: a.peek > 0
+						? 0.58 + 0.42 * a.peek
+						: 1 - 0.8 * a.blink;
 				pupil.position.set(2, glance - 0.3);
 			},
 			nose: function () {

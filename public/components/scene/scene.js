@@ -76,8 +76,8 @@
 		// What runs now: a movement or a pause. Only one at a time.
 		/** @type {number | undefined} */
 		var timer;
-		/** @type {number | undefined} */
-		var frameRequest;
+		/** @type {((elapsedMS: number) => void) | undefined} */
+		var advance;
 		/** @type {number | undefined} */
 		var stirTimer;
 		/** @type {number | undefined} */
@@ -106,6 +106,7 @@
 		}
 
 		function releaseStage() {
+			advance = undefined;
 			if (stage) stage.destroy();
 			stage = undefined;
 			story = undefined;
@@ -154,12 +155,8 @@
 
 		function stop() {
 			window.clearTimeout(timer);
-			if (sleepRequest !== undefined) window.cancelAnimationFrame(sleepRequest);
-			sleepRequest = undefined;
-			if (frameRequest !== undefined) {
-				window.cancelAnimationFrame(frameRequest);
-				frameRequest = undefined;
-			}
+			if (stage) stage.app.stop();
+			advance = undefined;
 		}
 
 		/** @type {SceneFrame} */
@@ -171,8 +168,6 @@
 			dimDuration = 0;
 		var lastBreath = -1,
 			lastPaint = -1;
-		/** @type {number|undefined} */
-		var sleepRequest;
 
 		/** @param {number} now */
 		function darkness(now) {
@@ -212,7 +207,6 @@
 		// The same clock drives the visible inhale, letters and sound. Stop
 		// requesting frames after dimming until a remote press wakes one eye.
 		function sleeping() {
-			sleepRequest = undefined;
 			if (!stage) return;
 			var now = window.performance.now();
 			var dark = dimStart >= 0 && now >= dimStart + dimDuration;
@@ -224,8 +218,7 @@
 				repaint(now, age);
 				lastPaint = now;
 			}
-			if (stage && ((!dark && sound) || peekSince >= 0))
-				sleepRequest = window.requestAnimationFrame(sleeping);
+			if (stage && (dark || !sound) && peekSince < 0) stage.app.stop();
 		}
 
 		/** @param {SceneFrame} frame */
@@ -267,6 +260,7 @@
 			}
 			sound = sound || BS.sleepSound.start(definition.night, listen());
 			dimTimer = window.setTimeout(dim, delay);
+			stage.app.start();
 			sleeping();
 		}
 
@@ -293,8 +287,9 @@
 				return;
 			if (sound) sound.unlock();
 			peekSince = window.performance.now();
-			if (sleepRequest === undefined) {
+			if (!stage.app.ticker.started) {
 				asleepSince = peekSince;
+				stage.app.start();
 				sleeping();
 			}
 			stirTimer = window.setTimeout(endStir, stirMs / BS.components.scene.speed);
@@ -339,7 +334,7 @@
 			stop();
 			fit();
 			var speed = rate * BS.components.scene.speed;
-			if (!story || from === to) {
+			if (!stage || !story || from === to) {
 				if (onQuiet) {
 					cutAudio();
 					onQuiet();
@@ -375,24 +370,22 @@
 				}, fadeAt / speed);
 				quietTimer = window.setTimeout(quiet, loadAt / speed);
 			}
-			var measure = stage && speed === 1 && from < timeline.bedtime ? quality : undefined;
+			var measure = speed === 1 && from < timeline.bedtime ? quality : undefined;
 			if (measure) measure.begin();
-			var started = window.performance.now();
-			function tick() {
-				var now = window.performance.now();
-				var time = from + (now - started) * speed;
+			var elapsed = 0;
+			advance = function (elapsedMS) {
+				elapsed += elapsedMS;
+				var time = from + elapsed * speed;
 				if (time < to) {
 					if (audio === session) {
 						// Once the stream starts loading, its work says little about the canvas.
-						if (stage && measure) resolution = measure.sample(now);
+						if (measure && elapsedMS > 0) resolution = measure.sample(elapsedMS);
 						playSounds(time);
 						atmosphere(time);
 					}
 					show(time);
-					if (stage) frameRequest = window.requestAnimationFrame(tick);
 				}
-			}
-			tick();
+			};
 			timer = window.setTimeout(
 				function () {
 					stop();
@@ -403,6 +396,8 @@
 				},
 				(to - from) / speed
 			);
+			stage.app.start();
+			advance(0);
 		}
 
 		/** @param {number} time */
@@ -455,6 +450,12 @@
 			stage = BS.scene.stage(canvas, resolution);
 			story = definition.build(total, stage);
 			drawFrame = BS.scene.direct(stage, definition, story, timeline, total);
+			stage.app.ticker.add(function () {
+				// Pixi caps deltaTime on slow frames. Keep the actual interval
+				// for quality decisions and to stay with the audio clock.
+				if (advance && stage) advance(stage.app.ticker.elapsedMS);
+				else sleeping();
+			});
 		} catch (error) {
 			failed(error);
 		}
@@ -503,7 +504,7 @@
 			guides: function (show) {
 				guides = show;
 				var now = window.performance.now();
-				repaint(now, sleepRequest !== undefined ? now - asleepSince : 0);
+				repaint(now, stage && stage.app.ticker.started && !advance ? now - asleepSince : 0);
 			},
 			arrive: function (callback, onQuiet) {
 				play(

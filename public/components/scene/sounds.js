@@ -231,9 +231,7 @@
 					if (night === 'waves') files.push('wing.wav');
 					if (night === 'ripples') files.push('pop.wav');
 					files.push(night === 'wind' ? 'stream.mp3' : 'sea.mp3', 'breeze.mp3');
-					files.forEach(function (file) {
-						BS.audio.load(context, file);
-					});
+					BS.audio.load(context, files);
 				}
 				while (index < cues.length && cues[index].time <= time + speed * 130) {
 					var cue = cues[index++];

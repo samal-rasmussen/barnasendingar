@@ -124,16 +124,21 @@
 			})
 		);
 		var eye = group(head, 15, -18, 'eye');
-		var open = group(eye, 0, 0, 'open');
-		sprite(
-			open,
+		var lids = stage.frames(eye, [
 			paint(37, 35, 20, 18, function (b) {
 				b.path('M-15 9Q-4 3-3-14L2-15Q5-10 8 7L-1 14Z', '#5c5e76');
 				b.dot(0, 0, 12.5, 13.4, '#ce5634');
 				b.dot(0, 0, 10.8, 11.8, '#fff8e1');
+			}),
+			paint(31, 18, 15, 9, function (b) {
+				b.path('M-10-3Q-1 8 10-4', null, ink, 4.3);
+			}),
+			paint(31, 18, 15, 9, function (b) {
+				b.path('M-10 4Q0-10 10 4', null, ink, 4.3);
 			})
-		);
-		var gaze = group(open);
+		]);
+		lids.name = 'eyelids';
+		var gaze = group(eye);
 		sprite(
 			gaze,
 			paint(22, 24, 11, 12, function (b) {
@@ -143,19 +148,6 @@
 				b.dot(-3.6, 2.9, 1.73, 1.73, '#fffbd7');
 			})
 		);
-		var smile = sprite(
-			eye,
-			paint(31, 18, 15, 9, function (b) {
-				b.path('M-10 4Q0-10 10 4', null, ink, 4.3);
-			})
-		);
-		var shut = sprite(
-			eye,
-			paint(31, 18, 15, 9, function (b) {
-				b.path('M-10-3Q-1 8 10-4', null, ink, 4.3);
-			})
-		);
-		shut.name = 'shut';
 		var grip = group(head, 60, -3);
 		var fish = group(grip, 0, 0, 'catch');
 		if (catchFish) {
@@ -198,25 +190,26 @@
 			})
 		);
 		var happy = false;
-		stage.animate.push(function (a) {
+		stage.root.on('pose', function (/** @type {SceneMoment} */ a) {
 			var inhale = catchFish || a.frame.action === 'settle' ? a.breath : 0;
 			breath.scale.set(1 + 0.016 * inhale, 1 + 0.046 * inhale);
 			head.y = -6 * a.peek;
 			head.rotation = -0.17 * a.peek;
-			shut.visible = (a.shut || (!happy && a.blink > 0.69)) && a.peek < 0.18;
-			smile.visible = happy && !shut.visible;
-			open.visible = !shut.visible && !happy;
-			open.scale.set(1, a.peek > 0 ? 0.55 + 0.4 * a.peek : 1 - 0.94 * a.blink);
+			var shut = (a.shut || (!happy && a.blink > 0.69)) && a.peek < 0.18;
+			lids.gotoAndStop(shut ? 1 : happy ? 2 : 0);
+			gaze.visible = lids.currentFrame === 0;
+			eye.scale.y = !gaze.visible ? 1 : a.peek > 0 ? 0.55 + 0.4 * a.peek : 1 - 0.94 * a.blink;
 		});
 		var stride = 32;
 		var centre = new window.PIXI.Point();
 		var mouth = new window.PIXI.Point();
+		var tip = new window.PIXI.Point();
 		// Work in the same space as the fish. Parent rotations, scale and the
 		// camera all cancel through Pixi's chain of transforms.
 		/** @param {number=} inset */
 		function bill(inset) {
 			mouth.set(68 - (inset || 0), 0);
-			return stage.front.toLocal(mouth, head);
+			return stage.front.toLocal(mouth, head, tip);
 		}
 
 		/**
@@ -308,7 +301,7 @@
 			moveTo(jaw, 36, -7, 1, 32 * (pose.gape || 0));
 			if (catchFish) {
 				var left = pose.catchLeft === undefined ? 1 : pose.catchLeft;
-				grip.rotation = ((pose.swing || 0) * Math.PI) / 180;
+				grip.rotation = (pose.swing || 0) * window.PIXI.DEG_TO_RAD;
 				fish.y = 35 * (1 - left);
 				fish.scale.set(left);
 				fish.alpha = Math.min(1, 4 * left);

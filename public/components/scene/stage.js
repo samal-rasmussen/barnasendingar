@@ -6,13 +6,14 @@
  *   shut:boolean, breath:number, peek:number, blink:number, settled:number,
  *   sleepPhase:number}} SceneMoment
  * @typedef {{
- *   root: PIXI.Container, background: PIXI.Container, camera: PIXI.Container,
+ *   app: PIXI.Application, root: PIXI.Container, background: PIXI.Container, camera: PIXI.Container,
  *   world: PIXI.Container, foreground: PIXI.Container, front: PIXI.Container,
  *   group:(parent:PIXI.Container,x?:number,y?:number,name?:string)=>PIXI.Container,
  *   sprite:(parent:PIXI.Container,piece:Piece,x?:number,y?:number,size?:number)=>PIXI.Sprite,
- *   paint:Paint, detail:Paint, animate:((moment:SceneMoment)=>void)[],
+ *   frames:(parent:PIXI.Container,pieces:Piece[])=>PIXI.extras.AnimatedSprite,
+ *   paint:Paint, detail:Paint,
  *   focus:(x:number,y:number,zoom:number,screenY?:number)=>void,
- *   resize:(height:number)=>void, finish:()=>void, destroy:()=>void
+ *   resize:(height:number)=>void, destroy:()=>void
  * }} PixiStage
  */
 (function (window) {
@@ -27,16 +28,21 @@
 		var pixi = window.PIXI;
 		pixi.utils.skipHello();
 		var scale = pixels / height;
-		var renderer = new pixi.CanvasRenderer({
+		var app = new pixi.Application({
 			view: canvas,
 			width: width,
 			height: height,
 			resolution: scale,
+			forceCanvas: true,
+			autoStart: false,
 			clearBeforeRender: false
 		});
+		// Render explicitly inside the player's error boundary. Seeks need a
+		// frame while stopped, and a sleeping scene skips most ticks.
+		app.ticker.remove(app.render, app);
 		// The remote belongs to the page. Don't start a second ticker for pointer events.
-		renderer.plugins.interaction.setTargetElement(null);
-		var root = new pixi.Container();
+		app.renderer.plugins.interaction.setTargetElement(null);
+		var root = app.stage;
 		/** @type {PIXI.Texture[]} */
 		var textures = [];
 		/** @type {PixiStage['group']} */
@@ -52,6 +58,7 @@
 		var foreground = group(camera, 0, 0, 'foreground');
 		var front = group(camera, 0, 0, 'actors');
 		return {
+			app: app,
 			root: root,
 			background: background,
 			camera: camera,
@@ -68,7 +75,20 @@
 				node.height = piece.h * (size || 1);
 				return node;
 			},
-			animate: [],
+			frames: function (parent, pieces) {
+				var frames = pieces.map(function (piece) {
+					return piece.texture;
+				});
+				// The trip selects the frame, including on a backwards seek.
+				var node = parent.addChild(new pixi.extras.AnimatedSprite(frames, false));
+				node.updateAnchor = true;
+				node.onFrameChange = function (index) {
+					node.width = pieces[index].w;
+					node.height = pieces[index].h;
+				};
+				node.onFrameChange(0);
+				return node;
+			},
 			// One camera carries the props and cast. Keep the grass at the edge of
 			// the screen and the wash between the two planes fixed in screen space.
 			focus: function (x, y, zoom, screenY) {
@@ -81,18 +101,16 @@
 			},
 			resize: function (pixels) {
 				if (canvas.height === pixels) return;
-				renderer.resolution = pixels / height;
-				renderer.resize(width, height);
-			},
-			finish: function () {
-				renderer.render(root);
+				app.renderer.resolution = pixels / height;
+				app.renderer.resize(width, height);
 			},
 			destroy: function () {
-				root.destroy({ children: true });
+				app.destroy(false, { children: true });
+				// A texture can be shared by many sprites, or have none yet
+				// if the story failed to build. Release each exactly once.
 				textures.forEach(function (texture) {
 					texture.destroy(true);
 				});
-				renderer.destroy(false);
 				canvas.width = canvas.height = 0;
 			}
 		};
@@ -141,25 +159,22 @@
 		var pixi = window.PIXI;
 		var letters = stage.group(stage.root, bed.letters.x, bed.letters.y, 'sleep');
 		// Give each Z a rounded, hand-drawn stroke and its own breath offset.
-		/** @type {PIXI.Graphics[]} */
-		var zs = [];
-		for (var i = 0; i < 3; i++) {
-			var z = letters.addChild(new pixi.Graphics());
-			z.beginFill(0xfff8d6);
-			z.moveTo(-5, -6)
-				.lineTo(5, -6)
-				.quadraticCurveTo(8, -6, 6, -3)
-				.lineTo(-1, 3)
-				.lineTo(5, 3)
-				.quadraticCurveTo(8, 4, 5, 7)
-				.lineTo(-5, 7)
-				.quadraticCurveTo(-8, 7, -6, 4)
-				.lineTo(1, -2)
-				.lineTo(-5, -2)
-				.quadraticCurveTo(-8, -4, -5, -6)
-				.endFill();
-			zs.push(z);
-		}
+		var letter = letters.addChild(new pixi.Graphics());
+		letter
+			.beginFill(0xfff8d6)
+			.moveTo(-5, -6)
+			.lineTo(5, -6)
+			.quadraticCurveTo(8, -6, 6, -3)
+			.lineTo(-1, 3)
+			.lineTo(5, 3)
+			.quadraticCurveTo(8, 4, 5, 7)
+			.lineTo(-5, 7)
+			.quadraticCurveTo(-8, 7, -6, 4)
+			.lineTo(1, -2)
+			.lineTo(-5, -2)
+			.quadraticCurveTo(-8, -4, -5, -6)
+			.endFill();
+		var zs = [letter, letters.addChild(letter.clone()), letters.addChild(letter.clone())];
 		var markers = stage.group(stage.root, 0, 0, 'guides');
 		/** @type {ReturnType<typeof guides>|undefined} */
 		var mark;
