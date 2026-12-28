@@ -8,6 +8,15 @@
 	var BS = window.BS;
 	var key = 'sceneQuality';
 	var heights = [540, 720, 1080];
+	// Bump only after a rendering improvement worth trying on older TVs.
+	var rendererVersion = 1;
+	// Indexed by previous drops from the target height. Four ends retries.
+	var waits = [2, 10, 30, 100];
+
+	/** @param {unknown} value @param {number} max */
+	function counter(value, max) {
+		return typeof value === 'number' && value % 1 === 0 && value >= 0 && value <= max ? value : 0;
+	}
 
 	/**
 	 * Each real interlude gets a fresh measurement. Estimate the browser’s
@@ -19,13 +28,23 @@
 	BS.sceneQuality = function (remember) {
 		var saved = BS.storage.read(key);
 		var level = saved.height === 540 ? 0 : saved.height === 1080 ? 2 : 1;
-		var streak =
-			typeof saved.streak === 'number' &&
-			saved.streak % 1 === 0 &&
-			saved.streak >= -8 &&
-			saved.streak <= 1
-				? saved.streak
-				: 0;
+		// Each lower level remembers failures of the next size up. Keep the
+		// working height across renderer revisions, but let it earn a new try.
+		var failures = [0, 0];
+		var smooth = 0;
+		if (saved.version === rendererVersion) {
+			failures[0] = counter(saved.failed720, waits.length);
+			failures[1] = counter(saved.failed1080, waits.length);
+			if (level < 2 && failures[level] < waits.length)
+				smooth = counter(saved.smooth, waits[failures[level]] - 1);
+		} else if (saved.version === undefined && level < 2) {
+			// Earlier versions counted from -8 to 2 after a drop.
+			var streak = saved.streak;
+			if (typeof streak === 'number' && streak % 1 === 0 && streak >= -8 && streak < 0) {
+				failures[level] = 1;
+				smooth = streak + 8;
+			} else smooth = counter(streak, 1);
+		}
 		var previous = -1;
 		var start = -1;
 		var last = -1;
@@ -40,7 +59,14 @@
 		var warmup = [];
 
 		function save() {
-			if (remember) BS.storage.write(key, { height: heights[level], streak: streak });
+			if (remember)
+				BS.storage.write(key, {
+					version: rendererVersion,
+					height: heights[level],
+					failed720: failures[0],
+					failed1080: failures[1],
+					smooth: smooth
+				});
 		}
 
 		function reset() {
@@ -88,7 +114,8 @@
 				slow = misses >= 3 && late >= 0.09 ? slow + 1 : 0;
 				if (level && (slow >= 2 || (misses >= 5 && late >= 0.28))) {
 					level--;
-					streak = -8;
+					failures[level] = Math.min(failures[level] + 1, waits.length);
+					smooth = 0;
 					save();
 					// Give the new canvas a window to settle before deciding again.
 					slow = 0;
@@ -105,12 +132,15 @@
 			begin: reset,
 			sample: sample,
 			finish: function () {
-				if (windows < 4 || level === 2) return;
-				if (clean) streak++;
-				else streak = Math.min(streak, 0);
-				if (streak >= 2) {
+				if (windows < 4 || level === 2 || failures[level] === waits.length) return;
+				var required = waits[failures[level]];
+				// Keep the cooldown earned so far, but require two smooth
+				// interludes in a row immediately before an upgrade.
+				if (clean) smooth++;
+				else smooth = Math.min(smooth, required - 2);
+				if (smooth >= required) {
 					level++;
-					streak = 0;
+					smooth = 0;
 				}
 				save();
 			}

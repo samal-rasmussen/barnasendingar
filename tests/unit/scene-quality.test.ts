@@ -105,3 +105,83 @@ test('only completed smooth interludes earn a higher resolution, starting on the
 	second.finish();
 	assert.equal(screen.run().height, 1080);
 });
+
+function smooth(screen: ReturnType<typeof device>, height: number, count: number) {
+	for (let i = 0; i < count; i++) {
+		const run = screen.run();
+		assert.equal(run.height, height, 'interlude ' + (i + 1));
+		run.frames(300, 20);
+		run.finish();
+	}
+}
+
+function drop(screen: ReturnType<typeof device>, from: number, to: number) {
+	const run = screen.run();
+	assert.equal(run.height, from);
+	assert.equal(run.frames(60, 45), to);
+	run.finish();
+}
+
+test('retries after 10, 30 and 100 smooth interludes and stops after the fourth drop', () => {
+	const screen = device();
+	smooth(screen, 720, 2);
+	for (const wait of [10, 30, 100]) {
+		drop(screen, 1080, 720);
+		smooth(screen, 720, wait);
+	}
+	drop(screen, 1080, 720);
+	smooth(screen, 720, 250);
+});
+
+test('a blocked 1080p upgrade still lets the TV recover from 540p to 720p', () => {
+	const screen = device({ height: 1080 });
+	for (const wait of [10, 30, 100]) {
+		drop(screen, 1080, 720);
+		smooth(screen, 720, wait);
+	}
+	const run = screen.run();
+	assert.equal(run.height, 1080);
+	assert.equal(run.frames(100, 45), 540);
+	run.finish();
+	smooth(screen, 540, 10);
+	smooth(screen, 720, 110);
+	drop(screen, 720, 540);
+	smooth(screen, 540, 30);
+	assert.equal(screen.run().height, 720);
+});
+
+test('a demo drop does not lengthen a real retry wait', () => {
+	const screen = device();
+	const demo = screen.run(false);
+	assert.equal(demo.frames(60, 45), 540);
+	demo.finish();
+	drop(screen, 720, 540);
+	smooth(screen, 540, 10);
+	assert.equal(screen.run().height, 720);
+});
+
+test('a renderer revision gives a blocked height a fresh try from the working size', () => {
+	const screen = device({ version: 0, height: 540, failed720: 4, failed1080: 4, smooth: 1 });
+	smooth(screen, 540, 2);
+	smooth(screen, 720, 2);
+	assert.equal(screen.run().height, 1080);
+});
+
+test('an existing cooldown carries over as the first drop and keeps its progress', () => {
+	const screen = device({ height: 720, streak: -3 });
+	smooth(screen, 720, 5);
+	drop(screen, 1080, 720);
+	smooth(screen, 720, 30);
+	assert.equal(screen.run().height, 1080);
+});
+
+test('an uneven interlude keeps earned cooldown but breaks the final smooth pair', () => {
+	const screen = device();
+	drop(screen, 720, 540);
+	smooth(screen, 540, 9);
+	const uneven = screen.run();
+	uneven.frames(180, 1000 / 30);
+	uneven.finish();
+	smooth(screen, 540, 2);
+	assert.equal(screen.run().height, 720);
+});
