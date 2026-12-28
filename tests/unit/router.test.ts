@@ -95,7 +95,8 @@ function setup(initialHash = '') {
 		routes: [
 			{ name: 'home', path: '/', render: page('home') },
 			{ name: 'item', path: '/items/:id', render: page('item') },
-			{ name: 'part', path: '/items/:id/parts/:part', render: page('part') }
+			{ name: 'part', path: '/items/:id/parts/:part', render: page('part') },
+			{ name: 'list', path: '/lists/:id', query: ['sort', 'page'], render: page('list') }
 		],
 		notFound: (_root: unknown, path: string) => {
 			log.push(`not found ${path}`);
@@ -136,6 +137,72 @@ test('href encodes params, and rejects unknown routes and missing params', () =>
 	assert.equal(router.href('part', { id: 'a/b', part: 'c d' }), '#/items/a%2Fb/parts/c%20d');
 	assert.throws(() => router.href('nope'), /Unknown route: nope/);
 	assert.throws(() => router.href('item'), /needs param id/);
+});
+
+test('a route gets the query params it lists, decoded, beside those of the path', () => {
+	const { router, log } = setup('#/lists/a%20b?page=2&sort=S%C3%B8gur%20%26%20n%3D1&other=x');
+	router.start();
+
+	assert.deepEqual(log, ['list {"id":"a b","page":"2","sort":"Søgur & n=1"}']);
+	assert.deepEqual(plain(router.current().params), { id: 'a b', page: '2', sort: 'Søgur & n=1' });
+});
+
+test('a query is optional, and what a route does not list or cannot decode is left out', () => {
+	for (const [hash, params] of [
+		['#/lists/1', '{"id":"1"}'],
+		['#/lists/1?', '{"id":"1"}'],
+		['#/lists/1?other=x&id=2', '{"id":"1"}'],
+		['#/lists/1?sort=%E0%A4%A&page=2', '{"id":"1","page":"2"}'],
+		['#/lists/1?sort&page=', '{"id":"1","sort":"","page":""}'],
+		// A route without query params still opens, as itself.
+		['#/items/1?sort=name', '{"id":"1"}']
+	]) {
+		const { router, log } = setup(hash);
+		router.start();
+		assert.equal(log[0].replace(/^\w+ /, ''), params, hash);
+	}
+});
+
+test('href puts query params after the path, in the order the route lists them', () => {
+	const { router } = setup();
+	assert.equal(router.href('list', { id: 'a/b' }), '#/lists/a%2Fb');
+	assert.equal(
+		router.href('list', { page: '2', other: 'x', sort: 'a&b=c d', id: '1' }),
+		'#/lists/1?sort=a%26b%3Dc%20d&page=2'
+	);
+	// Only a route that lists a param puts it in the address.
+	assert.equal(router.href('item', { id: '1', sort: 'name' }), '#/items/1');
+});
+
+test('a param can be in the path or the query of a route, not both', () => {
+	const window = loadRuntime(['core/router.js'], fakeBrowser());
+	assert.throws(
+		() =>
+			window.BS.createRouter({
+				root: fakeRoot(),
+				routes: [{ name: 'item', path: '/items/:id', query: ['id'], render() {} }],
+				notFound() {}
+			}),
+		/Route item has param id twice/
+	);
+});
+
+test('a page can keep its query in step without rendering again, and back still finds it', () => {
+	const { router, browser, log } = setup('#/');
+	router.start();
+	router.go('list', { id: '1' });
+	router.go('list', { id: '1', page: '2' }, { replace: true, render: false });
+	assert.deepEqual(browser.entries(), ['#/', '#/lists/1?page=2']);
+	assert.deepEqual(log, ['home {}', 'leave home', 'list {"id":"1"}']);
+
+	router.go('item', { id: '1' });
+	// The same page however its params were given, so history takes us back.
+	router.back('list', { page: '2', id: '1' });
+	assert.deepEqual(browser.entries(), ['#/', '#/lists/1?page=2']);
+	// With another query it is another address, which replaces this one.
+	router.go('item', { id: '1' });
+	router.back('list', { id: '1' });
+	assert.deepEqual(browser.entries(), ['#/', '#/lists/1?page=2', '#/lists/1']);
 });
 
 test('go adds a history entry and cleans up the page it leaves', () => {

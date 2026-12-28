@@ -31,11 +31,6 @@
 		};
 	}
 
-	var renderDemo = unlessAsleep(function (root, params) {
-		BS.logEvent('Page: demo');
-		return BS.pages.demo.render(root, params);
-	});
-
 	/**
 	 * Renders any address that matches no route, for BS.createRouter.
 	 */
@@ -99,13 +94,12 @@
 		{
 			name: 'demo',
 			path: '/demo',
-			render: renderDemo
-		},
-		{
-			// The demo keeps what it shows in its own address.
-			name: 'demoMoment',
-			path: '/demo/:scene/:total/:time',
-			render: renderDemo
+			// The frame it shows, so that a reload or a link returns to it.
+			query: ['scene', 'total', 'time'],
+			render: unlessAsleep(function (root, params) {
+				BS.logEvent('Page: demo');
+				return BS.pages.demo.render(root, params);
+			})
 		},
 		{
 			// Works while the app is asleep too, so parents can wake it.

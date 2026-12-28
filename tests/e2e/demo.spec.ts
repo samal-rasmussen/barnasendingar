@@ -54,7 +54,7 @@ test('the demo can start at the last step, go back to it from sleep and leave mi
 	await expect(page).toHaveURL(/#\/$/);
 });
 
-test('a reload returns to the same scene, count and paused moment', async ({ page }) => {
+test('the address keeps the frame, so a reload returns to it', async ({ page }) => {
 	await page.goto('/#/demo');
 	await page.getByLabel('Søga').selectOption({ label: 'Lambið' });
 	await page.getByLabel('Partar').selectOption({ label: '12 partar' });
@@ -62,7 +62,7 @@ test('a reload returns to the same scene, count and paused moment', async ({ pag
 	await page.getByLabel('Vel løtu').selectOption({ label: '2 · Yvir garðinum' });
 	const clock = page.locator('.demo-time-current');
 	const time = await clock.innerText();
-	await expect(page).toHaveURL(/#\/demo\/lamb\/12\/\d+$/);
+	await expect(page).toHaveURL(/#\/demo\?scene=lamb&total=12&time=\d+$/);
 
 	await page.reload();
 	await expect(page.getByRole('button', { name: 'Spæl', exact: true })).toBeFocused();
@@ -74,10 +74,49 @@ test('a reload returns to the same scene, count and paused moment', async ({ pag
 	await expect(page.locator('.scene-wall-done')).toHaveCount(1);
 
 	// An address naming what doesn't exist opens the nearest thing that does.
-	await page.goto('/#/demo/ugla/99/seinni');
+	await page.goto('/#/demo?scene=ugla&total=99&time=seinni');
 	await expect(page.getByLabel('Søga')).toHaveValue('puffin');
 	await expect(page.getByLabel('Partar')).toHaveValue('3');
 	await expect(clock).toHaveText('0:00,000');
+});
+
+test('the dock stays as it was set up, whatever frame is opened next', async ({ page }) => {
+	await page.goto('/#/demo');
+	const button = (name: string) => page.getByRole('button', { name, exact: true });
+	const speed = page.getByLabel('Ferð', { exact: true });
+	await expect(page.locator('.scene-ground')).toBeHidden();
+	await speed.selectOption('0.25');
+	await button('Hjálparlinjur').press('Enter');
+	await button('Ljóð').press('Enter');
+	await page.getByLabel('Umhvørvi').selectOption('0.75');
+	await button('Ljóðmerki').press('Enter');
+	await button('Sløkk ljóðið').press('Enter');
+
+	await page.goto('/#/demo?scene=lamb&total=3&time=0');
+	await page.reload();
+	await expect(page.getByLabel('Søga')).toHaveValue('lamb');
+	await expect(speed).toHaveValue('0.25');
+	await expect(button('Hjálparlinjur')).toHaveAttribute('aria-pressed', 'true');
+	await expect(page.locator('.scene-ground')).toBeVisible();
+	await expect(button('Einki ljóð')).toHaveAttribute('aria-expanded', 'true');
+	await expect(page.getByLabel('Dýr')).toHaveValue('1');
+	await expect(page.getByLabel('Umhvørvi')).toHaveValue('0.75');
+	await expect(page.locator('.demo-cue').first()).toBeVisible();
+	await expect(button('Tendra ljóðið')).toBeVisible();
+	// None of it is in the address, which names the frame alone.
+	await button('Tendra ljóðið').press('Enter');
+	await expect(page).toHaveURL(/#\/demo\?scene=lamb&total=3&time=0$/);
+
+	// Stored settings the dock doesn't have are passed over.
+	await page.evaluate(() =>
+		localStorage.setItem('demo', '{"speed":"9","animal":0,"guides":"ja","sound":1}')
+	);
+	await page.reload();
+	await expect(speed).toHaveValue('1');
+	await expect(button('Hjálparlinjur')).toHaveAttribute('aria-pressed', 'false');
+	await expect(button('Ljóð')).toHaveAttribute('aria-expanded', 'false');
+	await button('Ljóð').press('Enter');
+	await expect(page.getByLabel('Dýr')).toHaveValue('1');
 });
 
 test('pause on a jump, move by a frame and resume in slow motion', async ({ page }) => {

@@ -92,7 +92,7 @@ const component = 'public/components/tile/tile.js';
 const page = 'public/pages/demo/demo.js';
 
 test('components get state and navigation from pages', async () => {
-	for (const key of ['router', 'pages', 'watched', 'data', 'limit']) {
+	for (const key of ['router', 'pages', 'watched', 'data', 'limit', 'storage']) {
 		const code = `var BS = window.BS; BS.${key}.run();`;
 		assert.deepEqual(await rules(component, code), ['project/no-component-state-access']);
 		assert.deepEqual(await rules(page, code), []);
@@ -105,14 +105,10 @@ test('components get state and navigation from pages', async () => {
 
 test('only the storage owners can use localStorage', async () => {
 	const code = '(function (window) { window.localStorage.clear(); })(window);';
-	for (const file of [
-		'public/core/limit.js',
-		'public/core/watched.js',
-		'public/errors/errors.js'
-	]) {
+	for (const file of ['public/core/storage.js', 'public/errors/errors.js']) {
 		assert.deepEqual(await rules(file, code), []);
 	}
-	for (const file of [component, page, 'public/core/app.js']) {
+	for (const file of [component, page, 'public/core/app.js', 'public/core/limit.js']) {
 		assert.deepEqual(await rules(file, code), ['no-restricted-properties']);
 		assert.deepEqual(await rules(file, 'localStorage.clear();'), ['no-restricted-globals']);
 	}

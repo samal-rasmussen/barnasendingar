@@ -13,6 +13,10 @@
 	// Dragging the timeline seeks on every mouse move, and browsers refuse
 	// to have the address changed that often.
 	var addressMs = 300;
+	// How the demo was last set up, kept for the next visit: the choice in
+	// each of these selects, and each switch of the dock.
+	var storageKey = 'demo';
+	var levels = ['speed', 'animal', 'landscape'];
 
 	/** @param {number} ms */
 	function clock(ms) {
@@ -47,19 +51,22 @@
 		 *
 		 * @param {HTMLElement} root
 		 * @param {{ scene?: string, total?: string, time?: string }} at
-		 *   What the address names. With a time the trip opens paused there,
-		 *   and without one it plays from the beginning.
+		 *   The frame the address names. With a time the trip opens paused
+		 *   there, and without one it plays from the beginning.
 		 */
 		render: function (root, at) {
 			var view = BS.templates.clone('demo-page');
 			var refs = view.refs;
 			var position = 0;
+			// Where a reload opens: the last time the trip stood still.
+			var paused = 0;
 			var playing = false;
 			/** @type {number | undefined} */
 			var until;
-			var guides = false;
-			var markers = false;
-			var muted = false;
+			// The switches of the dock. sound is the open panel.
+			/** @type {Object<string, boolean>} */
+			var on = { guides: false, cues: false, muted: false, sound: false };
+			var stored = BS.storage.read(storageKey);
 			var choosing = false;
 			var dragging = false;
 			/** @type {number | undefined} */
@@ -71,6 +78,12 @@
 
 			if (at.scene !== undefined) pick(refs.scene, at.scene);
 			if (at.total !== undefined) pick(refs.total, at.total);
+			levels.forEach(function (name) {
+				if (typeof stored[name] === 'string') pick(refs[name], stored[name]);
+			});
+			Object.keys(on).forEach(function (name) {
+				on[name] = stored[name] === true;
+			});
 			var scene = create();
 
 			/** @returns {ScenePlayer} */
@@ -90,7 +103,7 @@
 				var timeline = scene.timeline;
 				var total = Number(refs.total.value);
 				refs.stage.appendChild(scene.element);
-				scene.guides(guides);
+				showGuides();
 				mix();
 				refs.length.textContent = clock(timeline.duration);
 
@@ -133,9 +146,9 @@
 			}
 
 			function showMarkers() {
-				BS.dom.setLit(refs.cues, markers);
-				refs.markers.hidden = !markers;
-				if (!markers || refs.markers.firstChild) return;
+				BS.dom.setLit(refs.cues, on.cues);
+				refs.markers.hidden = !on.cues;
+				if (!on.cues || refs.markers.firstChild) return;
 				scene.cueTimes().forEach(function (time) {
 					var mark = BS.templates.clone('demo-cue').element;
 					mark.style.left = (100 * time) / scene.timeline.duration + '%';
@@ -188,25 +201,56 @@
 				setPlaying(false);
 				scene.seek(time);
 				update(time);
+				paused = time;
 				refs.beat.value = '';
 				pick(refs.beat, String(time));
 				remember();
 			}
 
 			/**
-			 * Keeps the scene, the count and the paused time in the address, so
-			 * that a reload after changing a drawing returns to the same frame.
+			 * Keeps the frame in the address: the scene, the count and the
+			 * paused time. A reload after changing a drawing returns to it.
 			 */
 			function remember() {
-				var time = String(Math.round(position));
 				window.clearTimeout(addressTimer);
 				addressTimer = window.setTimeout(function () {
 					BS.router.go(
-						'demoMoment',
-						{ scene: refs.scene.value, total: refs.total.value, time: time },
+						'demo',
+						{
+							scene: refs.scene.value,
+							total: refs.total.value,
+							time: String(Math.round(paused))
+						},
 						{ replace: true, render: false }
 					);
 				}, addressMs);
+			}
+
+			/**
+			 * Keeps how the dock is set up, for every frame and the next visit.
+			 */
+			function save() {
+				/** @type {Object<string, string | boolean>} */
+				var settings = {};
+				levels.forEach(function (name) {
+					settings[name] = refs[name].value;
+				});
+				Object.keys(on).forEach(function (name) {
+					settings[name] = on[name];
+				});
+				BS.storage.write(storageKey, settings);
+			}
+
+			/**
+			 * Turns a switch of the dock on or off.
+			 *
+			 * @param {string} name
+			 * @param {() => void} show
+			 */
+			function flip(name, show) {
+				on[name] = !on[name];
+				show();
+				save();
 			}
 
 			function restart() {
@@ -214,7 +258,7 @@
 				BS.dom.clear(refs.stage);
 				scene = create();
 				mount();
-				position = 0;
+				position = paused = 0;
 				remember();
 				play(0);
 			}
@@ -243,6 +287,7 @@
 			};
 			refs.speed.onchange = function () {
 				if (playing) play(position, until);
+				save();
 			};
 
 			// The timeline. OK enters and leaves it, so that the arrows can
@@ -310,45 +355,50 @@
 
 			// Looking closer and listening.
 
-			refs.guides.onclick = function () {
-				guides = !guides;
-				BS.dom.setLit(refs.guides, guides);
-				scene.guides(guides);
-			};
+			function showGuides() {
+				BS.dom.setLit(refs.guides, on.guides);
+				scene.guides(on.guides);
+			}
 
 			function mix() {
-				scene.mix(muted ? 0 : Number(refs.animal.value), muted ? 0 : Number(refs.landscape.value));
-				refs.mute.textContent = muted ? 'Tendra ljóðið' : 'Sløkk ljóðið';
-				refs.sound.textContent = muted ? 'Einki ljóð' : 'Ljóð';
+				scene.mix(
+					on.muted ? 0 : Number(refs.animal.value),
+					on.muted ? 0 : Number(refs.landscape.value)
+				);
+				refs.mute.textContent = on.muted ? 'Tendra ljóðið' : 'Sløkk ljóðið';
+				refs.sound.textContent = on.muted ? 'Einki ljóð' : 'Ljóð';
 			}
 
-			/** @param {boolean} open */
-			function showMixer(open) {
-				refs.mixer.hidden = !open;
-				refs.sound.classList.toggle('button-lit', open);
-				refs.sound.setAttribute('aria-expanded', String(open));
+			function showMixer() {
+				refs.mixer.hidden = !on.sound;
+				refs.sound.classList.toggle('button-lit', on.sound);
+				refs.sound.setAttribute('aria-expanded', String(on.sound));
 			}
 
+			refs.guides.onclick = function () {
+				flip('guides', showGuides);
+			};
+			refs.cues.onclick = function () {
+				flip('cues', showMarkers);
+			};
+			refs.mute.onclick = function () {
+				flip('muted', mix);
+			};
 			refs.sound.onclick = function () {
-				showMixer(refs.mixer.hidden);
+				flip('sound', showMixer);
 			};
 			// The panel stays open while its sound is tried out. A keyboard
 			// can also close it from inside.
 			/** @param {KeyboardEvent} event */
 			view.element.onkeydown = function (event) {
-				if (event.keyCode === 27 && !refs.mixer.hidden) {
-					showMixer(false);
+				if (event.keyCode === 27 && on.sound) {
+					flip('sound', showMixer);
 					refs.sound.focus();
 				}
 			};
-			refs.animal.onchange = refs.landscape.onchange = mix;
-			refs.cues.onclick = function () {
-				markers = !markers;
-				showMarkers();
-			};
-			refs.mute.onclick = function () {
-				muted = !muted;
+			refs.animal.onchange = refs.landscape.onchange = function () {
 				mix();
+				save();
 			};
 
 			refs.home.onclick = function () {
@@ -358,6 +408,7 @@
 			BS.dom.setTitle('Á ferð');
 			root.appendChild(view.fragment);
 			refs.toggle.focus();
+			showMixer();
 			mount();
 			if (at.time === undefined) play(0);
 			else seek(Number(at.time) || 0);

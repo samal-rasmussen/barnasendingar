@@ -11,6 +11,10 @@
 	 * @typedef {Object} RouteDefinition
 	 * @property {string} name
 	 * @property {string} path Pattern such as '/items/:id'. `:name` segments become params.
+	 * @property {string[]=} query
+	 *   Names of params that go after a '?', as in '/items/42?sort=name'. A
+	 *   page can open without them. They are for what a page shows of
+	 *   itself, kept in the address so that a reload or a link returns to it.
 	 * @property {(root: HTMLElement, params: Params) => ((() => void)|void)} render
 	 *   Renders the page into the root element, which the router has emptied.
 	 *   May return a cleanup function, which is called before the next page
@@ -19,6 +23,7 @@
 	 * @typedef {Object} Route
 	 * @property {string} name
 	 * @property {string[]} segments The path pattern split at '/'.
+	 * @property {string[]} query
 	 * @property {RouteDefinition['render']} render
 	 *
 	 * @typedef {Object} RouterOptions
@@ -36,8 +41,10 @@
 	 */
 
 	/**
-	 * Creates a minimal hash router. Addresses look like `#/items/42`. Params
-	 * are encoded and decoded by the router, so any text can be a param.
+	 * Creates a minimal hash router. Addresses look like `#/items/42` or
+	 * `#/items/42?sort=name`. Params are encoded and decoded by the router,
+	 * so any text can be a param. A page gets the params of the path and of
+	 * the query as one object, and names them the same way in go() and href().
 	 *
 	 * @param {RouterOptions} options
 	 */
@@ -70,8 +77,14 @@
 			var route = {
 				name: definition.name,
 				segments: definition.path.split('/'),
+				query: definition.query || [],
 				render: definition.render
 			};
+			route.query.forEach(function (name) {
+				if (route.segments.indexOf(':' + name) >= 0) {
+					throw new Error('Route ' + route.name + ' has param ' + name + ' twice');
+				}
+			});
 			routes.push(route);
 			routesByName[route.name] = route;
 		}
@@ -84,6 +97,8 @@
 		function buildPath(name, params) {
 			var route = routesByName[name];
 			var parts = [];
+			/** @type {string[]} */
+			var pairs = [];
 			var segment;
 			var value;
 			var j;
@@ -103,7 +118,36 @@
 					parts.push(segment);
 				}
 			}
-			return parts.join('/');
+			// In the order the route lists them, so that one page has one address.
+			route.query.forEach(function (key) {
+				if (params && params[key] != null) {
+					pairs.push(key + '=' + encodeURIComponent(params[key]));
+				}
+			});
+			return parts.join('/') + (pairs.length ? '?' + pairs.join('&') : '');
+		}
+
+		/**
+		 * Adds the params of a query such as 'sort=name&page=2' that the route
+		 * lists. Anything else in it is ignored.
+		 *
+		 * @param {Route} route
+		 * @param {string} query
+		 * @param {Params} params
+		 */
+		function readQuery(route, query, params) {
+			query.split('&').forEach(function (pair) {
+				var equals = pair.indexOf('=');
+				var key = equals < 0 ? pair : pair.substr(0, equals);
+				if (route.query.indexOf(key) < 0) {
+					return;
+				}
+				try {
+					params[key] = equals < 0 ? '' : decodeURIComponent(pair.substr(equals + 1));
+				} catch (_malformed) {
+					// As if it weren't there.
+				}
+			});
 		}
 
 		/**
@@ -111,7 +155,8 @@
 		 * @returns {{name: ?string, params: Params, key: string}}
 		 */
 		function match(path) {
-			var segments = path.split('/');
+			var mark = path.indexOf('?');
+			var segments = (mark < 0 ? path : path.substr(0, mark)).split('/');
 			/** @type {Params} */
 			var params;
 			var route;
@@ -136,6 +181,9 @@
 					}
 				}
 				if (k === segments.length) {
+					if (mark >= 0) {
+						readQuery(route, path.substr(mark + 1), params);
+					}
 					// The key is the re-encoded path, so differently encoded
 					// addresses for the same page compare equal.
 					return { name: route.name, params: params, key: buildPath(route.name, params) };

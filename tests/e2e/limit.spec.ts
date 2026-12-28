@@ -244,7 +244,7 @@ test('every address shows the sleep page while asleep, except the parents page',
 		showHash(show),
 		episodeHash(show, 'Partur 1'),
 		'#/demo',
-		'#/demo/lamb/3/0',
+		'#/demo?scene=lamb&total=3&time=0',
 		'#/einki/her'
 	]) {
 		await page.goto('/' + hash);

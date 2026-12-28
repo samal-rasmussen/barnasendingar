@@ -39,7 +39,7 @@ function setup(settings?: object, storage: object = fakeStorage()) {
 	const events: string[] = [];
 	const context: Record<string, string> = {};
 	const clock = { now: 1_798_380_000_000 };
-	const { limit } = loadRuntime(['core/data.js', 'core/limit.js'], {
+	const { limit } = loadRuntime(['core/data.js', 'core/storage.js', 'core/limit.js'], {
 		localStorage: storage,
 		// The module already asks for the time while it loads.
 		Date: { now: () => clock.now },
@@ -554,5 +554,8 @@ test('survives broken or unavailable storage, as if no limit were set', () => {
 	watch(60);
 	assert.equal(limit.status(), 'off');
 	// Once each: playing asks all the time.
-	assert.deepEqual(errors, ['Could not read the limit.', 'Could not save the limit.']);
+	assert.deepEqual(errors, [
+		'Could not read limit from storage.',
+		'Could not save limit to storage.'
+	]);
 });

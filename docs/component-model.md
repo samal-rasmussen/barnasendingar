@@ -21,7 +21,7 @@ public/
   boot/boot.js               BS.boot: shows and hides the boot screens, using only the DOM
   core/base.css              global styles only (the one stylesheet file)
   core/*.js                  shared runtime, one namespace per file: app (BS.start,
-                             BS.logError), http, dom, data, watched, limit,
+                             BS.logError), http, dom, data, storage, watched, limit,
                              audio, sleep-sound, templates (BS.load), router and routes
   components/<name>/
     <name>.js                BS.load('<name>.html'), plus the factory if it has behaviour
@@ -206,6 +206,22 @@ BS.pages.show = {
 - **Pages without an address:** the start screen and the sleep page have no route of their own. The route table shows them in place of the page the address is for, and `BS.router.refresh()` brings that page back once they are done.
 - **Data:** pages get their data from the route (`render(root, show, episode)`) and from `BS.data`, `BS.watched` and `BS.limit`. Components get it from the page.
 
+### Where a page keeps things
+
+There are three places, each with one shared way in. Pick by what the thing is. Don't invent an address format, and don't reach for `localStorage`.
+
+| What it is                                                              | Where it goes | Example                                   |
+| ----------------------------------------------------------------------- | ------------- | ----------------------------------------- |
+| Which page this is                                                      | Path params   | The show and episode of an episode page   |
+| What the page shows of itself, that a reload or a link should return to | Query params  | The demo's scene, count and time          |
+| What this device should remember, whichever page or address opens next  | `BS.storage`  | Watch history, the limit, the demo's dock |
+
+- **Path and query params** are both declared on the route in `core/routes.js`: `path: '/items/:id'` and `query: ['sort', 'page']` give `#/items/42?sort=name&page=2`. The router encodes and decodes them, and hands the page one `params` object of strings. Path params are always there. Query params can be missing or hold anything, so check them before use. `BS.router.go` and `href` take the same object, and leave out what the route doesn't list.
+- **A page that changes what it shows** keeps its address in step with `BS.router.go(name, params, { replace: true, render: false })`, which neither renders nor adds a history entry. Browsers refuse many address changes a second, so don't do it on every frame or mouse move.
+- **`BS.storage.read(key)`** returns the JSON object stored under the key, unvalidated, or an empty object when there is none or it can't be read. **`BS.storage.write(key, object)`** returns whether it was saved. Neither throws, and failures are reported once per key.
+- **Each key has one owner.** State with rules of its own gets a core module that owns the key, as `BS.watched` and `BS.limit` do, and pages ask that module. A page's own settings are a key of that page, as `demo` is. `AGENTS.md` lists the keys.
+- **Components use none of this.** They get data and callbacks from the page.
+
 ## Styles
 
 - Every class is prefixed with its component's name: `.tile`, `.tile-title`, `.button`, `.button-icon`. Page classes are prefixed with the page name.
@@ -223,7 +239,7 @@ BS.pages.show = {
 
 ## Automatic checks
 
-- [ESLint](../eslint.config.js) checks direct references to `BS.data`, `BS.watched`, `BS.limit`, `BS.router` and `BS.pages` in components. In components and pages it also flags writes to `document.title`, `innerHTML` and `outerHTML`, and use of `insertAdjacentHTML`. It does not follow aliases or dynamic property names.
+- [ESLint](../eslint.config.js) checks direct references to `BS.data`, `BS.watched`, `BS.limit`, `BS.storage`, `BS.router` and `BS.pages` in components. Only `core/storage.js` and the error reporter may use `localStorage`. In components and pages it also flags writes to `document.title`, `innerHTML` and `outerHTML`, and use of `insertAdjacentHTML`. It does not follow aliases or dynamic property names.
 - In templates, ESLint checks the folder prefix on IDs, nonempty and unique `data-ref` names **within each template**, icon labels and sprite markup. It rejects scripts, inline handlers and simulated buttons or selects identified by ARIA role. Check focus and actual keyboard behaviour in the browser.
 - [Component model tests](../tests/unit/component-model.test.ts) check the script list and layer order, run each component and page script to check its `BS.load` call, and check global template IDs and icon references. [CSS tests](../tests/unit/css-prefix.test.ts) check selector ownership.
 

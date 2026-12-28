@@ -6,7 +6,7 @@ import globals from 'globals';
 
 const typescript = ['scripts/**/*.ts', 'tests/**/*.ts', 'playwright.config.ts'];
 const ui = 'public/{components,pages}/**';
-const storage = { name: 'localStorage', message: 'Use the module that owns this storage key.' };
+const storage = { name: 'localStorage', message: 'Use BS.storage.' };
 const logging = { name: 'console', message: 'Use BS.logError or BS.logEvent.' };
 
 // The runtime scripts take window as a function parameter, so a check
@@ -120,7 +120,7 @@ export default [
 		rules: restrictBrowserApis(storage)
 	},
 	{
-		files: ['public/core/limit.js', 'public/core/watched.js', 'public/errors/errors.js'],
+		files: ['public/core/storage.js', 'public/errors/errors.js'],
 		rules: restrictBrowserApis(logging)
 	},
 	{

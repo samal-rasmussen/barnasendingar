@@ -19,33 +19,14 @@
 	 * @returns {WatchedState}
 	 */
 	function getAll() {
-		var watchedString;
-		var watched;
-		try {
-			watchedString = window.localStorage.getItem(storageKey);
-			if (watchedString == null) {
-				return {};
-			}
-			watched = JSON.parse(watchedString);
-			if (watched == null || typeof watched !== 'object') {
-				return {};
-			}
-			return watched;
-		} catch (error) {
-			BS.logError('Could not read watched state.', error);
-			return {};
-		}
+		return BS.storage.read(storageKey);
 	}
 
 	/**
 	 * @param {WatchedState} watched
 	 */
 	function saveAll(watched) {
-		try {
-			window.localStorage.setItem(storageKey, JSON.stringify(watched));
-		} catch (error) {
-			BS.logError('Could not save watched state.', error);
-		}
+		BS.storage.write(storageKey, watched);
 	}
 
 	/**

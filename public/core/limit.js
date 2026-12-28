@@ -76,20 +76,6 @@
 	var pendingAt = null;
 	var lastSavedAt = 0;
 	var saveFailed = false;
-	// Failures already logged. played() would repeat them all the time.
-	/** @type {Object<string, boolean>} */
-	var logged = {};
-
-	/**
-	 * @param {string} message
-	 * @param {unknown} error
-	 */
-	function logOnce(message, error) {
-		if (!logged[message]) {
-			logged[message] = true;
-			BS.logError(message, error);
-		}
-	}
 
 	/**
 	 * @param {unknown} value
@@ -146,22 +132,6 @@
 	}
 
 	/**
-	 * @returns {any} unvalidated JSON from localStorage, or an empty object
-	 */
-	function readStored() {
-		var string;
-		var stored;
-		try {
-			string = window.localStorage.getItem(storageKey);
-			stored = string == null ? null : JSON.parse(string);
-			return stored != null && typeof stored === 'object' ? stored : {};
-		} catch (error) {
-			logOnce('Could not read the limit.', error);
-			return {};
-		}
-	}
-
-	/**
 	 * Writes the state, including any pending playing time that load() put
 	 * in it.
 	 *
@@ -170,14 +140,10 @@
 	 */
 	function save(state, event) {
 		lastSavedAt = BS.limit.now();
-		try {
-			window.localStorage.setItem(storageKey, JSON.stringify(state));
-		} catch (error) {
-			logOnce('Could not save the limit.', error);
-			saveFailed = true;
+		saveFailed = !BS.storage.write(storageKey, state);
+		if (saveFailed) {
 			return;
 		}
-		saveFailed = false;
 		pendingSeconds = 0;
 		pendingAt = null;
 		if (event) {
@@ -239,7 +205,8 @@
 	 * @returns {State} a new object each time
 	 */
 	function load() {
-		var stored = readStored();
+		// Unvalidated: storage can hold anything.
+		var stored = BS.storage.read(storageKey);
 		var settings = toSettings(stored);
 		var now = BS.limit.now();
 		var picked;

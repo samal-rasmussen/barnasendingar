@@ -199,7 +199,8 @@ function memberRule(message, matches) {
 const noComponentStateAccess = memberRule(
 	'Pass data and callbacks to components from the page.',
 	(node, key) =>
-		named(node.object, 'BS') && ['data', 'router', 'pages', 'limit', 'watched'].includes(key)
+		named(node.object, 'BS') &&
+		['data', 'router', 'pages', 'limit', 'watched', 'storage'].includes(key)
 );
 const noDirectReport = memberRule(
 	'Report errors through BS.logError.',

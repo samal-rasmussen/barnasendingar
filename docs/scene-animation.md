@@ -83,7 +83,7 @@ Use `node --run serve` and open `#/demo` while the app is awake. No limit is nee
 
 For a missed contact, choose a numbered moment under **Vel løtu**. Try **Lambið → 2 · Yvir garðinum**. Step either way in 1/60 s increments. **Hjálparlinjur** shows the ground, blue pivots and red contact points. Drag the timeline or press OK on it and use left and right to move by a second. Press OK again to leave it. Play at quarter or half speed, then check the rhythm at normal speed.
 
-The address keeps the scene, the number of episodes and the time of the last pause, as in `#/demo/lamb/3/23662`. Reload after a change to see the same frame again. Open such an address to screenshot a moment.
+The address names the frame: the scene, the number of episodes and the time of the last pause, as in `#/demo?scene=lamb&total=3&time=23662`. Reload after a change to see the same frame again, or open such an address to screenshot a moment. The dock stays as you set it up, on this device and for every frame: speed, guides, cue marks, the sound panel and its mix.
 
 In a component test, `scene.seek(ms)` pauses at a time in the whole trip. For an action alone, `scene.draw({ done: 1, action: 'step', time: 1862 })` draws the second jump 1862 ms into its movement, after the hold. Both stop sound and freeze independent CSS loops where they are. Disable those loops when comparing two scripted poses. See [scene.spec.ts](../tests/component/scene.spec.ts).
 
