@@ -1,0 +1,453 @@
+// @ts-check
+(function (window, document) {
+	'use strict';
+	// The global namespace is built up across many files and has no type.
+	var BS = /** @type {any} */ (window).BS;
+	BS.load('leap.html');
+
+	// Only this experiment needs Pixi. Keep its download and polyfills out of normal TV playback.
+	/** @type {HTMLScriptElement|null} */
+	var loading = null;
+	/** @param {()=>void} ready */
+	function loadPixi(ready) {
+		if (!loading) {
+			loading = document.createElement('script');
+			loading.src = '/vendor/pixi/pixi.min.js';
+		}
+		function complete() {
+			if (loading) loading.onload = loading.onerror = null;
+			loading = null;
+			ready();
+		}
+		loading.onload = loading.onerror = complete;
+		if (!loading.parentNode) document.head.appendChild(loading);
+	}
+	function hasPixi() {
+		// The optional PixiJS script defines a global with no type declaration.
+		return !!(/** @type {any} */ (window).PIXI);
+	}
+
+	// Count frame intervals on the elapsed playback clock. A seek or pause
+	// breaks a measurement, so only runs from the beginning collect results.
+	function measure() {
+		var last = 0,
+			count = 0,
+			worst = 0,
+			late = 0;
+		var first = 0,
+			firstMs = 0,
+			air = 0,
+			airMs = 0;
+		// Both the display and PostHog use the same numeric measurements.
+		function values() {
+			return {
+				opening_fps: firstMs ? Math.round((first * 1000) / firstMs) : null,
+				jump_fps: airMs ? Math.round((air * 1000) / airMs) : null,
+				longest_frame_ms: count ? Math.round(worst) : null,
+				over_33_ms_pct: count ? Math.round((late * 1000) / count) / 10 : null
+			};
+		}
+		return {
+			values: values,
+			/** @param {number} time */
+			sample: function (time) {
+				var dt = time - last;
+				if (dt <= 0) return;
+				count++;
+				if (dt > 33) late++;
+				worst = Math.max(worst, dt);
+				if (last < 2000) {
+					first++;
+					firstMs += dt;
+				}
+				if (time > 4350 && last < 6050) {
+					air++;
+					airMs += dt;
+				}
+				last = time;
+			},
+			/** @param {Object<string,HTMLElement>} refs */
+			report: function (refs) {
+				var data = values();
+				refs.start.textContent = data.opening_fps === null ? '–' : data.opening_fps + ' fps';
+				refs.jump.textContent = data.jump_fps === null ? '–' : data.jump_fps + ' fps';
+				refs.worst.textContent =
+					data.longest_frame_ms === null ? '–' : data.longest_frame_ms + ' ms';
+				refs.late.textContent =
+					data.over_33_ms_pct === null
+						? '–'
+						: data.over_33_ms_pct.toFixed(1).replace('.', ',') + ' %';
+			}
+		};
+	}
+
+	BS.pages.leap = {
+		/** @param {HTMLElement} root @param {Object<string,string>} at */
+		render: function (root, at) {
+			var view = BS.templates.clone('leap-page');
+			var refs = view.refs;
+			/** @type {LeapPlayer|null} */
+			var player = null;
+			var playing = false,
+				sound = false,
+				choosing = false,
+				removed = false;
+			var position = 0;
+			var stats = measure();
+			var measuring = false;
+			// One complete run per renderer and resolution, just for this visit.
+			/** @type {Object<string, {setup:string, stats:ReturnType<typeof measure>} | null>} */
+			var runs = {};
+			// Use the same choices and ordering as the two manual controls.
+			/** @type {{renderer:HTMLOptionElement,height:HTMLOptionElement}[]} */
+			var cases = [];
+			for (var h = 0; h < refs.height.options.length; h++) {
+				for (var r = 0; r < refs.renderer.options.length; r++) {
+					cases.push({ renderer: refs.renderer.options[r], height: refs.height.options[h] });
+				}
+			}
+			var index = -1;
+			var suiteId = '';
+			var setupMs = 0;
+			var allSizes = false;
+			var saved = { renderer: '', height: '', time: 0 };
+			var generation = 0;
+			var lastReport = -1;
+			var message = '';
+			if (at.renderer === 'pixi' || at.renderer === 'webgl') refs.renderer.value = at.renderer;
+			if (at.height === '1080' || at.height === '720') refs.height.value = at.height;
+
+			/** @param {boolean} open */
+			function compare(open) {
+				refs.results.hidden = !open;
+				BS.dom.setLit(refs.compare, open);
+				if (!open) return;
+				refs.resolution.textContent = allSizes
+					? 'Allar upploysnir'
+					: refs.height.options[refs.height.selectedIndex].text;
+				refs.results.classList.toggle('leap-all', allSizes);
+				BS.dom.clear(refs.rows);
+				cases.forEach(function (item) {
+					if (!allSizes && item.height.value !== refs.height.value) return;
+					var row = BS.templates.clone('leap-result');
+					var run = runs[item.renderer.value + item.height.value];
+					row.refs.mode.textContent =
+						(allSizes ? item.height.value + 'p · ' : '') + item.renderer.text;
+					if (run) {
+						row.refs.first.textContent = run.setup;
+						run.stats.report(row.refs);
+					} else if (run === null) {
+						row.refs.first.textContent = 'Ótøkt';
+					}
+					refs.rows.appendChild(row.element);
+				});
+			}
+			/** @param {boolean} running */
+			function controls(running) {
+				[
+					'renderer',
+					'height',
+					'toggle',
+					'track',
+					'beat',
+					'replay',
+					'sound',
+					'expand',
+					'compare'
+				].forEach(function (key) {
+					refs[key].disabled = running;
+				});
+				refs.suite.textContent = running ? 'Steðga royndini' : 'Royn allar';
+				refs.suite.focus();
+			}
+			function finishSuite() {
+				index = -1;
+				controls(false);
+				message = '';
+				refs.renderer.value = saved.renderer;
+				refs.height.value = saved.height;
+				mount(saved.time);
+				compare(true);
+				refs.compare.focus();
+			}
+			function nextCase() {
+				index++;
+				if (index === cases.length) {
+					finishSuite();
+					return;
+				}
+				var item = cases[index];
+				refs.renderer.value = item.renderer.value;
+				refs.height.value = item.height.value;
+				refs.suite.textContent = 'Steðga royndini · ' + (index + 1) + '/' + cases.length;
+				mount();
+			}
+			// Send between runs, while no frame clock is running. A stopped
+			// suite still has one event for each case that reached an outcome.
+			/** @param {'completed'|'pixi_unavailable'|'setup_failed'|'context_lost'|'render_failed'} status */
+			function reportCase(status) {
+				if (!BS.reportLambBenchmark) return;
+				var item = cases[index];
+				var height = Number(item.height.value);
+				/** @type {Object<string, unknown>} */
+				var data = status === 'completed' ? stats.values() : {};
+				if (status === 'completed') data.first_frame_ms = setupMs;
+				data.suite_id = suiteId;
+				data.case_number = index + 1;
+				data.renderer = item.renderer.value;
+				data.width = (height * 16) / 9;
+				data.height = height;
+				data.sound = sound;
+				data.status = status;
+				BS.reportLambBenchmark(data);
+			}
+			// Never credit a fallback Canvas run to the renderer that failed.
+			/** @param {'pixi_unavailable'|'setup_failed'|'context_lost'|'render_failed'} status */
+			function unavailable(status) {
+				reportCase(status);
+				runs[refs.renderer.value + refs.height.value] = null;
+				nextCase();
+			}
+			refs.suite.onclick = function () {
+				if (index >= 0) {
+					finishSuite();
+					return;
+				}
+				saved = { renderer: refs.renderer.value, height: refs.height.value, time: position };
+				runs = {};
+				suiteId = Date.now().toString(36) + '-' + Math.random().toString(36).slice(2);
+				allSizes = true;
+				message = '';
+				controls(true);
+				nextCase();
+			};
+			function address() {
+				/** @type {Object<string,string>} */
+				var params = { renderer: refs.renderer.value, height: refs.height.value };
+				if (!playing) params.time = String(Math.round(position));
+				BS.router.go('leap', params, { replace: true, render: false });
+			}
+			/** @param {string} text */
+			function note(text) {
+				refs.note.hidden = !text;
+				refs.note.textContent = text;
+			}
+			/** @param {boolean} on */
+			function active(on) {
+				playing = on;
+				refs.toggle.title = on ? 'Steðga' : 'Spæl';
+				refs.toggle.setAttribute('aria-label', refs.toggle.title);
+				refs.play.hidden = on;
+				refs.pause.hidden = !on;
+			}
+			/** @param {number} time */
+			function frame(time) {
+				if (!player) return;
+				position = time;
+				var end = time === player.duration;
+				if (measuring) stats.sample(time);
+				if (lastReport < 0 || time - lastReport > 240 || !playing || end) {
+					refs.clock.textContent =
+						(time / 1000).toFixed(1).replace('.', ',') +
+						' / ' +
+						(player.duration / 1000).toFixed(1).replace('.', ',') +
+						' s';
+					if (measuring) stats.report(refs);
+					lastReport = time;
+				}
+				refs.progress.style.transform = 'scaleX(' + time / player.duration + ')';
+				if (end && playing) {
+					if (measuring) {
+						runs[refs.renderer.value + refs.height.value] = {
+							setup: refs.first.textContent,
+							stats: stats
+						};
+						if (!refs.results.hidden) compare(true);
+					}
+					measuring = false;
+					active(false);
+					if (index >= 0) {
+						reportCase('completed');
+						nextCase();
+					} else address();
+				}
+			}
+			/** @param {number} time */
+			function seek(time) {
+				if (!player) return;
+				compare(false);
+				player.pause();
+				active(false);
+				measuring = false;
+				stats = measure();
+				stats.report(refs);
+				var atTime = Math.min(player.duration, Math.max(0, time));
+				player.draw(atTime);
+				frame(atTime);
+				refs.beat.value = String(atTime);
+				if (refs.beat.selectedIndex === -1) refs.beat.value = '';
+				address();
+			}
+			/** @param {number} from */
+			function play(from) {
+				if (!player) return;
+				compare(false);
+				active(true);
+				refs.beat.value = '';
+				lastReport = -1;
+				measuring = from === 0;
+				stats = measure();
+				stats.report(refs);
+				player.play(from, frame);
+				address();
+			}
+			function dispose() {
+				if (player) player.destroy();
+				player = null;
+				BS.dom.clear(refs.picture);
+			}
+			function lost() {
+				if (index >= 0) return unavailable('context_lost');
+				message = 'WebGL steðgaði. Vísir Canvas 2D.';
+				refs.renderer.value = 'canvas';
+				mount(playing ? undefined : position);
+			}
+			/** @param {number=} still */
+			function mount(still) {
+				var current = ++generation;
+				dispose();
+				compare(false);
+				refs.first.textContent = '–';
+				var mode = refs.renderer.value;
+				if (mode !== 'canvas' && !hasPixi()) {
+					note('Lesur PixiJS…');
+					loadPixi(function () {
+						if (removed || current !== generation) return;
+						if (!hasPixi()) {
+							if (index >= 0) return unavailable('pixi_unavailable');
+							message = 'Kundi ikki lesa PixiJS. Vísir Canvas 2D.';
+							refs.renderer.value = 'canvas';
+						}
+						mount(still);
+					});
+					return;
+				}
+				note(message);
+				var started = window.performance.now();
+				try {
+					player = BS.components.leap({
+						mode: mode,
+						height: Number(refs.height.value),
+						sound: sound,
+						onLost: lost,
+						onRenderError:
+							index >= 0
+								? function () {
+										unavailable('render_failed');
+									}
+								: undefined
+					});
+					if (!player) return;
+					refs.picture.appendChild(player.element);
+					if (still !== undefined) seek(still);
+					else play(0);
+					setupMs = Math.round(window.performance.now() - started);
+					refs.first.textContent = setupMs + ' ms';
+				} catch (error) {
+					dispose();
+					if (index >= 0) return unavailable('setup_failed');
+					if (mode === 'canvas') {
+						BS.logError('Lamb demo: Canvas 2D', error);
+						note('Kundi ikki vísa lambið.');
+						return;
+					}
+					BS.logEvent('Lamb demo: ' + String(error));
+					message = (mode === 'webgl' ? 'WebGL' : 'PixiJS') + ' er ikki tøkt. Vísir Canvas 2D.';
+					refs.renderer.value = 'canvas';
+					mount(still);
+				}
+			}
+			refs.renderer.onchange = refs.height.onchange = function () {
+				message = '';
+				mount(playing || (player && position === player.duration) ? undefined : position);
+			};
+			refs.toggle.onclick = function () {
+				if (!player) return;
+				if (playing) seek(position);
+				else play(position === player.duration ? 0 : position);
+			};
+			refs.replay.onclick = function () {
+				play(0);
+			};
+			refs.beat.onchange = function () {
+				if (refs.beat.value !== '') seek(Number(refs.beat.value));
+			};
+			refs.sound.onclick = function () {
+				sound = !sound;
+				refs.sound.textContent = sound ? 'Sløkk ljóðið' : 'Tendra ljóðið';
+				if (player) player.sound(sound);
+			};
+			refs.back.onclick = function () {
+				BS.router.back('demo');
+			};
+			refs.compare.onclick = function () {
+				compare(refs.results.hidden);
+			};
+			refs.expand.onclick = function () {
+				compare(false);
+				refs.dock.hidden = true;
+				refs.exit.hidden = false;
+				refs.exit.focus();
+				if (player && !playing && position === player.duration) play(0);
+			};
+			refs.exit.onclick = function () {
+				refs.dock.hidden = false;
+				refs.exit.hidden = true;
+				refs.expand.focus();
+			};
+			/** @param {KeyboardEvent} event */
+			view.element.onkeydown = function (event) {
+				if (event.keyCode === 27) {
+					if (index >= 0) finishSuite();
+					else if (refs.dock.hidden) refs.exit.click();
+					else compare(false);
+				}
+			};
+			/** @param {boolean} on */
+			function choose(on) {
+				choosing = on;
+				BS.dom.setLit(refs.track, on);
+				note(on ? 'Vel tíð við pílatastunum. Trýst á OK.' : message);
+			}
+			/** @param {MouseEvent} event */
+			refs.track.onclick = function (event) {
+				if (!player) return;
+				if (event.detail) {
+					var box = refs.track.getBoundingClientRect();
+					seek((player.duration * (event.clientX - box.left)) / box.width);
+				} else {
+					if (!choosing) seek(position);
+					choose(!choosing);
+				}
+			};
+			refs.track.onblur = function () {
+				choose(false);
+			};
+			/** @param {KeyboardEvent} event */
+			refs.track.onkeydown = function (event) {
+				if (choosing && (event.keyCode === 37 || event.keyCode === 39)) {
+					event.preventDefault();
+					seek(position + (event.keyCode === 37 ? -100 : 100));
+				}
+			};
+			BS.dom.setTitle('Lambið · Canvas');
+			root.appendChild(view.fragment);
+			refs.toggle.focus();
+			mount(at.time === undefined ? undefined : Number(at.time) || 0);
+			return function () {
+				removed = true;
+				dispose();
+			};
+		}
+	};
+})(window, document);

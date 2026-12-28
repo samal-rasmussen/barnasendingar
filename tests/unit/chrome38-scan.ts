@@ -16,7 +16,11 @@ const jsRules: Rule[] = [
 		/\.(includes|startsWith|endsWith|repeat|padStart|padEnd|trimStart|trimEnd)\(/,
 		'post-ES5 string/array method'
 	],
-	[/\.(find|findIndex|findLast|flat|flatMap|fill|copyWithin)\(/, 'post-ES5 array method'],
+	// CanvasRenderingContext2D.fill paints a path. Keep checking Array.fill.
+	[
+		/\.(find|findIndex|findLast|flat|flatMap|copyWithin)\(|(?<!\bctx)\.fill\(/,
+		'post-ES5 array method'
+	],
 	[
 		/\b(Object\.(assign|entries|values|fromEntries)|Array\.(from|of)|Proxy|Reflect|BigInt)\b/,
 		'post-ES5 built-in'
@@ -54,7 +58,7 @@ const cssRules: Rule[] = [
 	[/display\s*:\s*contents/, 'display: contents'],
 	[/var\(--|^\s*--[\w-]+\s*:/m, 'custom properties'],
 	[/(^|[\s;{])(row-|column-)?gap\s*:/, 'gap'],
-	[/aspect-ratio|place-(items|content|self)|color-scheme/, 'unsupported property'],
+	[/place-(items|content|self)|color-scheme/, 'unsupported property'],
 	[
 		/(^|[\s;{])(contain|clip-path|filter|backdrop-filter)\s*:/,
 		'unsupported or unprefixed property'
@@ -149,6 +153,8 @@ function scanCssBlocks(css: string): string[] {
 		}
 
 		if (node.type !== 'Declaration') return;
+		// Chrome 38 supports aspect ratio media queries, but lacks the CSS property.
+		if (node.property === 'aspect-ratio') report(node, 'unsupported property: aspect-ratio');
 		if (
 			(this.atrule?.name === 'keyframes' || this.atrule?.name === '-webkit-keyframes') &&
 			!['transform', '-webkit-transform', 'opacity'].includes(node.property)

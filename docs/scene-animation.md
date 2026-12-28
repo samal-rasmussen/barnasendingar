@@ -88,3 +88,18 @@ The address names the frame: the scene, the number of episodes and the time of t
 In a component test, `scene.seek(ms)` pauses at a time in the whole trip. For an action alone, `scene.draw({ done: 1, action: 'step', time: 1862 })` draws the second jump 1862 ms into its movement, after the hold. Both stop sound and freeze independent CSS loops where they are. Disable those loops when comparing two scripted poses. See [scene.spec.ts](../tests/component/scene.spec.ts).
 
 Test observable behaviour such as clearing a wall or reaching the bill. Keep the exact angles and timing free to change. Follow [the project checks and handoff](../AGENTS.md#changing-the-site), including keyboard use, console checks and screenshots. The demo cannot verify fullscreen video handoff or smoothness on a real TV.
+
+## Compare the lamb renderers
+
+Open [the lamb experiment](http://localhost:4387/#/demo/lamb) while the app is awake, or choose **Lambið · Canvas** under **Søga** in the demo. No limit is needed. Only the experiment uses this jump. Episode playback, trip progress and bedtime still use the regular scenes.
+
+On Vercel, the automatic suite sends [benchmark results to PostHog](error-reports.md#lamb-benchmark-results) after each case. Manual runs and localhost stay local.
+
+1. Press **Royn allar** to start a fresh comparison. Each renderer plays once at 540p, 720p and 1080p with the current sound setting. Allow about 95 seconds plus setup. **Steðga royndini** stops early. Either way the page restores the original frame, paused, and shows all nine rows. **Ótøkt** means the renderer failed or lost its context. A dash means the run did not finish.
+2. **Samanber** hides or reopens the results. Before the first automatic run it shows only the selected resolution. Each complete manual run updates its own row. Manual playback falls back to Canvas 2D if Pixi or WebGL is unavailable. Results last until you leave the page or start another suite.
+3. Try **Spæl aftur** with the drawings and textures already loaded. Repeat at **1280 × 720** or **1920 × 1080**. Use the same sound setting across runs. **Tendra ljóðið** enables the meadow sounds and the lamb's cues.
+4. To inspect a pose, choose **Vel løtu** and switch renderers while paused. On the timeline press OK, move left or right in 100 ms steps and press OK again. The address holds the renderer, height and paused time, as in [the peak of the jump](http://localhost:4387/#/demo/lamb?renderer=canvas&height=720&time=5200). In picture-only mode OK brings the controls back.
+
+**Fyrsta mynd** measures setup through submission of the first frame after selecting a renderer or resolution. It excludes loading the optional Pixi script and stays the same on replay. **Fyrstu 2 s** and **Lopið** give frame rates for the opening and the jump (4.35–6.05 seconds). **Longsti steðgur** and **Yvir 33 ms** give the longest interval and the percentage above 33 ms across the run. The clock measures JavaScript frame intervals. It cannot tell when a frame reached the panel. Compare on the TV itself.
+
+[The player](../public/components/scene/leap.js) drives one clock, camera and sound track. [The meadow](../public/components/scene/pasture.js) and [the lamb](../public/components/scene/spring.js) draw the pieces once into detached canvases. [The renderers](../public/components/scene/paint.js) place those pieces with native Canvas 2D or Pixi sprites. [The page](../public/pages/leap/leap.js) loads the local [PixiJS 4.8.9 browser bundle](../public/vendor/pixi/pixi.min.js) and its polyfills only when a Pixi renderer is selected. The [MIT license](../public/vendor/pixi/LICENSE) lives beside the bundle.

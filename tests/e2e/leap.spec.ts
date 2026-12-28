@@ -1,0 +1,220 @@
+import type { Page } from '@playwright/test';
+import { test, expect } from './app.ts';
+import { pauseClock } from '../fixtures/clock.ts';
+
+test('the lamb comparison opens from the demo and keeps the pose when changing renderer and size', async ({
+	page,
+	playlistRequests
+}) => {
+	await page.goto('/#/demo');
+	await page.getByLabel('Søga').selectOption('leap');
+	await expect(page.getByRole('button', { name: 'Steðga' })).toBeFocused();
+	const canvas = page.locator('.leap canvas');
+	await expect(canvas).toHaveAttribute('width', '960');
+	await expect(page.locator('script[src*="pixi"]')).toHaveCount(0);
+	await page.getByLabel('Vel løtu').selectOption('5200');
+	const pixel = () =>
+		canvas.evaluate((element: HTMLCanvasElement) =>
+			Array.from(element.getContext('2d')!.getImageData(508, 164, 1, 1).data)
+		);
+	const wool = await pixel();
+	expect(wool[3]).toBe(255);
+	await page.getByLabel('Tekniháttur').selectOption('pixi');
+	await expect(page).toHaveURL(/#\/demo\/lamb\?renderer=pixi&height=540&time=5200$/);
+	await expect(page.locator('script[src*="pixi"]')).toHaveCount(1);
+	expect(await pixel()).toEqual(wool);
+	await page.getByLabel('Upploysn').selectOption('720');
+	await expect(canvas).toHaveAttribute('width', '1280');
+	await page.reload();
+	await expect(page.getByLabel('Vel løtu')).toHaveValue('5200');
+	await expect(canvas).toHaveAttribute('height', '720');
+	await expect(page.getByLabel('Tekniháttur')).toHaveValue('pixi');
+
+	const track = page.getByLabel('Tíðarlinja');
+	await track.press('Enter');
+	await track.press('ArrowRight');
+	await track.press('Enter');
+	await expect(page).toHaveURL(/time=5300$/);
+	const expand = page.getByRole('button', { name: 'Vís alla myndina' });
+	await expand.press('Enter');
+	await expect(page.getByRole('button', { name: 'Vís knøttarnar' })).toBeFocused();
+	await page.keyboard.press('Enter');
+	await expect(expand).toBeFocused();
+	await page.getByRole('button', { name: 'Aftur', exact: true }).press('Enter');
+	await expect(page.getByLabel('Søga')).toBeVisible();
+	await expect(canvas).toHaveCount(0);
+	expect(playlistRequests).toEqual([]);
+});
+
+test('timings distinguish the opening from the leap and reset on replay or interruption', async ({
+	page
+}) => {
+	await pauseClock(page);
+	await page.goto('/#/demo/lamb');
+	const stats = page.locator('.leap-stats b');
+	await expect(stats.nth(0)).toHaveText(/\d+ ms/);
+	await page.clock.runFor(2200);
+	await expect(stats.nth(1)).toHaveText('63 fps');
+	await expect(stats.nth(2)).toHaveText('–');
+	await page.clock.runFor(2300);
+	await page.clock.fastForward(400);
+	await page.clock.runFor(5700);
+	await expect(page).toHaveURL(/time=10500$/);
+	await expect(stats.nth(1)).toHaveText('63 fps');
+	await expect(stats.nth(2)).toHaveText(/\d+ fps/);
+	await expect(stats.nth(2)).not.toHaveText('63 fps');
+	await expect(stats.nth(3)).toHaveText(/4\d\d ms/);
+	await page.getByLabel('Spæl aftur').press('Enter');
+	await expect(stats.nth(3)).toHaveText('–');
+	await page.clock.runFor(400);
+	await page.getByLabel('Steðga').press('Enter');
+	await expect(stats.nth(1)).toHaveText('–');
+
+	// The interrupted run leaves the completed one available for comparison.
+	const compare = page.getByRole('button', { name: 'Samanber' });
+	await compare.press('Enter');
+	const row = page.getByRole('row').filter({ hasText: 'Canvas 2D' });
+	await expect(row).toContainText('63 fps');
+	await page.getByLabel('Upploysn').selectOption('720');
+	await compare.press('Enter');
+	await expect(page.getByRole('table')).toHaveAccessibleName(/1280 × 720/);
+	await expect(row).not.toContainText('fps');
+});
+
+async function withoutWebGL(page: Page) {
+	await page.addInitScript(() => {
+		const proto = HTMLCanvasElement.prototype;
+		proto.getContext = new Proxy(proto.getContext, {
+			apply(target, canvas, args) {
+				return /webgl/.test(args[0]) ? null : Reflect.apply(target, canvas, args);
+			}
+		});
+	});
+}
+
+test('a TV without WebGL falls back visibly to the same frame in Canvas 2D', async ({ page }) => {
+	await withoutWebGL(page);
+	await page.goto('/#/demo/lamb?renderer=webgl&height=1080&time=6050');
+	await expect(page.getByRole('status')).toContainText('WebGL');
+	await expect(page.getByLabel('Tekniháttur')).toHaveValue('canvas');
+	await expect(page.locator('.leap canvas')).toHaveAttribute('height', '1080');
+	await expect(page.getByLabel('Vel løtu')).toHaveValue('6050');
+});
+
+test('the WebGL view can lose its context without losing the paused pose', async ({ page }) => {
+	await page.goto('/#/demo/lamb?time=4200');
+	test.skip(
+		!(await page.evaluate(() => !!document.createElement('canvas').getContext('webgl'))),
+		'No WebGL on this host'
+	);
+	await page.getByLabel('Tekniháttur').selectOption('webgl');
+	await expect(page).toHaveURL(/renderer=webgl&height=540&time=4200$/);
+	const canvas = page.locator('.leap canvas');
+	expect(await canvas.evaluate((element: HTMLCanvasElement) => !!element.getContext('webgl'))).toBe(
+		true
+	);
+	await canvas.dispatchEvent('webglcontextlost');
+	await expect(page.getByRole('status')).toContainText('WebGL steðgaði');
+	await expect(page).toHaveURL(/renderer=canvas&height=540&time=4200$/);
+	await expect(page.getByLabel('Vel løtu')).toHaveValue('4200');
+});
+
+test('one press compares every size, skips unavailable WebGL and returns to the selected frame', async ({
+	page,
+	baseURL
+}) => {
+	await withoutWebGL(page);
+	await pauseClock(page);
+	// Exercise the real deployment check, serving every file from the local
+	// test server and capturing the requests before they can leave the test.
+	const host = 'https://lamb-test.vercel.app';
+	await page.route(host + '/**', async (route) => {
+		const path = new URL(route.request().url()).pathname;
+		if (path === '/assets/shows.json') return route.fallback();
+		const response = await route.fetch({ url: new URL(path, baseURL).href });
+		await route.fulfill({ response });
+	});
+	const results: Record<string, unknown>[] = [];
+	await page.route('https://eu.i.posthog.com/i/v0/e/', async (route) => {
+		const body = route.request().postDataJSON();
+		if (body.event === 'lamb_benchmark') results.push(body.properties);
+		await route.fulfill({ status: 200, headers: { 'Access-Control-Allow-Origin': host } });
+	});
+	await page.goto(host + '/#/demo/lamb?height=720');
+	await expect(page.getByLabel('Steðga')).toBeFocused();
+	// Ordinary playback, including a completed manual run, sends nothing.
+	await page.clock.fastForward(10600);
+	await page.getByLabel('Vel løtu').selectOption('5200');
+	const start = page.getByRole('button', { name: 'Royn allar' });
+	await start.press('Enter');
+	await expect(page.getByLabel('Upploysn')).toBeDisabled();
+	for (const height of ['540', '720', '1080']) {
+		for (const renderer of ['canvas', 'pixi']) {
+			await expect(page).toHaveURL(new RegExp('renderer=' + renderer + '&height=' + height + '$'));
+			await page.clock.fastForward(10600);
+		}
+	}
+	await expect(page.getByRole('button', { name: 'Samanber' })).toBeFocused();
+	await expect(page).toHaveURL(/renderer=canvas&height=720&time=5200$/);
+	await expect(page.getByLabel('Upploysn')).toBeEnabled();
+	const rows = page.locator('.leap-results tbody tr');
+	await expect(rows).toHaveCount(9);
+	await expect(rows.filter({ hasText: 'fps' })).toHaveCount(6);
+	await expect(rows.filter({ hasText: 'WebGL' }).filter({ hasText: 'Ótøkt' })).toHaveCount(3);
+	await expect.poll(() => results.length).toBe(9);
+	results.sort((a, b) => Number(a.case_number) - Number(b.case_number));
+	expect(results[0].suite_id).toEqual(expect.any(String));
+	for (const [i, result] of results.entries()) {
+		expect(result).toMatchObject({
+			suite_id: results[0].suite_id,
+			case_number: i + 1,
+			renderer: ['canvas', 'pixi', 'webgl'][i % 3],
+			width: [960, 1280, 1920][Math.floor(i / 3)],
+			height: [540, 720, 1080][Math.floor(i / 3)],
+			sound: false
+		});
+		if (i % 3 === 2) {
+			expect(result.status).toBe('setup_failed');
+			expect(result).not.toHaveProperty('jump_fps');
+		} else {
+			expect(result).toMatchObject({
+				status: 'completed',
+				first_frame_ms: expect.any(Number),
+				opening_fps: expect.any(Number),
+				jump_fps: expect.any(Number),
+				longest_frame_ms: 10500,
+				over_33_ms_pct: 100
+			});
+		}
+	}
+
+	// A fresh suite gets its own ID. A failed frame should advance to the
+	// next renderer, and stopping during that run must not report it.
+	await start.press('Enter');
+	await page.locator('.leap canvas').evaluate((canvas: HTMLCanvasElement) => {
+		canvas.getContext('2d')!.drawImage = () => {
+			throw new Error('Drawing failed');
+		};
+	});
+	await page.clock.runFor(32);
+	await expect(page).toHaveURL(/renderer=pixi&height=540$/);
+	await page.keyboard.press('Enter');
+	await expect.poll(() => results.length).toBe(10);
+	expect(results[9]).toMatchObject({ case_number: 1, status: 'render_failed', renderer: 'canvas' });
+	expect(results[9].suite_id).not.toBe(results[0].suite_id);
+	expect(results[9]).not.toHaveProperty('opening_fps');
+});
+
+test('OK stops the suite and retains only completed measurements', async ({ page }) => {
+	await pauseClock(page);
+	await page.goto('/#/demo/lamb?time=0');
+	await page.getByRole('button', { name: 'Royn allar' }).press('Enter');
+	await page.clock.fastForward(10600);
+	await expect(page).toHaveURL(/renderer=pixi&height=540$/);
+	await expect(page.getByRole('button', { name: /Steðga royndini.*2\/9/ })).toBeFocused();
+	await page.keyboard.press('Enter');
+	await page.clock.fastForward(20000);
+	await expect(page).toHaveURL(/renderer=canvas&height=540&time=0$/);
+	await expect(page.getByRole('row').filter({ hasText: 'fps' })).toHaveCount(1);
+	await expect(page.getByRole('button', { name: 'Royn allar' })).toBeEnabled();
+});

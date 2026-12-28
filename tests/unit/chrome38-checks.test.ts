@@ -30,6 +30,18 @@ type Probe = {
 /** Valid code for the TV, shaped like the probes. No tool may flag it. */
 const controls: Probe[] = [
 	{
+		feature: 'aspect ratio media query',
+		extension: '.css',
+		code: '@media screen and (max-aspect-ratio: 4/3) { .a { width: 90%; } }',
+		caughtBy: []
+	},
+	{
+		feature: 'Canvas fill',
+		extension: '.js',
+		code: "var ctx = document.createElement('canvas').getContext('2d'); if(ctx) ctx.fill();",
+		caughtBy: []
+	},
+	{
 		feature: 'separate fullscreen rules and matching keyframes with different spacing',
 		extension: '.css',
 		code: `.a:-webkit-full-screen { left: 0; } .a:fullscreen { left: 0; }
@@ -183,6 +195,12 @@ const probes: Probe[] = [
 		code: `console.log([1].${method}(function (n) { return n > 0; }));`,
 		caughtBy: ['scan']
 	})),
+	{
+		feature: 'Array.prototype.fill',
+		extension: '.js',
+		code: 'console.log([1].fill(0));',
+		caughtBy: ['scan']
+	},
 	{
 		feature: 'Array.prototype.includes',
 		extension: '.js',

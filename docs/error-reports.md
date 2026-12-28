@@ -5,9 +5,9 @@ What the app reports when something goes wrong, where the reports go, and how to
 ## What Is Reported
 
 - Uncaught errors, unhandled promise rejections, and everything passed to `BS.logError`: failed startup loads, fatal hls.js errors, `<video>` errors, stuck playback, refused fullscreen requests and so on.
-- Nothing else. There are no page views and no analytics.
+- Starting **Royn allar** in the [lamb demo](scene-animation.md#compare-the-lamb-renderers) also sends performance measurements as separate events. Manual playback and ordinary viewing send no measurements.
 - Only from `*.vercel.app`, which is production and the preview deployments. Localhost and the tests send nothing.
-- At most a few reports a minute, with lower rates over longer windows, so an error that repeats can't flood the project. Each report says how many were held back before it.
+- At most a few error reports a minute, with lower rates over longer windows, so an error that repeats can't flood the project. Each report says how many were held back before it.
 
 Reports go to PostHog's error tracking, in the EU project: https://eu.posthog.com/project/331417.
 
@@ -56,3 +56,23 @@ In `properties`:
 | `suppressed_before`               | How many reports the rate limits held back before this one.                                                                                                                                |
 
 Reports from the player also describe the playback: position, duration, buffered ranges, ready and network state, and the quality level.
+
+## Lamb benchmark results
+
+On Vercel, **Royn allar** sends one `lamb_benchmark` event as each case finishes or fails. A full suite has nine events with a shared `suite_id`. Stopping early leaves only the cases that reached an outcome. Requests are asynchronous and best effort. The table on the TV works even if a request fails.
+
+Use the query API above with this HogQL query. Group by `distinct_id` and `suite_id`. The install ID is the same one used in error reports. It belongs to a browser on a particular deployment origin, so check the user agent when comparing deployments.
+
+```sql
+SELECT timestamp, distinct_id, properties.$raw_user_agent, properties.deployment,
+       properties.suite_id, properties.case_number, properties.renderer,
+       properties.width, properties.height, properties.sound, properties.status,
+       properties.first_frame_ms, properties.opening_fps, properties.jump_fps,
+       properties.longest_frame_ms, properties.over_33_ms_pct
+FROM events
+WHERE event = 'lamb_benchmark' AND timestamp > now() - INTERVAL 7 DAY
+ORDER BY timestamp DESC
+LIMIT 180
+```
+
+Only `completed` cases have timing fields. The other outcomes are `pixi_unavailable`, `setup_failed`, `context_lost` and `render_failed`. The events include the screen size and omit error context, viewing history, page addresses and breadcrumbs. They do not consume the exception reporting quota.
