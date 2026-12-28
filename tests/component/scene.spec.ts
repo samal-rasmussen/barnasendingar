@@ -183,7 +183,34 @@ test('fits its container, also when that changes size', async ({ page }) => {
 	}
 });
 
-test('bedtime brings the face into view even after a long trip', async ({ page }) => {
+// Compare the pose, framing and visibility of the props without depending
+// on antialiasing or a permanent screenshot of the artwork.
+const picture = (page: Page) =>
+	page.locator('.scene-stage svg, .scene-layer, .scene-caption').evaluateAll((elements) =>
+		elements.map((element) => {
+			const style = getComputedStyle(element);
+			return {
+				className: element.getAttribute('class'),
+				opacity: style.opacity,
+				box: style.opacity === '0' ? null : element.getBoundingClientRect().toJSON()
+			};
+		})
+	);
+
+test('a landing leaves the same picture as starting the next interlude', async ({ page }) => {
+	await page.addStyleTag({ content: '.scene * { animation: none !important; }' });
+	for (const scene of ['puffin', 'lamb', 'fish']) {
+		// Home has just scrolled into view, or the last waiting fish has slid in.
+		await mount(page, 13, 0, scene);
+		await run(page, 'step');
+		const landing = await picture(page);
+		await mount(page, 13, 1, scene);
+		expect(await picture(page), scene).toEqual(landing);
+	}
+});
+
+test('reopening a long trip asleep keeps the same close-up as bedtime', async ({ page }) => {
+	await page.addStyleTag({ content: '.scene * { animation: none !important; }' });
 	for (const scene of ['puffin', 'lamb', 'fish']) {
 		await mount(page, 12, 11, scene);
 		await run(page, 'step');
@@ -196,6 +223,9 @@ test('bedtime brings the face into view even after a long trip', async ({ page }
 		expect(asleep.x + asleep.width).toBeLessThan(stage.width);
 		expect(asleep.y).toBeGreaterThan(75);
 		expect(asleep.y + asleep.height).toBeLessThan(stage.height);
+		const bedtime = await picture(page);
+		await mount(page, 12, 12, scene);
+		expect(await picture(page), scene).toEqual(bedtime);
 	}
 });
 
@@ -212,6 +242,30 @@ test('the puffin delivers its catch to the chick before sleeping', async ({ page
 	await expect(caption(page)).toHaveText('Lundin svevur. Sov væl!');
 	await expect(taken(page)).toHaveCount(3);
 	await expect(left(page)).toHaveCount(0);
+});
+
+test('returning from sleep directly to a moving frame matches ordinary playback', async ({
+	page
+}) => {
+	await pauseClock(page);
+	await setSpeed(page, 1);
+	// Compare the scripted picture, independent of the breeze and idle loops.
+	await page.addStyleTag({
+		content: '.scene * { animation: none !important; transition: none !important; }'
+	});
+	for (const name of ['puffin', 'lamb', 'fish']) {
+		await mount(page, 14, 1, name);
+		await page.evaluate(() => window.testScene.step());
+		await page.clock.runFor(2560);
+		const moving = await picture(page);
+		await page.evaluate(() => window.testScene.seek(window.testScene.timeline.duration));
+		await expect(caption(page)).toBeVisible();
+		await page.evaluate(() => {
+			const scene = window.testScene;
+			scene.draw(scene.timeline.at(scene.timeline.start(1) + 2560));
+		});
+		expect(await picture(page), name).toEqual(moving);
+	}
 });
 
 test('calls nobody back after destroy', async ({ page }) => {
@@ -304,6 +358,29 @@ test.describe('the fish', () => {
 			await run(page, 'step');
 			expect(await inside()).toBe(left);
 		}
+	});
+
+	test('the fish enters the open bill nose first and follows the head', async ({ page }) => {
+		await mount(page, 7, 6, 'fish');
+		const points = await page.evaluate(() => {
+			const scene = window.testScene;
+			const contact = scene.beats.find((beat: { label: string }) => beat.label === 'Í nevið');
+			return [0, 130].map((offset) => {
+				scene.seek(scene.timeline.start(6) + contact.time + offset);
+				const fish = document.querySelector<SVGSVGElement>('[data-ref="next"] .scene-fish svg')!;
+				const bill = document.querySelector<SVGGElement>('.scene-bill')!;
+				// The nose in the SVG drawing, measured in the bill's own coordinates.
+				const nose = new DOMPoint(-45, -21).matrixTransform(fish.getScreenCTM()!);
+				const local = nose.matrixTransform(bill.getScreenCTM()!.inverse());
+				return { x: local.x, y: local.y, height: nose.y };
+			});
+		});
+		for (const { x, y } of points) {
+			expect(x).toBeGreaterThan(59);
+			expect(x).toBeLessThan(76);
+			expect(Math.abs(y)).toBeLessThan(6);
+		}
+		expect(Math.abs(points[0].height - points[1].height)).toBeGreaterThan(1);
 	});
 
 	test('they land one at a time on arrival', async ({ page }) => {

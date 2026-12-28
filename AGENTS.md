@@ -45,7 +45,7 @@ A framework-free single-page app. [`docs/component-model.md`](docs/component-mod
 
 - **Loading:** there are no modules. `public/index.html` loads every script with a plain `<script>` tag, in order: errors, boot, hls.js, core, components, pages. Adding a component or page is one line there.
 - **Namespace:** everything hangs on one global, `window.BS`. Each core file adds its own part (`BS.http`, `BS.data`, `BS.limit` and so on), components are functions on `BS.components`, and pages are objects on `BS.pages`.
-- **Folders:** each component and page has a folder with one `.js` and one `.html`. The `.html` holds its `<template>` elements and its `<style>`.
+- **Folders:** each component and page has a folder with one `.js` and one `.html`. The [scene component](docs/scene-animation.md#change-the-right-layer) splits its drawings, stories and playback across several files in its own folder.
 - **Layers:** components take data in and give callbacks out. They never read `BS.data` or call the router. Pages decide what happens. `core/router.js` is a generic hash router, and `core/routes.js` is this app's route table.
 - **Pages:** front page (`#/`), show (`#/sending/<show>`), episode (`#/sending/<show>/partur/<episode>`), parents (`#/foreldur`), scene demo (`#/demo`) and not-found. The route table shows the start screen and the sleep page in place of another page. Neither has its own address.
 - **Video** is HLS from `vod.kringvarp.fo`, played by the `player` component through hls.js, or the browser's own HLS support.

@@ -135,7 +135,7 @@ test('the scene shows before the first episode and between two, which then play 
 	}
 	await expect(scene(page)).toBeVisible();
 	expect(await plays(page)).toEqual([]);
-	// At 100× speed the arrival and rest take 62 ms.
+	// Advance through the puffin's arrival and rest at 100× speed.
 	await page.clock.runFor(100);
 	await expect(scene(page)).toHaveCount(0);
 	expect(await plays(page)).toEqual([false]);
@@ -145,7 +145,7 @@ test('the scene shows before the first episode and between two, which then play 
 	await expect(heading(page)).toHaveText('Partur 2');
 	await expect(qualityOptions(page)).toHaveCount(3);
 	await page.keyboard.press('Enter');
-	// The caption shows during the rest, from landing at 47 ms until 77 ms.
+	// The caption shows during the rest after landing.
 	await page.clock.runFor(60);
 	await expect(lastPart(page)).toBeVisible();
 	expect(await plays(page)).toEqual([false]);

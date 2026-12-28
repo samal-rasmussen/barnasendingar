@@ -197,7 +197,11 @@ test('controls are native and handlers live in JS', async () => {
 
 test('only the icon sprite and the scene contain drawings', async () => {
 	const drawing = '<svg><path d="M1 2"/></svg>';
-	for (const file of ['public/components/scene/scene.html', 'public/components/icon/icon.html']) {
+	for (const file of [
+		'public/components/scene/scene.html',
+		'public/components/scene/puffin.html',
+		'public/components/icon/icon.html'
+	]) {
 		assert.deepEqual(await rules(file, drawing), []);
 	}
 	for (const code of [

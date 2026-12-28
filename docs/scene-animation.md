@@ -6,11 +6,11 @@ A child across the room should see what the animal is trying to do, how much is 
 
 One episode advances the trip by one visible step. Choose the moment that proves it happened. Draw the poses immediately before, at and after that moment. Check their silhouettes at small size before adding detail.
 
-| Scene  | What sells the action                                                                                                                             | Where to look in [scene.js](../public/components/scene/scene.js) |
-| ------ | ------------------------------------------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------- |
-| Puffin | A burst of wingbeats, a glide, then feet reaching out and wings braking before touchdown. The chick reacts while the parent is still approaching. | `drawPuffin`, `fly`, `posePuffin`                                |
-| Fish   | The bird leans in and opens its bill. The fish follows the moving mouth nose first. The gulp and satisfied look come after contact.               | `step` inside `drawFish` and the bill position from `posePuffin` |
-| Lamb   | The hooves stay planted through the crouch. The forelegs reach over the wall, the hind legs trail, and the body absorbs the landing.              | `drawLamb`, `bound`, `trot`                                      |
+| Scene  | What sells the action                                                                                                                             | Story                                               |
+| ------ | ------------------------------------------------------------------------------------------------------------------------------------------------- | --------------------------------------------------- |
+| Puffin | A burst of wingbeats, a glide, then feet reaching out and wings braking before touchdown. The chick reacts while the parent is still approaching. | [flying.js](../public/components/scene/flying.js)   |
+| Fish   | The bird leans in and opens its bill. The fish follows the moving mouth nose first. The gulp and satisfied look come after contact.               | [eating.js](../public/components/scene/eating.js)   |
+| Lamb   | The hooves stay planted through the crouch. The forelegs reach over the wall, the hind legs trail, and the body absorbs the landing.              | [jumping.js](../public/components/scene/jumping.js) |
 
 Give the body weight before animating the details. Vary the spacing of poses so takeoff feels quick and the animal hangs briefly at the top of a leap. Let the scarf, ears or catch follow the body slightly late. Give the animal time to react and become still. If everything moves together, try delaying one part or holding a pose before adding more motion.
 
@@ -24,10 +24,25 @@ For a new location, look at photographs of the Faroese landscape from the intend
 
 ## Change the right layer
 
-- [scene.html](../public/components/scene/scene.html) holds the hand-drawn SVG and repeating CSS motion. Use nested layers with pivots at joints. Give scripted movement and CSS loops separate elements so one transform cannot overwrite the other.
-- In [scene.js](../public/components/scene/scene.js), use the existing 960 × 540 stage. Compute poses from elapsed progress so a missed frame cannot change the outcome. Use `part` for a time window, `pulse` for an action that returns and `ease` where the motion should slow at both ends.
-- Check where one movement hands off to the next. The end of `step` should agree with `place(done + 1)`. A fresh scene created asleep should match the end of `settle`. Check both paths if you touch lights, props or camera position.
-- Animate transform and opacity only. The [Chrome 38 scan](chrome38-features.md#how-this-is-checked) checks CSS keyframe properties and compares the prefixed and standard versions. Review scripted motion yourself. Keep interludes silent while video loads. See [TV quirks](tvs.md) before changing sound or playback.
+All these files live in [the scene folder](../public/components/scene/). Each drawing has its own HTML template and matching script. Keep the layer that a CSS loop moves separate from the layer that the script moves.
+
+| Change                                        | Start here                                                                                                               |
+| --------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------ |
+| Sky, mountains, sea, village or shared meadow | [landscape.html](../public/components/scene/landscape.html) and [landscape.js](../public/components/scene/landscape.js)  |
+| Joints, facial expressions or contact points  | [puffin.js](../public/components/scene/puffin.js) or [lamb.js](../public/components/scene/lamb.js) and the matching HTML |
+| Acting, props, home or bedtime framing        | The story in the table above and its matching HTML                                                                       |
+| Step spacing, scrolling or size on long trips | [journey.js](../public/components/scene/journey.js)                                                                      |
+| Easing, curves or transforms                  | [motion.js](../public/components/scene/motion.js)                                                                        |
+| Trip time, action boundaries or pauses        | [timeline.js](../public/components/scene/timeline.js)                                                                    |
+| Playback, camera, sound or cleanup            | [scene.js](../public/components/scene/scene.js) and [scene.html](../public/components/scene/scene.html)                  |
+
+**Place the character.** The rig takes one complete pose. Put the joint at the origin of its drawing. Use the rig's attachment points for contact, as the fish uses `puffin.bill()`. Compute these from the pose so playback never has to measure the DOM. For a scrolling journey, calculate the movement in the world and use `way.toStage` once to place it on the 960 × 540 stage. The bedtime camera keeps `anchorX` fixed and moves `ground` to `screenY` at the chosen scale.
+
+**Time the action.** A story supplies `timing` in milliseconds. A step is a hold, the action and a reaction (`home` replaces `rest` on the last step). Name the important moments in the action and use the same times in `beats` for the demo. Use `between` for start and end times, `part` for a start and length, `pulse` for a gesture that returns and `ease` for a slow start and finish. Derive variations from the step number so replay gives the same performance.
+
+**Allow seeking in either direction.** On entering an action or changing the count, `place(done)` restores the layout, expression and props. Within an action, draw each frame from its time alone. The last pose of `step` should agree with `place(done + 1)`. The end of `settle` should match opening asleep. Check both paths when changing lights, props or camera position.
+
+Animate transform and opacity only. The [Chrome 38 scan](chrome38-features.md#how-this-is-checked) compares prefixed and standard keyframes. Review scripted movement yourself. Keep interludes silent while video loads. See [TV quirks](tvs.md) before changing sound or playback.
 
 ## Review, adjust, replay
 
@@ -40,6 +55,8 @@ Use `node --run serve` and open `#/demo` while the app is awake. No limit is nee
 | 6 and 7 · Fiskarnir        | Check the change to two rows, including clearance above the flowers.                                               |
 | 13 or 14 · Øll ferðin      | Watch the first steps for scrolling and the moment home comes into view. Á veg skips this transition.              |
 
-For a missed contact or a sudden jump, pause the Playwright clock and sample a few frames on either side. See the midair wall test in [scene.spec.ts](../tests/component/scene.spec.ts). Compare the same moments before and after. Fix the cause, then watch again at normal speed. A still frame can prove clearance. Only playback shows rhythm.
+For a missed contact, choose a numbered moment under **Vel løtu**. Try **Lambið → 2 · Yvir garðinum**. Step either way in 1/60 s increments. **Hjálparlinjur** shows the ground, blue pivots and red contact points. Drag the timeline or press OK on it and use left and right to move by a second. Press OK again to leave it. Play at quarter or half speed, then check the rhythm at normal speed.
+
+In a component test, `scene.seek(ms)` pauses at a time in the whole trip. For an action alone, `scene.draw({ done: 1, action: 'step', time: 1862 })` draws the second jump 1862 ms into its movement, after the hold. Both stop sound and freeze independent CSS loops where they are. Disable those loops when comparing two scripted poses. See [scene.spec.ts](../tests/component/scene.spec.ts).
 
 Test observable behaviour such as clearing a wall or reaching the bill. Keep the exact angles and timing free to change. Follow [the project checks and handoff](../AGENTS.md#changing-the-site), including keyboard use, console checks and screenshots. The demo cannot verify fullscreen video handoff or smoothness on a real TV.

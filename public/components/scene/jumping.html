@@ -1,0 +1,154 @@
+<style>
+	.scene-wall-done {
+		opacity: 0.48;
+	}
+</style>
+<template id="scene-lamb-field">
+	<div>
+		<svg
+			width="960"
+			height="145"
+			style="top: 255px"
+			viewBox="0 255 960 145"
+			aria-hidden="true"
+			focusable="false"
+		>
+			<path fill="#87bd65" d="M0 284Q80 274 274 339Q452 404 642 328Q836 259 960 263V400H0Z" />
+			<path fill="#b5d960" d="M0 303Q139 303 283 358T660 350Q880 279 960 295V400H0Z" />
+			<path fill="#8dc961" d="M380 381Q717 315 960 330V400H380Z" />
+		</svg>
+		<div data-ref="meadow"></div></div
+></template>
+<template id="scene-lamb-world"
+	><div>
+		<div class="scene-layer" data-ref="steps"></div>
+		<div class="scene-layer scene-home" data-ref="home">
+			<svg
+				width="240"
+				height="191"
+				viewBox="-120 -179 240 191"
+				style="left: -120px; top: -179px"
+				aria-hidden="true"
+				focusable="false"
+			>
+				<ellipse cy="2" rx="116" ry="10" fill="#46783d" opacity=".5" />
+				<path fill="#464253" d="M-68-160h22v43h-22z" />
+				<path fill="#fff3ce" d="M-72-164h30v9h-30z" />
+				<path fill="#353343" d="M-106 1V-80L37-162L107-87V1Z" />
+				<path
+					stroke="#514857"
+					stroke-width="4"
+					d="M-91-79v62m17-61v61m17-61v61m17-61v61m16-61v61m17-79v76M8-109v95m16-116v116m16-125v120m16-104v109m16-86v90m16-78v80"
+				/>
+				<path fill="#878197" d="M-106-17h213l4 20h-221z" />
+				<path
+					d="M-109-6h217M-64-17v12m41-12v12m-18 0v8m95-18v10m32-11v10m-15 0v9"
+					stroke="#585870"
+					stroke-width="3"
+				/>
+				<path fill="#53833c" d="M-119-80L-54-155L39-164L114-80L24-107L-26-76Z" />
+				<path
+					fill="#8cb747"
+					d="M-119-85L-66-151Q-61-157-42-159L40-164L-22-87Q-33-82-52-86Q-76-80-98-86Z"
+				/>
+				<path
+					d="M-101-96l11-14m5 7l11-13m15 5l5-7m-2 20l8-10m18-26l9-11m-39 12l7-9"
+					stroke="#b4d554"
+					stroke-width="5"
+					stroke-linecap="round"
+				/>
+				<path fill="#353343" d="M-22-84L39-152L103-85V-74H-22Z" />
+				<path
+					d="M-116-80L-26-80L39-156L115-79"
+					fill="none"
+					stroke="#fff3dd"
+					stroke-linejoin="round"
+					stroke-width="8"
+				/>
+				<path
+					d="M-28-88L38-164L114-87"
+					stroke="#70a441"
+					stroke-width="10"
+					fill="none"
+					stroke-linejoin="round"
+					stroke-linecap="round"
+				/>
+				<path
+					d="M-57-153l-4-12m8 11l6-12M27-162l-4-10m9 10l6-11M94-110l2-11m3 14l7-6"
+					fill="none"
+					stroke="#7ca840"
+					stroke-width="4"
+					stroke-linecap="round"
+				/>
+				<path fill="#fff3dd" d="M2-75h42V3H2ZM55-74h39v41H55ZM-78-69h37v40h-37Z" />
+				<path fill="#e35642" d="M7-69h32V2H7Z" />
+				<path d="M11-44h25M14-39v32M23-39v32M32-39v32" stroke="#ba3937" stroke-width="2" />
+				<circle cx="33" cy="-37" r="3.5" fill="#ffdf66" />
+				<g fill="#ffeb83">
+					<path
+						d="M13-64h20v15H13ZM60-69h12v13H60ZM77-69h12v13H77ZM60-51h12v13H60ZM77-51h12v13H77ZM-73-64h11v13h-11ZM-57-64h11v13h-11ZM-73-46h11v12h-11ZM-57-46h11v12h-11Z"
+					/>
+					<circle cx="39" cy="-106" r="12" stroke="#fff3dd" stroke-width="4" />
+				</g>
+				<path d="M39-117v22m-11-11h22" stroke="#fff3dd" stroke-width="3" />
+			</svg>
+		</div>
+	</div>
+</template>
+
+<template id="scene-wall">
+	<div class="scene-wall">
+		<svg
+			width="48"
+			height="71"
+			viewBox="-24 -66 48 71"
+			style="left: -24px; top: -66px"
+			aria-hidden="true"
+			focusable="false"
+		>
+			<ellipse cy="1" rx="24" ry="4" fill="#548447" />
+			<path d="M-22 1L-18-54Q0-64 18-54L22 1Z" fill="#57556a" />
+			<path
+				fill="#a7a1a2"
+				d="M-21-4Q-22-16-16-16H-3Q5-15 2-3ZM-1-20L-2-32L16-34L18-22ZM-16-37Q-20-49-12-50H3L2-37Z"
+			/>
+			<path fill="#858297" d="M5-3L6-16H18L20-4ZM-19-19L-17-31L-5-32L-4-20ZM5-37L6-50H15L17-38Z" />
+			<path fill="#c6bfb1" d="M-19-53Q-22-62-10-63H9Q21-62 18-53Z" />
+			<path fill="#639349" d="M-20-56Q-21-62-12-63L10-65Q18-65 19-59L8-60L2-55L-8-59Z" />
+			<path
+				d="M-18 0l-5-7m7 7l4-11M15 0l-4-7m7 7l4-9"
+				stroke="#588f42"
+				stroke-width="3"
+				stroke-linecap="round"
+			/>
+		</svg>
+	</div>
+</template>
+
+<template id="scene-yard"
+	><div>
+		<!-- Light the cottage above the night tint as the lamb beds down. -->
+		<div class="scene-layer" data-ref="lights" style="opacity: 0">
+			<svg
+				width="240"
+				height="166"
+				viewBox="-120 -146 240 166"
+				style="left: -120px; top: -146px"
+				fill="#ffed91"
+				aria-hidden="true"
+				focusable="false"
+			>
+				<g opacity=".085">
+					<circle cx="39" cy="-106" r="28" />
+					<circle cx="74" cy="-54" r="36" />
+					<circle cx="-60" cy="-49" r="34" />
+				</g>
+				<circle cx="39" cy="-106" r="10" />
+				<path d="M39-117v22m-11-11h22" stroke="#fff3dd" stroke-width="3" />
+				<path
+					d="M13-64h20v15H13ZM60-69h12v13H60ZM77-69h12v13H77ZM60-51h12v13H60ZM77-51h12v13H77ZM-73-64h11v13h-11ZM-57-64h11v13h-11ZM-73-46h11v12h-11ZM-57-46h11v12h-11Z"
+				/>
+			</svg>
+		</div>
+		<div data-ref="lamb"></div></div
+></template>

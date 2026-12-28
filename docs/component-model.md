@@ -31,6 +31,8 @@ public/
     <name>.html              <style> if needed, and the page's <template>s
 ```
 
+The [scene component](scene-animation.md#change-the-right-layer) is the one exception to the file pair. Its scripts share `BS.scene` inside the folder. Pages call only `BS.components.scene`. Keep the scripts together in `index.html`. Load `motion.js` first to initialise the namespace and register `scene.html` before the other drawings so their styles can override the basic layers. Each script with artwork registers its matching HTML. The motion, journey and timeline helpers have no markup.
+
 A component or page `.html` file looks like this:
 
 ```html
@@ -59,7 +61,7 @@ There are no `.css` files for components or pages. Styles go in a `<style>` at t
 
 ## Loading
 
-`index.html` loads `errors/errors.js`, `boot/boot.js`, hls.js, the core scripts and then one `<script>` per component and per page. The first statement in each component and page script is:
+`index.html` loads `errors/errors.js`, `boot/boot.js`, hls.js, the core scripts and then the component and page scripts. Each script that owns markup registers it at the top level.
 
 ```js
 BS.load('tile.html');

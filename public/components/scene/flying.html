@@ -1,0 +1,187 @@
+<style>
+	.scene-arc path {
+		fill: none;
+		stroke: #fffdec;
+		stroke-width: 5.5;
+		stroke-linecap: round;
+		stroke-dasharray: 0.1 14;
+	}
+	.scene-arc-done {
+		opacity: 0.23;
+	}
+	.scene-islet-first .scene-grass {
+		display: none;
+	}
+</style>
+<!-- The chick waits just outside its burrow, on the same ledge as the landing. -->
+<template id="scene-puffin-world">
+	<div>
+		<div class="scene-layer" data-ref="steps"></div>
+		<div class="scene-layer scene-home" data-ref="home">
+			<svg
+				width="260"
+				height="212"
+				viewBox="-130 -192 260 212"
+				style="left: -130px; top: -192px"
+				aria-hidden="true"
+				focusable="false"
+			>
+				<ellipse cy="4" rx="129" ry="14" fill="#89deea" />
+				<ellipse cy="2" rx="120" ry="9" fill="#c1f6f3" />
+				<path
+					fill="#465873"
+					d="M-115 3L-112-66Q-104-100-69-103L102-135L118-60L115 4Q-2 14-115 3Z"
+				/>
+				<path
+					fill="#344663"
+					d="M-94 6L-81-66L-38-88L-47-21L-39 7ZM-9 8L7-50L30-81L22 9ZM66 7L76-78L94-89L89-6Z"
+				/>
+				<path
+					fill="#708199"
+					d="M-111-1L-114-42L-104-68L-95-49L-103-7ZM-38-52L-13-64L-30-6ZM41 5L53-43L59-17L54 4Z"
+				/>
+				<path
+					fill="#518854"
+					d="M-119-42Q-120-97-86-103L-12-121Q11-188 74-172Q123-158 121-62L96-72Q80-50 63-66Q34-44 19-63Q2-64-13-51Q-45-33-64-57Q-89-64-119-42Z"
+				/>
+				<path
+					fill="#8dc452"
+					d="M-121-63Q-111-111-72-109L-15-115Q12-194 80-175Q124-161 122-79Q104-92 85-80Q62-64 42-83Q17-88-9-72Q-34-58-59-75Q-95-79-121-63Z"
+				/>
+				<path
+					fill="#c2da60"
+					d="M-109-92Q-95-112-60-111L-16-116Q14-188 70-178Q26-172 7-115Q-15-91-109-92Z"
+				/>
+				<path fill="#599445" d="M7-106Q15-165 59-163Q101-161 109-103Z" />
+				<path fill="#352f47" d="M15-105Q20-156 60-155Q96-155 102-104Q72-97 15-105Z" />
+				<path
+					d="M-91-86l-5-8m7 8l4-8M97-113l4-9m0 9l9-7M19-87l-3-6m6 6l3-8"
+					stroke="#548940"
+					stroke-width="3"
+					fill="none"
+					stroke-linecap="round"
+				/>
+				<g fill="#ffdd68">
+					<circle cx="-12" cy="-120" r="4" />
+					<circle cx="-24" cy="-115" r="3" />
+					<circle cx="84" cy="-164" r="4" />
+				</g>
+			</svg>
+			<div class="scene-layer" data-ref="heart" style="opacity: 0">
+				<svg
+					width="42"
+					height="40"
+					style="left: -21px; top: -20px"
+					viewBox="-21 -20 42 40"
+					aria-hidden="true"
+					focusable="false"
+				>
+					<path
+						d="M0-9C-12-26-34-5 0 16C34-5 12-26 0-9Z"
+						fill="#ff6d80"
+						stroke="#ffe7cd"
+						stroke-width="3"
+						stroke-linejoin="round"
+					/>
+					<path
+						d="M-12-5q0-4 4-4"
+						fill="none"
+						stroke="#ffdacb"
+						stroke-width="3"
+						stroke-linecap="round"
+					/>
+				</svg>
+			</div>
+			<div class="scene-layer" data-ref="chick">
+				<div class="scene-layer scene-chick">
+					<svg
+						width="80"
+						height="82"
+						viewBox="-40 -76 80 82"
+						style="left: -40px; top: -76px"
+						aria-hidden="true"
+						focusable="false"
+					>
+						<ellipse cy="1" rx="33" ry="5" fill="#304044" opacity=".32" />
+						<path d="M-23 0q4-12 17-6l3 6zm26 0q4-12 16-5l3 5z" fill="#ff9f4e" />
+						<path
+							d="M-27-8Q-37-30-25-49Q-21-58-8-60L-15-67Q-5-70 2-63L5-71Q13-69 14-59Q38-46 28-16Q26-2 3-3Q-18-2-27-8Z"
+							fill="#8794b2"
+							stroke="#39405d"
+							stroke-width="3"
+							stroke-linejoin="round"
+						/>
+						<path
+							fill="#f7f3eb"
+							d="M-26-33C-26-48-14-55-3-47C11-55 23-42 19-29Q19-2-5-5Q-27-5-26-33Z"
+						/>
+						<g class="scene-eye-open" fill="#25263e">
+							<circle cx="-16" cy="-33" r="5" />
+							<circle cx="8" cy="-34" r="5" />
+							<circle cx="-17" cy="-35" r="1.7" fill="white" />
+							<circle cx="7" cy="-36" r="1.7" fill="white" />
+						</g>
+						<path
+							class="scene-eye-shut"
+							d="M-21-33q5 6 10 0M3-34q5 6 10 0"
+							stroke="#282744"
+							stroke-width="3"
+							stroke-linecap="round"
+							fill="none"
+						/>
+						<path d="M-12-26Q-4-31 4-26L-5-18Z" fill="#df7448" />
+						<ellipse cx="15" cy="-25" rx="5" ry="3" fill="#ffb0a0" />
+					</svg>
+				</div>
+			</div>
+		</div>
+	</div>
+</template>
+
+<template id="scene-islet">
+	<div class="scene-islet">
+		<svg
+			width="156"
+			height="92"
+			viewBox="-78 -76 156 92"
+			style="left: -78px; top: -76px"
+			aria-hidden="true"
+			focusable="false"
+		>
+			<ellipse cy="4" rx="77" ry="11" fill="#84dbe3" />
+			<ellipse cy="1" rx="71" ry="8" fill="#daf7eb" />
+			<path fill="#566782" d="M-67 1L-60-31Q-54-52-23-58Q21-65 47-45Q61-32 68 2Q19 11-67 1Z" />
+			<path
+				fill="#3e536c"
+				d="M-51 3L-35-39L-4-56L-22-14L-19 6ZM9 6L21-34L34-40L36 5ZM54 3L50-23L66 1Z"
+			/>
+			<path fill="#7b8da2" d="M-65-1L-52-27L-48-20L-55 0ZM-12-8L-5-29L9-40L3-16Z" />
+			<g class="scene-grass">
+				<path
+					fill="#47855b"
+					d="M-68-17Q-57-60 0-55Q46-65 65-20Q39-33 17-22Q0-11-18-26Q-36-35-68-17Z"
+				/>
+				<path
+					fill="#92c94f"
+					d="M-68-28Q-60-61-10-63Q47-67 64-29Q39-40 17-31Q-2-22-20-36Q-41-42-68-28Z"
+				/>
+				<path fill="#c0df6a" d="M-61-41Q-42-69 12-63L39-56Q-15-61-61-41Z" />
+				<path
+					d="M-42-51l-4-9m7 8l4-10M33-44l-2-9m5 9l7-7"
+					stroke="#548844"
+					stroke-width="3.5"
+					stroke-linecap="round"
+				/>
+				<use xlink:href="#scene-buttercup" transform="translate(-45 -64) scale(.55)" />
+				<use xlink:href="#scene-daisy" transform="translate(-34 -64) scale(.4)" />
+			</g>
+		</svg>
+	</div>
+</template>
+<template id="scene-arc">
+	<div class="scene-arc">
+		<svg data-ref="svg" aria-hidden="true" focusable="false">
+			<path data-ref="path" />
+		</svg>
+	</div>
+</template>

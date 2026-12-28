@@ -1,4 +1,10 @@
+import { readFileSync } from 'node:fs';
 import type { Page } from '@playwright/test';
+
+// Mount the same private scripts in the same order as the site.
+const sceneScripts = readFileSync(new URL('../../public/index.html', import.meta.url), 'utf8')
+	.match(/<script src="\/components\/scene\/[^"]+"><\/script>/g)
+	?.join('\n');
 
 /**
  * Opens a blank test page that loads hls.js and the core scripts plus the
@@ -9,7 +15,9 @@ import type { Page } from '@playwright/test';
  */
 export async function loadComponents(page: Page, components: string[]) {
 	const scripts = components
-		.map((name) => `<script src="/components/${name}/${name}.js"></script>`)
+		.map((name) =>
+			name === 'scene' ? sceneScripts : `<script src="/components/${name}/${name}.js"></script>`
+		)
 		.join('\n');
 
 	await page.route('**/component-test', (route) =>

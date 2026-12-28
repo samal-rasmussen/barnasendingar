@@ -41,3 +41,63 @@ test('the demo can skip to the last step, replay and leave mid-trip', async ({ p
 	await expect(page).toHaveURL(/#\/$/);
 	await expect(scene(page)).toHaveCount(0);
 });
+
+test('pause on a jump, move by a frame and resume in slow motion', async ({ page }) => {
+	await pauseClock(page);
+	await page.goto('/#/demo');
+	await page.evaluate(() => (window.BS.components.scene.speed = 1));
+	await page.getByRole('button', { name: 'Lambið' }).press('Enter');
+	await page.getByLabel('Vel løtu').selectOption({ label: '2 · Yvir garðinum' });
+	const clock = page.locator('.demo-time-current');
+	const read = async () => {
+		const [minutes, seconds, ms] = (await clock.innerText()).split(/[:,]/).map(Number);
+		return minutes * 60000 + seconds * 1000 + ms;
+	};
+	const hoof = page.locator('.scene-lamb [data-ref="fore"] svg');
+	const wall = page.locator('.scene-wall').nth(1);
+	const placed = await hoof.boundingBox();
+	expect(placed!.y + placed!.height).toBeLessThan((await wall.locator('svg').boundingBox())!.y);
+	const jump = await read();
+	await page.clock.runFor(500);
+	expect(await read()).toBe(jump);
+	await page.getByRole('button', { name: 'Hjálparlinjur' }).press('Enter');
+	await expect(page.locator('.scene-ground')).toBeVisible();
+	await page.getByRole('button', { name: 'Ein mynd fram' }).press('Enter');
+	expect((await read()) - jump).toBe(17);
+	expect(await hoof.boundingBox()).not.toEqual(placed);
+	await page.getByRole('button', { name: 'Ein mynd aftur' }).press('Enter');
+	expect(await read()).toBe(jump);
+	await page.getByLabel('Ferð', { exact: true }).selectOption('0.25');
+	const play = page.getByRole('button', { name: 'Spæl', exact: true });
+	await play.press('Enter');
+	await page.clock.runFor(160);
+	await expect(play).toHaveCount(0);
+	await page.getByRole('button', { name: 'Steðga' }).press('Enter');
+	const paused = await read();
+	expect(paused - jump).toBeGreaterThanOrEqual(36);
+	expect(paused - jump).toBeLessThanOrEqual(40);
+	await page.clock.runFor(500);
+	expect(await read()).toBe(paused);
+});
+
+test('the timeline can seek back from sleep by remote and drag to the end', async ({ page }) => {
+	await pauseClock(page);
+	await page.goto('/#/demo');
+	await expect(page.getByRole('button', { name: 'Lundin' })).toBeFocused();
+	await page.clock.runFor(500);
+	await expect(sleepText(page)).toBeVisible();
+	const track = page.getByRole('button', { name: 'Tíðarlinja' });
+	await track.press('Enter');
+	await page.keyboard.press('ArrowLeft');
+	await expect(sleepText(page)).toBeHidden();
+	await page.keyboard.press('Enter');
+	await expect(track).toHaveAttribute('aria-pressed', 'false');
+	const box = (await track.boundingBox())!;
+	const y = box.y + box.height / 2;
+	await page.mouse.move(box.x + 1, y);
+	await page.mouse.down();
+	await expect(page.locator('.scene-arc-done')).toHaveCount(0);
+	await page.mouse.move(box.x + box.width + 2, y);
+	await page.mouse.up();
+	await expect(sleepText(page)).toBeVisible();
+});

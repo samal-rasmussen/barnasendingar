@@ -7,7 +7,7 @@
 // not checked.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { existsSync, readdirSync, readFileSync } from 'node:fs';
+import { readdirSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
@@ -57,12 +57,10 @@ test('component and page selectors start from one of their own classes', () => {
 	const problems: string[] = [];
 
 	for (const { folder, name } of folders) {
-		const file = join(publicDir, folder, `${name}.html`);
-		if (!existsSync(file)) {
-			continue;
-		}
+		const files = readdirSync(join(publicDir, folder)).filter((file) => file.endsWith('.html'));
 		const outside = new Set(
-			selectors(readFileSync(file, 'utf8'))
+			files
+				.flatMap((file) => selectors(readFileSync(join(publicDir, folder, file), 'utf8')))
 				.map(firstPart)
 				.filter((part) => !isOwnClass(part, name))
 		);
