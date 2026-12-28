@@ -230,7 +230,7 @@
 				lastDone = count;
 			}
 			if (action === 'arrive') {
-				drawing.arrive(count, time / timeline.arrive);
+				drawing.arrive(count, motion.between(time, timeline.opening, timeline.arrive));
 			} else if (action === 'step') {
 				drawing.step(count, time);
 				setSky(count + motion.ease(time / timing.step));
@@ -496,7 +496,7 @@
 			element: element,
 			timeline: timeline,
 			beats: drawing.beats.map(function (beat) {
-				return { label: beat.label, time: timing.hold + beat.time };
+				return { label: beat.label, time: timeline.hold + beat.time };
 			}),
 			fit: fit,
 			cueTimes: function () {

@@ -132,6 +132,26 @@ test('with more than twelve steps left, scrolls until home comes into view', asy
 	expect(await box(home(page))).toEqual(arrived);
 });
 
+test('the landscape gets a head start before the animal enters or moves on', async ({ page }) => {
+	await page.addStyleTag({ content: '.scene * { animation: none !important; }' });
+	for (const name of ['puffin', 'lamb', 'fish']) {
+		await mount(page, 3, 0, name);
+		const scene = await page.evaluate(() => {
+			const trip = window.testScene;
+			return { start: trip.timeline.start(0), firstCue: trip.cueTimes()[0] };
+		});
+		expect(scene.firstCue).toBeGreaterThanOrEqual(1500);
+		for (const start of [0, scene.start]) {
+			await page.evaluate((t) => window.testScene.seek(t), start);
+			const opening = await picture(page);
+			await page.evaluate((t) => window.testScene.seek(t), start + 1499);
+			expect(await picture(page), name).toEqual(opening);
+			await page.evaluate((t) => window.testScene.seek(t), start + 3000);
+			expect(await picture(page), name).not.toEqual(opening);
+		}
+	}
+});
+
 test('the animal comes into the picture from outside it', async ({ page }) => {
 	await setSpeed(page, 0.01);
 	await mount(page, 3, 0);
@@ -294,13 +314,13 @@ test('returning from sleep directly to a moving frame matches ordinary playback'
 	for (const name of ['puffin', 'lamb', 'fish']) {
 		await mount(page, 14, 1, name);
 		await page.evaluate(() => window.testScene.step());
-		await page.clock.runFor(2560);
+		await page.clock.runFor(4064);
 		const moving = await picture(page);
 		await page.evaluate(() => window.testScene.seek(window.testScene.timeline.duration));
 		await expect(caption(page)).toBeVisible();
 		await page.evaluate(() => {
 			const scene = window.testScene;
-			scene.draw(scene.timeline.at(scene.timeline.start(1) + 2560));
+			scene.draw(scene.timeline.at(scene.timeline.start(1) + 4064));
 		});
 		expect(await picture(page), name).toEqual(moving);
 	}
@@ -341,7 +361,7 @@ test.describe('the fish', () => {
 			);
 			const bird = document.querySelector('.scene-eater')!;
 			const movingPast = [false, false];
-			for (let time = 800; time < 1500; time += 50) {
+			for (let time = 1500 + 800; time < 1500 + 1500; time += 50) {
 				window.testScene.seek(time);
 				const start = bird.getBoundingClientRect().left;
 				const before = feet.map((foot) => foot.getBoundingClientRect());
@@ -488,7 +508,7 @@ test.describe('the fish', () => {
 		}
 
 		// Halfway through the drop sequence, the middle fish is still falling.
-		await page.clock.runFor(1700);
+		await page.clock.runFor(1500 + 1700);
 		const [first, middle, last] = (await fishBoxes(page)).sort((a, b) => a.x - b.x);
 		expect(first.y).toBeCloseTo(rest, 0);
 		expect(middle.y).toBeGreaterThan(0);
@@ -558,7 +578,7 @@ test.describe('the lamb', () => {
 		await setSpeed(page, 1);
 		await mount(page, 12, 5, 'lamb');
 		await page.evaluate(() => window.testScene.step());
-		await page.clock.runFor(2750);
+		await page.clock.runFor(1500 + 2750);
 		const wall = await box(walls(page).nth(5).locator('svg'));
 		const back = await box(hind(page));
 		const front = await box(fore(page));

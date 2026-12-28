@@ -22,7 +22,7 @@
 	function score(story, timeline, total, from, to) {
 		/** @type {SceneCue[]} */
 		var cues = [];
-		var origin = 0;
+		var origin = timeline.opening;
 		/** @type {SceneAddCue} */
 		function add(ms, name, volume, pitch) {
 			var time = origin + ms;
@@ -34,13 +34,13 @@
 					pitch: pitch || 1
 				});
 		}
-		if (from < timeline.start(0)) story.cues.arrive(add, timeline.arrive);
+		if (from < timeline.start(0)) story.cues.arrive(add, timeline.arrive - timeline.opening);
 		for (
 			var i = Math.max(0, timeline.at(from).done - 1);
 			i < total && timeline.start(i) < to;
 			i += 1
 		) {
-			origin = timeline.start(i) + story.timing.hold;
+			origin = timeline.start(i) + timeline.hold;
 			story.cues.step(add, i);
 		}
 		if (to > timeline.bedtime) {

@@ -136,7 +136,8 @@ test('the scene shows before the first episode and between two, which then play 
 	await expect(scene(page)).toBeVisible();
 	expect(await plays(page)).toEqual([]);
 	// The quiet rest gives the stream a head start while the scene is still visible.
-	await page.clock.runFor(57);
+	const opening = 1500 / 100; // The fixture plays scenes at 100 times normal speed.
+	await page.clock.runFor(opening + 57);
 	await expect(qualityOptions(page)).toHaveCount(3);
 	await expect(scene(page)).toBeVisible();
 	expect(playlistRequests).toHaveLength(1);
@@ -151,7 +152,7 @@ test('the scene shows before the first episode and between two, which then play 
 	expect(playlistRequests).toHaveLength(1);
 	await page.keyboard.press('Enter');
 	// The caption shows during the rest after landing.
-	await page.clock.runFor(80);
+	await page.clock.runFor(opening + 80);
 	await expect(lastPart(page)).toBeVisible();
 	// Keep the landscape audible into the settled pose before loading the next stream.
 	expect(playlistRequests).toHaveLength(1);
