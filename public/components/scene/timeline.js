@@ -21,7 +21,9 @@
 		var arrive = 3200;
 		var settle = 4000;
 		var first = arrive + timing.rest;
-		var stride = timing.hold + timing.step + timing.rest;
+		// After the reaction, hold the new count long enough to read it across the room.
+		var countMs = 2500;
+		var stride = timing.hold + timing.step + timing.rest + countMs;
 		/** @param {number} done */
 		function start(done) {
 			return first + done * stride;
@@ -38,7 +40,7 @@
 			if (elapsed < timing.hold) return { action: 'hold', done: done, time: elapsed };
 			elapsed -= timing.hold;
 			if (elapsed < timing.step) return { action: 'step', done: done, time: elapsed };
-			return { action: 'rest', done: done + 1, time: elapsed - timing.step };
+			return { action: 'rest', done: done + 1, time: Math.min(elapsed - timing.step, timing.rest) };
 		}
 		return {
 			arrive: arrive,

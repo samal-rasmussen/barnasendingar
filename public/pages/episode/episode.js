@@ -111,7 +111,7 @@
 					BS.router.go('episode', episodeParams(nextEpisode), { replace: true, render: false });
 					showEpisode(nextEpisode);
 					if (scene) {
-						scene.step(playAfterScene);
+						scene.step(playAfterScene, loadEpisode);
 					}
 				} else if (scene) {
 					scene.step(function () {
@@ -275,8 +275,8 @@
 		}
 
 		/**
-		 * Loads an episode. It plays as soon as it is ready, or waits for
-		 * playAfterScene() while a scene shows.
+		 * Update navigation and the trip immediately. When a scene is playing,
+		 * wait for its silent tail before attaching the new stream (Samsung).
 		 *
 		 * @param {Episode} shownEpisode
 		 */
@@ -291,14 +291,23 @@
 			view.refs.episodeTitle.textContent = shownEpisode.title;
 			if (shownEpisode.mediaId) {
 				BS.limit.started(shownEpisode);
-				player.load({
-					src: BS.data.playlistUrl(shownEpisode.mediaId),
-					poster: shownEpisode.img,
-					autoplay: !scene
-				});
+				if (scene) {
+					player.unload();
+				} else {
+					loadEpisode();
+				}
 			} else {
 				player.showMessage('Hesin parturin hevur einki video.');
 			}
+		}
+
+		function loadEpisode() {
+			if (!currentEpisode.mediaId) return;
+			player.load({
+				src: BS.data.playlistUrl(currentEpisode.mediaId),
+				poster: currentEpisode.img,
+				autoplay: !scene
+			});
 		}
 
 		view.refs.showTitle.textContent = show.title;
@@ -316,7 +325,7 @@
 		showArrival();
 		showEpisode(episode);
 		if (scene) {
-			scene.arrive(playAfterScene);
+			scene.arrive(playAfterScene, loadEpisode);
 		}
 		if (player.focus()) {
 			// Already now, while the key press or click that opened the page

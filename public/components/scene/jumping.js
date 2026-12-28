@@ -117,6 +117,42 @@
 			},
 			anchors: lamb.anchors,
 			timing: { hold: 900, step: leap.finish, rest: 3000, home: 1000 },
+
+			cues: {
+				arrive: function (add, duration) {
+					// Match the five slowing bounds in trot, including the one offstage.
+					for (var i = 1; i <= 5; i += 1) {
+						var foot = duration * (1 - Math.pow(1 - (i - 0.13) / 5, 1 / 1.42));
+						add(foot, 'hoof', 0.34 + i * 0.1, 1.15 - i * 0.04);
+						add(foot + 86, 'hoof', 0.43, 1.16);
+					}
+					add(duration + 440, 'baa', 0.83, 1.04);
+				},
+				step: function (add, done) {
+					var room = way.gap / 2 - Math.min(way.gap / 2, 132 * lambScale) > 26;
+					var pitch = 1 + ((done % 3) - 1) * 0.055;
+					if (room) {
+						add(0.44 * leap.crouch, 'hoof', 0.76, pitch);
+						add(0.93 * leap.crouch, 'hoof', 0.67, 1.14 * pitch);
+					} else add(0.48 * leap.crouch, 'wool', 0.49, 1.27);
+					add(leap.crouch, 'wool', 0.83, 0.86);
+					add(leap.launch, 'spring', 1, pitch);
+					add(leap.touchdown, 'hoof', 1.06, pitch);
+					add(leap.touchdown + 92, 'land', 0.86, 0.96 * pitch);
+					if (room) {
+						add(leap.recover + 431, 'hoof', 0.74, 1.08);
+						add(leap.finish - 74, 'hoof', 0.66, 0.96);
+					} else add(leap.recover + 184, 'wool', 0.54, 1.38);
+					if (done + 1 === total) add(leap.finish + 180, 'sigh', 0.88, 0.94);
+					else if (done % 3 === 1) add(leap.finish + 424, 'baa', 0.79, pitch);
+					else add(leap.finish + 1030, 'wool', 0.49, 1.5);
+				},
+				settle: function (add, duration) {
+					add(duration * 0.15, 'wool', 0.46, 0.82);
+					add(duration * 0.58, 'tuck', 1, 0.93);
+					add(duration * 0.73, 'sigh', 0.71, 0.81);
+				}
+			},
 			beats: [
 				{ label: 'Setur av', time: leap.launch },
 				{ label: 'Yvir garðinum', time: leap.apex },

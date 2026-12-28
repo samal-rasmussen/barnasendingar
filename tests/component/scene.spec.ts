@@ -272,7 +272,10 @@ test('calls nobody back after destroy', async ({ page }) => {
 	await pauseClock(page);
 	await mount(page, 3, 0);
 	await page.evaluate(() => {
-		window.testScene.step(() => window.testCalls.push('step'));
+		window.testScene.step(
+			() => window.testCalls.push('step'),
+			() => window.testCalls.push('load')
+		);
 		window.testScene.destroy();
 	});
 	await page.clock.runFor(400);
@@ -560,9 +563,7 @@ test.describe('asleep for a while', () => {
 		});
 	});
 
-	test('no sound until it falls asleep, and then one for each breath that shows', async ({
-		page
-	}) => {
+	test('sleep sounds begin at bedtime, with one for each breath that shows', async ({ page }) => {
 		for (const [scene, night] of [
 			['puffin', 'waves'],
 			['fish', 'ripples'],

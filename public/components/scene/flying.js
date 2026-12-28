@@ -198,6 +198,41 @@
 			},
 			anchors: puffin.anchors,
 			timing: { hold: 750, step: flight.finish, rest: 2900, home: 900 },
+
+			cues: {
+				arrive: function (add, duration) {
+					add(190, 'flap', 0.47, 1.12);
+					add(667, 'flap', 0.75, 1.02);
+					add(duration * 0.615, 'flap', 0.77, 1.08);
+					add(duration * 0.74, 'flap', 0.97, 1.2);
+					add(duration * 0.81, 'foot');
+					add(duration * 0.81 + 91, 'skid', 0.85);
+					add(duration + 343, 'wool', 0.58, 1.3);
+				},
+				step: function (add, done) {
+					var pitch = 1 + 0.046 * ((done % 3) - 1);
+					add(211, 'wool', 0.6);
+					add(flight.launch - 77, 'flap', 1.17, pitch);
+					add(flight.launch + 556, 'flap', 0.88, pitch * 1.08);
+					// Leave the glide open so the chick can answer the parent's glance.
+					if (done + 1 === total) {
+						add(flight.glide - 102, 'peep');
+						add(flight.glide + 574, 'peep', 0.85, 1.16);
+					}
+					add(flight.touchdown - 663, 'flap', 0.79, 1.18 * pitch);
+					add(flight.touchdown - 245, 'flap', 0.98, 1.1 * pitch);
+					add(flight.touchdown, 'foot', 1.14, pitch);
+					add(flight.touchdown + 76, 'skid', 0.93);
+					add(flight.finish - 441, 'wool', 0.83, 0.96);
+					if (done + 1 < total && done % 2 === 0) add(flight.finish + 1590, 'wool', 0.69, 1.35);
+				},
+				settle: function (add, duration) {
+					add(duration * 0.26, 'peep', 0.57, 0.83);
+					add(duration * 0.405, 'heart');
+					add(duration * 0.593, 'tuck', 1, 1.04);
+					add(duration * 0.731, 'sigh', 0.57, 1.12);
+				}
+			},
 			beats: [
 				{ label: 'Á flog', time: flight.launch },
 				{ label: 'Á flogi', time: flight.glide },

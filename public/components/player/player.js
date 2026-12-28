@@ -37,6 +37,7 @@
 	 * @returns {{
 	 *   element: HTMLElement,
 	 *   load: (source: {src: string, poster?: string, autoplay?: boolean}) => void,
+	 *   unload: () => void,
 	 *   play: () => void,
 	 *   showMessage: (text: string) => void,
 	 *   showOverlay: (content: Element) => void,
@@ -419,6 +420,12 @@
 		return {
 			element: element,
 			load: load,
+
+			// Retain focus and fullscreen on the same player during the scene.
+			unload: function () {
+				stop();
+				options.onLevels([]);
+			},
 
 			/**
 			 * Starts a source loaded with autoplay: false, now or as soon as

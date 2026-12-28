@@ -101,3 +101,32 @@ test('the timeline can seek back from sleep by remote and drag to the end', asyn
 	await page.mouse.up();
 	await expect(sleepText(page)).toBeVisible();
 });
+
+test('the sound panel replays just the selected step and keeps its mix across scenes', async ({
+	page
+}) => {
+	await pauseClock(page);
+	await page.goto('/#/demo');
+	const button = (name: string) => page.getByRole('button', { name, exact: true });
+	await button('Lambið').press('Enter');
+	await page.getByLabel('Vel løtu').selectOption({ label: '2 · Yvir garðinum' });
+	await button('Ljóð').press('Enter');
+	await expect(page.locator('.demo-cue').first()).toBeVisible();
+	await button('Ljóðmerki').press('Enter');
+	await expect(page.locator('.demo-cue').first()).toBeHidden();
+	await page.getByLabel('Umhvørvi').selectOption('0');
+	await button('Sløkk ljóðið').press('Enter');
+	await button('Vís stigið aftur').press('Enter');
+	// One jump, ending with the third wall still ahead.
+	await expect(page.locator('.scene-wall-done')).toHaveCount(1);
+	await page.clock.runFor(150);
+	await expect(button('Spæl')).toBeVisible();
+	await expect(page.locator('.scene-wall-done')).toHaveCount(2);
+	await button('Vís stigið aftur').press('Enter');
+	await expect(page.locator('.scene-wall-done')).toHaveCount(1);
+	await button('Fiskarnir').press('Enter');
+	await expect(page.getByLabel('Umhvørvi')).toHaveValue('0');
+	await button('Tendra ljóðið').press('Enter');
+	await button('Ljóð').press('Enter');
+	await expect(page.getByLabel('Dýr')).toBeHidden();
+});

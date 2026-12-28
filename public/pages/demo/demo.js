@@ -35,6 +35,10 @@
 			var guides = false;
 			var choosing = false;
 			var dragging = false;
+			var muted = false;
+			var markers = true;
+			/** @type {number | undefined} */
+			var until;
 			var scene = create();
 
 			/** @returns {ScenePlayer} */
@@ -59,22 +63,24 @@
 				if (
 					!playing ||
 					Math.floor(position / 100) !== Math.floor(time / 100) ||
-					time === duration
+					time === duration ||
+					time === until
 				) {
 					refs.current.textContent = clock(time);
 				}
 				position = time;
 				refs.progress.style.transform = 'scaleX(' + progress + ')';
 				refs.head.style.transform = 'translateX(' + 100 * progress + '%)';
-				if (time === duration) setPlaying(false);
+				if (time === duration || time === until) setPlaying(false);
 			}
 
-			/** @param {number} time */
-			function play(time) {
+			/** @param {number} time @param {number=} end */
+			function play(time, end) {
+				until = end;
 				refs.beat.value = '';
 				refs.current.textContent = clock(time);
 				setPlaying(true);
-				scene.playFrom(time, Number(refs.speed.value), update);
+				scene.playFrom(time, Number(refs.speed.value), update, until);
 			}
 
 			/** @param {number} time */
@@ -105,11 +111,74 @@
 				refs.beat.appendChild(option);
 			}
 
+			/** @param {HTMLSelectElement} select */
+			function volumeOptions(select) {
+				[0, 25, 50, 75, 100, 125].forEach(function (value) {
+					var option = BS.templates.clone('demo-moment').element;
+					option.value = String(value / 100);
+					option.textContent = value + ' %';
+					select.appendChild(option);
+				});
+				select.value = '1';
+			}
+
+			function mix() {
+				scene.mix(muted ? 0 : Number(refs.animal.value), muted ? 0 : Number(refs.landscape.value));
+				refs.mute.textContent = muted ? 'Tendra ljóðið' : 'Sløkk ljóðið';
+				refs.sound.textContent = muted ? 'Einki ljóð' : 'Ljóð';
+			}
+
+			function showMarkers() {
+				BS.dom.setLit(refs.cues, markers);
+				refs.markers.hidden = refs.mixer.hidden || !markers;
+				if (refs.markers.hidden || refs.markers.firstChild) return;
+				scene.cueTimes().forEach(function (time) {
+					var mark = BS.templates.clone('demo-cue').element;
+					mark.style.left = (100 * time) / scene.timeline.duration + '%';
+					refs.markers.appendChild(mark);
+				});
+			}
+
+			refs.sound.onclick = function () {
+				refs.mixer.hidden = !refs.mixer.hidden;
+				refs.sound.setAttribute('aria-expanded', String(!refs.mixer.hidden));
+				BS.dom.setLit(refs.sound, !refs.mixer.hidden);
+				showMarkers();
+				scene.fit();
+			};
+			refs.cues.onclick = function () {
+				markers = !markers;
+				showMarkers();
+			};
+			refs.mute.onclick = function () {
+				muted = !muted;
+				mix();
+				scene.fit();
+			};
+			volumeOptions(refs.animal);
+			volumeOptions(refs.landscape);
+			refs.animal.onchange = refs.landscape.onchange = mix;
+			refs.repeat.onclick = function () {
+				var timeline = scene.timeline;
+				var from = 0;
+				var end = timeline.start(0);
+				for (var i = 0; i < Number(refs.total.value) && position >= end; i += 1) {
+					from = end;
+					end = Math.min(timeline.start(i + 1), timeline.bedtime);
+				}
+				// Hold on the last millisecond so OK replays the same action.
+				if (position >= timeline.bedtime) play(timeline.bedtime, timeline.duration);
+				else play(from, end - 1);
+			};
+
 			function mount() {
 				var total = Number(refs.total.value);
 				var timeline = scene.timeline;
 				refs.stage.appendChild(scene.element);
 				scene.guides(guides);
+				mix();
+				BS.dom.clear(refs.markers);
+				showMarkers();
 				refs.length.textContent = clock(timeline.duration);
 				while (refs.beat.options.length > 1) refs.beat.remove(1);
 				moment('Byrjan', 0);
@@ -147,7 +216,7 @@
 				scene.guides(guides);
 			};
 			refs.speed.onchange = function () {
-				if (playing) play(position);
+				if (playing) play(position, until);
 			};
 			refs.beat.onchange = function () {
 				if (refs.beat.value !== '') seek(Number(refs.beat.value));

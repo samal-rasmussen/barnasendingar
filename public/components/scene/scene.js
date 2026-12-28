@@ -15,6 +15,7 @@
  *   anchors: () => SceneAnchors,
  *   timing: SceneTiming,
  *   beats: SceneBeat[],
+ *   cues: SceneCues,
  *   asleepText: string,
  *   night: string,
  *   place: (done: number) => void,
@@ -26,16 +27,19 @@
  *
  * @typedef {{
  *   element: HTMLElement,
- *   arrive: (callback?: () => void) => void,
- *   step: (callback?: () => void) => void,
+ *   arrive: (callback?: () => void, onQuiet?: () => void) => void,
+ *   step: (callback?: () => void, onQuiet?: () => void) => void,
  *   fallAsleep: (callback?: () => void) => void,
  *   stir: () => void,
  *   destroy: () => void,
  *   timeline: SceneTimeline,
  *   beats: SceneBeat[],
+ *   fit: () => void,
+ *   cueTimes: () => number[],
+ *   mix: (animal:number,landscape:number)=>void,
  *   draw: (frame: SceneFrame) => void,
  *   seek: (time: number) => void,
- *   playFrom: (time: number, rate: number, onTime: (time: number) => void) => void,
+ *   playFrom: (time: number, rate: number, onTime: (time: number) => void, until?:number) => void,
  *   guides: (show: boolean) => void
  * }} ScenePlayer
  */
@@ -102,11 +106,44 @@
 		var stirTimer;
 		/** @type {number | undefined} */
 		var dimTimer;
-		// Null until the animal falls asleep, and when it had already slept for
-		// long. A scene that is awake must have nothing to do with sound (see
-		// BS.sleepSound).
-		/** @type {?{breathe: () => void, unlock: () => void, fadeOut: (seconds: number) => void, stop: () => void}} */
+		/** @type {SleepSound | null} */
 		var sound = null;
+		/** @type {SceneAudio | null} */
+		var audio = null;
+		/** @type {(time:number)=>void} */
+		var atmosphere;
+		var animalVolume = 1;
+		var landscapeVolume = 1;
+		/** @type {number | undefined} */
+		var quietTimer;
+		/** @type {number | undefined} */
+		var fadeTimer;
+
+		// On the LG the output is disconnected but the context is reusable.
+		// A stopped scene can never start sound again on a stray key press.
+		function cutAudio() {
+			window.clearTimeout(quietTimer);
+			window.clearTimeout(fadeTimer);
+			if (sound) sound.stop();
+			else if (audio) audio.stop();
+			sound = null;
+			audio = null;
+		}
+
+		function unlock() {
+			if (audio) audio.unlock();
+		}
+
+		/** @returns {SceneAudio} */
+		function listen() {
+			if (!audio) {
+				var session = /** @type {SceneAudio} */ (BS.audio.open(animalVolume, landscapeVolume));
+				audio = session;
+				atmosphere = BS.scene.ambience(session, drawing.night, timeline.duration);
+				unlock();
+			}
+			return audio;
+		}
 
 		/**
 		 * Scales the stage to the element, centred. Does nothing until the
@@ -236,7 +273,7 @@
 				element.classList.add('scene-dimmed');
 				return;
 			}
-			sound = sound || BS.sleepSound.start(drawing.night);
+			sound = sound || BS.sleepSound.start(drawing.night, listen());
 			dimTimer = window.setTimeout(dim, dimAfterMs - asleepMs);
 		}
 
@@ -287,10 +324,7 @@
 			// Seeking out of a dimmed scene restores daylight immediately.
 			view.refs.dark.style.transitionDuration = '0s';
 			element.classList.remove('scene-dimmed');
-			if (sound) {
-				sound.stop();
-				sound = null;
-			}
+			cutAudio();
 		}
 
 		/**
@@ -317,23 +351,54 @@
 		 * @param {number} rate
 		 * @param {(time: number) => void} show
 		 * @param {(() => void)=} callback
+		 * @param {(() => void)=} onQuiet load a waiting episode during the quiet rest
 		 */
-		function play(from, to, rate, show, callback) {
+		function play(from, to, rate, show, callback, onQuiet) {
 			stop();
 			element.classList.remove('scene-frozen');
 			fit();
 			var speed = rate * BS.components.scene.speed;
-			var started = window.performance.now();
-
 			if (from === to) {
 				show(to);
 				if (callback) callback();
 				return;
 			}
 
+			var session = listen();
+			/** @type {SceneCue[]} */
+			var cues = BS.scene.score(drawing, timeline, total, from, to);
+			/** @type {(position:number)=>void} */
+			var playSounds = BS.scene.track(session, cues, drawing.night, speed);
+			// Samsung stalls if sound overlaps the waiting video. Use the
+			// reaction after landing to fade, disconnect, then load. A skipped
+			// frame or a blocked audio clock must never hold up the player.
+			function quiet() {
+				if (!onQuiet) return;
+				var load = onQuiet;
+				onQuiet = undefined;
+				cutAudio();
+				load();
+			}
+			if (onQuiet) {
+				// Keep the landscape audible through the reaction, then fade
+				// gently. Reserve only the last second for silence and buffering.
+				var fadeMs = 1000;
+				var fadeAt = to - from - 1000 - fadeMs;
+				// Leave a short gap after disconnecting before attaching HLS.
+				var loadAt = fadeAt + fadeMs + 100;
+				fadeTimer = window.setTimeout(function () {
+					session.fadeOut(fadeMs / speed / 1000);
+				}, fadeAt / speed);
+				quietTimer = window.setTimeout(quiet, loadAt / speed);
+			}
+			var started = window.performance.now();
 			function tick() {
 				var time = from + (window.performance.now() - started) * speed;
 				if (time < to) {
+					if (audio === session) {
+						playSounds(time);
+						atmosphere(time);
+					}
 					show(time);
 					frameRequest = window.requestAnimationFrame(tick);
 				}
@@ -342,6 +407,7 @@
 			timer = window.setTimeout(
 				function () {
 					stop();
+					quiet();
 					show(to);
 					if (callback) callback();
 				},
@@ -355,15 +421,14 @@
 		}
 
 		/**
-		 * Preparing audio can take a few frames on first use. Do it during
-		 * the still pose at home, before starting the clock for the zoom.
+		 * The last step, the zoom and the breaths share the same audio output.
 		 * @param {number} time
 		 * @param {number} rate
 		 * @param {(time: number) => void} show
 		 * @param {(() => void)=} callback
 		 */
 		function bedtime(time, rate, show, callback) {
-			sound = sound || BS.sleepSound.start(drawing.night);
+			sound = sound || BS.sleepSound.start(drawing.night, listen());
 			play(time, timeline.duration, rate, show, function () {
 				sleep(0);
 				if (callback) callback();
@@ -374,15 +439,20 @@
 		 * @param {number} time
 		 * @param {number} rate
 		 * @param {(time: number) => void} onTime
+		 * @param {number=} until optional end of a single action in the demo
 		 */
-		function playFrom(time, rate, onTime) {
+		function playFrom(time, rate, onTime, until) {
 			silence();
 			/** @param {number} position */
 			function show(position) {
 				showTime(position);
 				onTime(position);
 			}
-			if (time >= timeline.bedtime) {
+			if (until !== undefined) {
+				play(time, until, rate, show, function () {
+					draw(timeline.at(until));
+				});
+			} else if (time >= timeline.bedtime) {
 				bedtime(time, rate, show);
 			} else {
 				play(time, timeline.bedtime, rate, show, function () {
@@ -412,6 +482,9 @@
 		// OK on a remote with a pointer is a click, not a key press.
 		element.onclick = stir;
 
+		// The browser can hold audio until a remote key or a pointer click.
+		document.addEventListener('keydown', unlock);
+		document.addEventListener('click', unlock);
 		// Fullscreen changes the size, and may do so without a resize.
 		window.addEventListener('resize', fit);
 		document.addEventListener('fullscreenchange', fit);
@@ -425,6 +498,19 @@
 			beats: drawing.beats.map(function (beat) {
 				return { label: beat.label, time: timing.hold + beat.time };
 			}),
+			fit: fit,
+			cueTimes: function () {
+				return BS.scene
+					.score(drawing, timeline, total, 0, timeline.duration)
+					.map(function (/** @type {SceneCue} */ cue) {
+						return cue.time;
+					});
+			},
+			mix: function (animal, landscape) {
+				animalVolume = animal;
+				landscapeVolume = landscape;
+				if (audio) audio.mix(animal, landscape);
+			},
 			draw: draw,
 			playFrom: playFrom,
 			seek: function (time) {
@@ -435,7 +521,7 @@
 				view.refs.guides.hidden = !show;
 				if (show) showGuides();
 			},
-			arrive: function (callback) {
+			arrive: function (callback, onQuiet) {
 				play(
 					0,
 					timeline.start(0),
@@ -444,10 +530,11 @@
 						if (time < timeline.arrive) render({ action: 'arrive', done: done, time: time });
 						else render({ action: 'rest', done: done, time: time - timeline.arrive });
 					},
-					callback
+					callback,
+					onQuiet
 				);
 			},
-			step: function (callback) {
+			step: function (callback, onQuiet) {
 				var end = done + 1 === total ? timeline.bedtime : timeline.start(done + 1);
 				play(
 					timeline.start(done),
@@ -463,7 +550,8 @@
 							});
 						} else showTime(time);
 					},
-					callback
+					callback,
+					onQuiet
 				);
 			},
 			fallAsleep: function (callback) {
@@ -474,6 +562,8 @@
 				stop();
 				window.cancelAnimationFrame(fitRequest);
 				silence();
+				document.removeEventListener('keydown', unlock);
+				document.removeEventListener('click', unlock);
 				window.removeEventListener('resize', fit);
 				document.removeEventListener('fullscreenchange', fit);
 				document.removeEventListener('webkitfullscreenchange', fit);

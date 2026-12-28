@@ -123,11 +123,11 @@ test('the scene shows before the first episode and between two, which then play 
 	await setLimit(page, { unit: 'episodes', amount: 2 });
 	await page.goto('/' + episodeHash(show, 'Partur 1'));
 
-	// The arrival, while the stream loads behind it.
+	// The arrival has sound, so the first stream must wait.
 	await expect(scene(page)).toBeVisible();
 	await expect(page.locator('.scene-arc')).toHaveCount(2);
-	await expect.poll(() => playlistRequests).toHaveLength(1);
-	await expect(qualityOptions(page)).toHaveCount(3);
+	expect(playlistRequests).toEqual([]);
+	await expect(qualityOptions(page)).toHaveCount(1);
 	expect(await plays(page)).toEqual([]);
 	// No key skips it.
 	for (const key of ['Enter', 'Space', 'ArrowRight']) {
@@ -135,18 +135,28 @@ test('the scene shows before the first episode and between two, which then play 
 	}
 	await expect(scene(page)).toBeVisible();
 	expect(await plays(page)).toEqual([]);
-	// Advance through the puffin's arrival and rest at 100× speed.
-	await page.clock.runFor(100);
+	// The quiet rest gives the stream a head start while the scene is still visible.
+	await page.clock.runFor(57);
+	await expect(qualityOptions(page)).toHaveCount(3);
+	await expect(scene(page)).toBeVisible();
+	expect(playlistRequests).toHaveLength(1);
+	await page.clock.runFor(55);
 	await expect(scene(page)).toHaveCount(0);
 	expect(await plays(page)).toEqual([false]);
 
 	await endVideo(page);
 	await expect(scene(page)).toBeVisible();
 	await expect(heading(page)).toHaveText('Partur 2');
-	await expect(qualityOptions(page)).toHaveCount(3);
+	await expect(qualityOptions(page)).toHaveCount(1);
+	expect(playlistRequests).toHaveLength(1);
 	await page.keyboard.press('Enter');
 	// The caption shows during the rest after landing.
-	await page.clock.runFor(60);
+	await page.clock.runFor(80);
+	await expect(lastPart(page)).toBeVisible();
+	// Keep the landscape audible into the settled pose before loading the next stream.
+	expect(playlistRequests).toHaveLength(1);
+	await page.clock.runFor(16);
+	await expect(qualityOptions(page)).toHaveCount(3);
 	await expect(lastPart(page)).toBeVisible();
 	expect(await plays(page)).toEqual([false]);
 	await page.clock.runFor(40);
@@ -432,10 +442,10 @@ test('no sound exists while an episode loads, before, during and after a trip', 
 	await expect(heading(page)).toHaveText('Partur 2');
 	await endVideo(page);
 	await expect(sleepText(page)).toBeVisible();
-	expect(await audio(page)).toEqual({ made: 1, open: 1, atLoads: [0, 0] });
+	expect(await audio(page)).toEqual({ made: 3, open: 1, atLoads: [0, 0] });
 	await page.evaluate(() => document.exitFullscreen());
 	await expect(lock(page)).toBeFocused();
-	expect(await audio(page)).toMatchObject({ made: 2, open: 1 });
+	expect(await audio(page)).toMatchObject({ made: 4, open: 1 });
 	expect(await darkness(page)).toBe(0);
 
 	await lock(page).click();

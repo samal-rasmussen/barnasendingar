@@ -97,7 +97,7 @@
 		left: 0;
 		right: 0;
 		top: 50%;
-		margin-top: -3px;
+		margin-top: -8px;
 		background: #40586e;
 		border-radius: 4px;
 	}
@@ -131,6 +131,26 @@
 	}
 	.demo-track.button-lit .demo-head:before {
 		background: #ffe69b;
+	}
+	.demo-markers {
+		position: absolute;
+		left: 0;
+		right: 0;
+		top: -8px;
+	}
+	.demo-cue {
+		position: absolute;
+		width: 2px;
+		height: 5px;
+		border-radius: 1px;
+		background: #ffe69b;
+	}
+	.demo-mixer[hidden] {
+		display: none;
+	}
+	.demo-mixer {
+		border-top: 1px solid #354e65;
+		padding-top: 0.4rem;
 	}
 	.demo-time {
 		font-size: 0.88rem;
@@ -205,6 +225,12 @@
 		}
 	}
 	@media screen and (max-width: 630px) {
+		.demo-controls .demo-speed {
+			width: 4rem;
+		}
+		.demo-transport .demo-time {
+			font-size: 0.76rem;
+		}
 		.demo-controls .demo-track {
 			min-width: 45%;
 		}
@@ -262,6 +288,7 @@
 				aria-pressed="false"
 			>
 				<span class="demo-rail"
+					><span class="demo-markers" hidden data-ref="markers"></span
 					><span class="demo-progress" data-ref="progress"></span
 					><span class="demo-head" data-ref="head"></span
 				></span>
@@ -277,6 +304,28 @@
 			<button type="button" class="button" data-ref="guides" aria-pressed="false">
 				Hjálparlinjur
 			</button>
+			<button
+				type="button"
+				class="button"
+				data-ref="sound"
+				aria-expanded="false"
+				aria-controls="demo-mix"
+			>
+				Ljóð
+			</button>
+		</div>
+		<div class="demo-controls demo-mixer" data-ref="mixer" id="demo-mix" hidden>
+			<button type="button" class="button" data-ref="mute">Sløkk ljóðið</button>
+			<label class="demo-group"
+				><span class="select-label">Dýr</span>
+				<select class="select" data-ref="animal"></select>
+			</label>
+			<label class="demo-group"
+				><span class="select-label">Umhvørvi</span>
+				<select class="select" data-ref="landscape"></select>
+			</label>
+			<button type="button" class="button" data-ref="cues" aria-pressed="true">Ljóðmerki</button>
+			<button type="button" class="button" data-ref="repeat">Vís stigið aftur</button>
 		</div>
 		<div class="demo-controls">
 			<button
@@ -327,3 +376,5 @@
 </template>
 
 <template id="demo-moment"><option></option></template>
+
+<template id="demo-cue"><span class="demo-cue"></span></template>

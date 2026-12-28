@@ -36,6 +36,8 @@
 		var front = BS.templates.clone('scene-eater');
 		var shown = Math.min(total, maxSteps);
 		var perRow = 6;
+		var fall = 0.235;
+		var dropSpacing = Math.min((1 - 0.22 - fall) / Math.max(shown - 1, 1), 0.21);
 		var columns = Math.min(shown, perRow);
 		// The grass to the right of the puffin, where the fish lie.
 		var grassLeft = 332;
@@ -119,6 +121,39 @@
 			},
 			anchors: puffin.anchors,
 			timing: { hold: 700, step: meal.finish, rest: 3450, home: 1450 },
+
+			cues: {
+				arrive: function (add, duration) {
+					for (var i = 1; i <= 7; i += 1) {
+						var foot = duration * 0.52 * (1 - Math.pow(1 - i / 7, 1 / 1.6));
+						add(foot, 'foot', 0.35 + i * 0.052, i % 2 ? 1.08 : 0.91);
+					}
+					for (var j = 0; j < shown; j += 1) {
+						add(
+							duration * (0.22 + j * dropSpacing + fall * 0.66),
+							'drop',
+							shown > 6 ? 0.61 : 0.89,
+							0.89 + 0.061 * (j % 5)
+						);
+					}
+				},
+				step: function (add, done) {
+					var pitch = 1 + ((done % 4) - 1.5) * 0.039;
+					add(meal.toss, 'toss', 1, pitch);
+					add(meal.catchFish, 'catch', 0.94, 1.1 * pitch);
+					add(meal.gulp - 57, 'gulp', 1, 1.08 - (0.22 * done) / total);
+					if (done + 1 === total) add(meal.finish + 243, 'sigh', 0.83, 1.13 * pitch);
+					else if (done % 2 === 0) add(meal.finish + 407, 'hum', 0.76, pitch);
+					else {
+						add(meal.finish + 1630, 'pat', 0.7, 1.09);
+						add(meal.finish + 1932, 'pat', 0.88, 0.92);
+					}
+				},
+				settle: function (add, duration) {
+					add(duration * 0.074, 'yawn', 1, 0.94);
+					add(duration * 0.629, 'tuck', 1, 0.82);
+				}
+			},
 			beats: [
 				{ label: 'Fiskurin fer upp', time: meal.toss },
 				{ label: 'Í nevið', time: meal.catchFish },
@@ -167,8 +202,7 @@
 			arrive: function (done, progress) {
 				var walked = 1 - Math.pow(1 - part(progress, 0, 0.52), 1.6);
 				var stride = Math.sin(walked * 7 * Math.PI);
-				var fall = 0.235;
-				var between = Math.min((1 - 0.22 - fall) / Math.max(fishes.length - 1, 1), 0.21);
+
 				setOpacity(world.refs.prints, 0);
 
 				puffin.pose({
@@ -182,7 +216,7 @@
 				});
 				fishes.forEach(function (fish, index) {
 					var to = spot(nextSlot(done) + index);
-					var t = part(progress, 0.22 + index * between, fall);
+					var t = part(progress, 0.22 + index * dropSpacing, fall);
 					var drop = part(t, 0, 0.66);
 					var bounce = part(t, 0.66, 0.34);
 					var height = (1 - drop * drop) * (to.y + 54) + 116 * bounce * (1 - bounce);

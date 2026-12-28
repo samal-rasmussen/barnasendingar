@@ -34,15 +34,41 @@ All these files live in [the scene folder](../public/components/scene/). Each dr
 | Step spacing, scrolling or size on long trips | [journey.js](../public/components/scene/journey.js)                                                                      |
 | Easing, curves or transforms                  | [motion.js](../public/components/scene/motion.js)                                                                        |
 | Trip time, action boundaries or pauses        | [timeline.js](../public/components/scene/timeline.js)                                                                    |
-| Playback, camera, sound or cleanup            | [scene.js](../public/components/scene/scene.js) and [scene.html](../public/components/scene/scene.html)                  |
+| Playback, camera or cleanup                   | [scene.js](../public/components/scene/scene.js) and [scene.html](../public/components/scene/scene.html)                  |
 
 **Place the character.** The rig takes one complete pose. Put the joint at the origin of its drawing. Use the rig's attachment points for contact, as the fish uses `puffin.bill()`. Compute these from the pose so playback never has to measure the DOM. For a scrolling journey, calculate the movement in the world and use `way.toStage` once to place it on the 960 × 540 stage. The bedtime camera keeps `anchorX` fixed and moves `ground` to `screenY` at the chosen scale.
 
-**Time the action.** A story supplies `timing` in milliseconds. A step is a hold, the action and a reaction (`home` replaces `rest` on the last step). Name the important moments in the action and use the same times in `beats` for the demo. Use `between` for start and end times, `part` for a start and length, `pulse` for a gesture that returns and `ease` for a slow start and finish. Derive variations from the step number so replay gives the same performance.
+**Time the action.** A story supplies `timing` in milliseconds. A step is a hold, the action and a reaction (`home` replaces `rest` on the last step). Between episodes the timeline holds the finished reaction for another 2.5 seconds so the child can count what remains. Name the important moments in the action and use the same times in `beats` for the demo. Use `between` for start and end times, `part` for a start and length, `pulse` for a gesture that returns and `ease` for a slow start and finish. Derive variations from the step number so replay gives the same performance.
 
 **Allow seeking in either direction.** On entering an action or changing the count, `place(done)` restores the layout, expression and props. Within an action, draw each frame from its time alone. The last pose of `step` should agree with `place(done + 1)`. The end of `settle` should match opening asleep. Check both paths when changing lights, props or camera position.
 
 Animate transform and opacity only. The [Chrome 38 scan](chrome38-features.md#how-this-is-checked) compares prefixed and standard keyframes. Review scripted movement yourself. Keep interludes silent while video loads. See [TV quirks](tvs.md) before changing sound or playback.
+
+## Give the action a sound
+
+Time the sound to the gesture that causes it. Give each step one clear contact, leave air around it and make bedtime quieter than the journey. The chick calls into the pause between wingbeats. The lamb lands with a hoof and then a softer thump as its knees bend. The fish reaches the bill before the gulp. Reserve small reactions for steps where the picture supports them.
+
+- Put the cue next to the acting in the story's `cues`. Use `add(time, name, volume, pitch)` with the same movement times as the drawing. The last two values are optional multipliers. Reaction times continue past the movement into the rest. Condition them on the same step as the visible reaction.
+- [sounds.js](../public/components/scene/sounds.js) places the cues on the trip timeline and combines short recordings with shaped noise and pitch changes. [ambience.js](../public/components/scene/ambience.js) runs the wind and water on the audio clock. [sleep-sound.js](../public/core/sleep-sound.js) follows the visible breaths. [audio.js](../public/core/audio.js) owns the shared output, buffer cache and older browser fallbacks.
+- Keep the drawing silent. Seeking, stepping through frames and restoring a pose must never trigger a cue. A slow frame must neither duplicate a cue nor play a backlog. A missing recording or blocked audio must leave the animation and episode callbacks working.
+- On the episode page, the scene fades and disconnects its output before calling `onQuiet` to load the video. Keep the landscape audible through the reaction. The fade takes the penultimate second and the last second is quiet for buffering. Check late cues against the fade. The final step has no waiting episode and can keep its output into bedtime. See [the Samsung playback issue](tvs.md#the-samsung).
+
+In the demo, open **Ljóð**. Set **Dýr** or **Umhvørvi** to zero to hear the other layer. **Ljóðmerki** marks the character cues. Select a moment and press **Vís stigið aftur** twice to hear the same step twice. Slow motion spreads out the cues and preserves the pitch and length of each effect. Check the mix at ordinary speed and programme volume, including the transition to the first breath. Use a real trip to test the silent handoff.
+
+### Recordings
+
+These [CC0](https://creativecommons.org/publicdomain/zero/1.0/) recordings from Freesound are edited locally for the scenes. The [sound files](../public/assets/sounds/) are trimmed, filtered and faded mono excerpts at 24 kHz. The short effects are PCM WAVs. The longer beds are MP3s. The app never contacts Freesound.
+
+| File                    | Source                                                                                                                             |
+| ----------------------- | ---------------------------------------------------------------------------------------------------------------------------------- |
+| `lamb.wav`, `birds.wav` | [Lamb and Mother](https://freesound.org/people/swiftoid/sounds/182509/) by swiftoid, the lamb call and the distant birds before it |
+| `grass.wav`             | [Foley Footsteps Grass](https://freesound.org/people/FoleyMakers/sounds/800337/) by FoleyMakers                                    |
+| `wing.wav`              | [Small Bird Flying](https://freesound.org/people/XfiXy8/sounds/467294/) by Peter Brucker (XfiXy8), performed with a towel          |
+| `wool.wav`              | [Clothing Ruffle 03-1](https://freesound.org/people/WhiteFire43/sounds/641381/) by WhiteFire43                                     |
+| `pop.wav`               | [Mouth Pop](https://freesound.org/people/qubodup/sounds/188797/) by qubodup                                                        |
+| `sea.mp3`               | [Gentle small waves lapping on shore](https://freesound.org/people/Alex_hears_things/sounds/352356/) by Alex_hears_things          |
+| `stream.mp3`            | [Small stream in Hvalvík](https://freesound.org/people/davidkrilamhauge/sounds/826152/) by davidkrilamhauge                        |
+| `breeze.mp3`            | [Light breeze through grass](https://freesound.org/people/kyles/sounds/454359/) by kyles                                           |
 
 ## Review, adjust, replay
 

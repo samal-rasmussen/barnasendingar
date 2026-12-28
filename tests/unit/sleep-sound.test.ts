@@ -53,7 +53,7 @@ function setup(AudioContext: unknown = FakeAudioContext) {
 	FakeAudioContext.made = [];
 	const errors: string[] = [];
 	const timers: (() => void)[] = [];
-	const { sleepSound } = loadRuntime(['core/sleep-sound.js'], {
+	const { sleepSound } = loadRuntime(['core/audio.js', 'core/sleep-sound.js'], {
 		AudioContext,
 		setTimeout: (callback: () => void) => timers.push(callback),
 		clearTimeout: (id?: number) => void (id && (timers[id - 1] = () => {})),
