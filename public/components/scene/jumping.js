@@ -5,15 +5,12 @@
 	/** @type {SceneBS} */
 	var BS = window.BS;
 
-	BS.load('jumping.html');
-
 	var motion = BS.scene.motion;
 	var pulse = motion.pulse;
 	var part = motion.part;
 	var ease = motion.ease;
 	var between = motion.between;
-	var standAt = motion.standAt;
-	var setOpacity = motion.setOpacity;
+	var moveTo = motion.moveTo;
 
 	var stageWidth = BS.scene.width;
 	var maxSteps = BS.scene.maxSteps;
@@ -36,10 +33,10 @@
 	/**
 	 * A lamb jumps over stone walls to the house with the turf roof.
 	 * @param {number} total
-	 * @param {ScenePicture=} picture
+	 * @param {PixiStage} stage
 	 * @returns {SceneStory}
 	 */
-	function drawLamb(total, picture) {
+	function drawLamb(total, stage) {
 		var size = sizeFor(Math.min(total, maxSteps));
 		var lambScale = 0.58 + 0.46 * size;
 		var wallScale = 0.5 + 0.65 * size;
@@ -47,29 +44,20 @@
 		// The cottage sits uphill. The lamb stops in the foreground at its
 		// left edge, clear of the door even when it curls up.
 		var cottageY = baseY - 42 * lambScale;
-		var painted = picture ? BS.scene.yard(picture, lambScale, baseY) : null;
-		var back = painted
-			? { refs: painted, element: undefined }
-			: BS.templates.clone('scene-lamb-world');
-		var front = painted ? { refs: painted, element: undefined } : BS.templates.clone('scene-yard');
-		var world = back.refs;
-		var yard = front.refs;
+		var meadow = BS.scene.coast(stage, { water: false, cliffX: -53, moonX: 393 });
+		if (!meadow) throw new Error('Missing meadow');
+		var yard = BS.scene.yard(stage, meadow.wall, baseY);
 		var way = layOutWay(total, {
-			steps: world.steps,
-			home: world.home,
+			steps: yard.steps,
+			home: yard.home,
 			firstX: margin + 75 * lambScale,
 			landing: 0,
 			stepWidth: 44 * wallScale,
 			stepOffset: 0.5,
 			baseY: cottageY,
 			pastOpacity: 0.43,
-			drawStep: function (index, done) {
-				if (!back.element) return back.refs.wall(wallX(index), wallScale);
-				var wall = BS.templates.clone('scene-wall').element;
-				wall.classList.toggle('scene-wall-done', index < done);
-				standAt(wall, wallX(index), baseY, wallScale);
-				back.refs.steps.appendChild(wall);
-				return wall;
+			drawStep: function (layer) {
+				return yard.wall(layer, wallScale);
 			}
 		});
 		// Keep the right edge fixed and the cottage the same width at
@@ -77,11 +65,46 @@
 		var zoom = 420 / way.homeWidth;
 		// Leave room for the stones and the hooves on both sides, even
 		// with twelve walls. Spread out again during the leap.
-		var stance = Math.min(35, (way.gap / 2 - 24 * wallScale - 2) / lambScale - 11);
+		var stance = Math.min(28, (way.gap / 2 - 24 * wallScale - 2) / lambScale - 18);
 
-		var lamb = painted ? painted.lamb(stance - 3) : BS.scene.lamb(lambScale, baseY, stance);
-		if (front.element && lamb.element) BS.dom.replace(front.refs.lamb, lamb.element);
-		standAt(yard.lights, stageWidth - margin - way.homeWidth / 2, cottageY, way.homeWidth / 240);
+		var lamb = BS.scene.lamb(stage, lambScale, baseY, stance);
+		var butterfly = BS.scene.butterfly(stage);
+		var insect = butterfly.node;
+		stage.animate.push(function (a) {
+			var f = a.frame;
+			// The red admiral flies by day. Leave the next landing for the bleat.
+			var visit = f.action === 'rest' && f.done % 3 === 1 && a.night === 0;
+			var t = f.time / 1000;
+			var tickle = visit ? motion.pulse(t, 1.12, 1.44, 1.88) : 0;
+			lamb.idle(a, tickle);
+			insect.visible = visit && t > 0 && t < 2.94;
+			if (!insect.visible) return;
+			var nose = lamb.nose();
+			var perch =
+				motion.ease(motion.part(t, 0.42, 0.72)) * (1 - motion.ease(motion.part(t, 1.7, 0.61)));
+			var flight = 1 - perch;
+			insect.position.set(
+				nose.x + lambScale * flight * (98 + 39 * Math.cos(t * 4)),
+				nose.y - lambScale * flight * (58 + 28 * Math.sin(t * 5) + 27 * t)
+			);
+			insect.rotation = 0.53 * perch - 0.32 * flight;
+			insect.alpha =
+				motion.ease(motion.part(t, 0, 0.4)) * (1 - motion.ease(motion.part(t, 2.26, 0.65)));
+			insect.scale.set(lambScale * (0.74 + 0.16 * perch));
+			butterfly.beat(t, perch);
+			if (insect.alpha > 0) lamb.watch(insect.position);
+		});
+
+		// Leave space above the leap, then come closer for the reaction.
+		var arcScale = 0.13 + 0.41 * (1 - size);
+		var close = 0.36 + 0.35 * (1 - size);
+		/** @param {number} amount */
+		function follow(amount) {
+			var x = Math.max(0, Math.min(stageWidth, 2 * lamb.root.x - stageWidth / 2));
+			stage.focus(x, 395, 1 + amount);
+		}
+
+		moveTo(yard.lights, stageWidth - margin - way.homeWidth / 2, cottageY, way.homeWidth / 240);
 
 		/** @param {number} index */
 		function wallX(index) {
@@ -104,9 +127,6 @@
 				phase: (cycle - 0.12) / 0.73,
 				strength: 0.49 * strength,
 				reach: 0.5 * up,
-				kick: 0.45 * up,
-				gather: 0.44 * strength * pulse(cycle, 0.04, 0.24, 0.56),
-				trail: 0.47 * strength * pulse(cycle, 0.48, 0.8, 0.98),
 				pitch: -5 * up * Math.cos(Math.PI * air),
 				crouch: 0.29 * strength * (pulse(cycle, 0, 0.07, 0.15) + pulse(cycle, 0.82, 0.9, 1)),
 				ears: strength * 18 * Math.sin(2 * Math.PI * cycle),
@@ -123,13 +143,10 @@
 		}
 
 		return {
-			world: back.element,
-			animal: front.element,
 			ground: function () {
 				return baseY;
 			},
 			anchors: lamb.anchors,
-			timing: { hold: 900, step: leap.finish, rest: 3000, home: 1000 },
 
 			cues: {
 				arrive: function (add, duration) {
@@ -166,23 +183,20 @@
 					add(duration * 0.73, 'sigh', 0.71, 0.81);
 				}
 			},
-			beats: [
-				{ label: 'Setur av', time: leap.launch },
-				{ label: 'Yvir garðinum', time: leap.apex },
-				{ label: 'Lendir', time: leap.touchdown }
-			],
-			bed: { anchorX: stageWidth - margin, ground: baseY, screenY: 453, scale: zoom },
-			field: picture ? undefined : BS.scene.meadow('scene-lamb-field'),
-			asleepText: 'Lambið er komið heim og svevur.',
-			night: 'wind',
+			bed: {
+				letters: { x: 301, y: 290 },
+				anchorX: stageWidth - margin,
+				ground: baseY,
+				screenY: 453,
+				scale: zoom
+			},
 
 			place: function (done) {
 				way.place(done);
 
-				setOpacity(world.steps, 1);
-				setOpacity(yard.lights, 0);
-				setOpacity(yard.grass, 0);
-				motion.moveTo(yard.grass, 0, 0);
+				yard.steps.alpha = 1;
+				yard.lights.alpha = 0;
+				yard.scatter(0, 0, 1, 0);
 				lamb.pose({ x: way.toStage(way.spotX(done), done) });
 			},
 
@@ -216,14 +230,12 @@
 				x = way.toStage(x, moved);
 				// Grass kicked loose by the two impacts falls back at the
 				// landing spot, even if the lamb has already bounded on.
-				var scatter = part(time, leap.touchdown, 520);
-				motion.moveTo(
-					yard.grass,
+				yard.scatter(
 					way.toStage(landing, moved),
-					baseY - 84 * lambScale * scatter * (1 - scatter),
-					lambScale * (0.58 + 0.68 * scatter)
+					baseY,
+					lambScale,
+					part(time, leap.touchdown, 520)
 				);
-				setOpacity(yard.grass, pulse(scatter, 0, 0.24, 1));
 				if (time < leap.crouch) {
 					if (takeOff - from > 26) {
 						trot(x, before * 2, Math.min(1, (takeOff - from) / 75));
@@ -256,17 +268,14 @@
 					var spring = pulse(time, 1150, 1380, leap.apex);
 					var dive = pulse(time, leap.apex, 2360, 2680);
 					var reach = pulse(time, 1420, 1760, 2420);
-					var trail = pulse(time, 2010, 2390, leap.hind);
+
 					lamb.pose({
 						x: x,
 						expression: jump > 0.22 && jump < 0.61 ? 'happy' : 'open',
 						height: lift * (67 * wallScale + 84 * lambScale),
 						phase: (time - leap.launch) / (leap.touchdown - leap.launch),
 						pitch: 6 * push - 23 * spring + 16 * dive,
-						gather: pulse(time, 1150, 1350, 1640),
 						reach: reach,
-						kick: pulse(time, 1360, 1940, 2380),
-						trail: trail,
 						crouch: push + land,
 						ears: 22 * push - 33 * spring + 38 * dive - 41 * land,
 						scarf: -21 * spring + 42 * pulse(time, 1470, 2170, 2580) - 23 * land,
@@ -274,6 +283,10 @@
 						nod: 16 * push - 13 * spring + 7 * dive + 18 * pulse(time, 2510, 2630, leap.recover)
 					});
 				}
+				var t = time / leap.finish;
+				var approach = ease(part(t, 0, 0.49));
+				var settle = ease(part(t, 0.58, 0.42));
+				follow(arcScale * approach * (1 - settle) + (done + 1 < total ? close * settle : 0));
 			},
 
 			rest: function (done, progress) {
@@ -292,13 +305,14 @@
 					ears: 16 * pride - 39 * twitch + 29 * listen,
 					wag: 28 * pride * Math.sin(8 * Math.PI * progress) - 13 * listen
 				});
+				if (done > 0 && done < total) follow(close * (1 - ease(part(progress, 0.31, 0.69))));
 			},
 
 			settle: function (progress) {
 				var nod = pulse(progress, 0.02, 0.31, 0.48);
 				var tuck = ease(part(progress, 0.51, 0.35));
-				setOpacity(yard.lights, ease(part(progress, 0.04, 0.29)));
-				setOpacity(world.steps, 1 - ease(part(progress, 0, 0.45)));
+				yard.lights.alpha = ease(part(progress, 0.04, 0.29));
+				yard.steps.alpha = 1 - ease(part(progress, 0, 0.45));
 
 				lamb.pose({
 					x: way.toStage(way.spotX(total), total),
@@ -314,5 +328,16 @@
 		};
 	}
 
-	BS.scene.jumping = drawLamb;
+	BS.scene.stories.lamb = {
+		title: 'Lambið',
+		asleepText: 'Lambið er komið heim og svevur.',
+		night: 'wind',
+		timing: { hold: 900, step: leap.finish, rest: 3000, home: 1000 },
+		beats: [
+			{ label: 'Setur av', time: leap.launch },
+			{ label: 'Yvir garðinum', time: leap.apex },
+			{ label: 'Lendir', time: leap.touchdown }
+		],
+		build: drawLamb
+	};
 })(window);

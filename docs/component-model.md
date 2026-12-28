@@ -31,7 +31,7 @@ public/
     <name>.html              <style> if needed, and the page's <template>s
 ```
 
-The [scene component](scene-animation.md#change-the-right-layer) is the one exception to the file pair. Its scripts share `BS.scene` inside the folder. Pages call only `BS.components.scene`. Keep the scripts together in `index.html`. Load `motion.js` first to initialise the namespace and register `scene.html` before the other drawings so their styles can override the basic layers. Scripts that own SVG fallback drawings register their matching HTML. The PixiJS drawings are painted in code. The episode, sleep and demo pages pass the device’s `BS.sceneQuality` controller to the component.
+The [scene component](scene-animation.md#change-the-right-layer) is the one exception to the file pair. Its scripts share `BS.scene` inside the folder. Pages call only `BS.components.scene`. Keep the scripts together in `index.html`. Load `motion.js` first to initialise the namespace. The last script, `scene.js`, registers the only template, `scene.html`. PixiJS draws the entire scene on its canvas. The episode, sleep and demo pages pass the device’s `BS.sceneQuality` controller to the component.
 
 A component or page `.html` file looks like this:
 
@@ -123,7 +123,7 @@ view.refs.back.onclick = function () {
 Rules:
 
 - Icon-only buttons always have both `aria-label` and `title`.
-- Icons come only from the `icon` component's sprite, as `<symbol id="icon-<name>">`. Use them with `xlink:href`, not `href`, because plain `href` on `<use>` is newer than Chrome 38. No other SVG or icon-like text characters (such as `⇦`) in pages or components. The pictures in the `scene` component are the one exception: they are drawings, not icons.
+- Icons come only from the `icon` component's sprite, as `<symbol id="icon-<name>">`. Use them with `xlink:href`, not `href`, because plain `href` on `<use>` is newer than Chrome 38. No other SVG or icon-like text characters (such as `⇦`) in pages or components.
 
 ### Factory components
 

@@ -32,6 +32,7 @@ export async function loadComponents(page: Page, components: string[]) {
 <body>
 	<main id="root"></main>
 	<script src="/vendor/hls.light.min.js"></script>
+	${components.includes('scene') ? '<script src="/vendor/pixi/pixi.min.js"></script>' : ''}
 	<script src="/core/app.js"></script>
 	<script src="/core/http.js"></script>
 	<script src="/core/dom.js"></script>

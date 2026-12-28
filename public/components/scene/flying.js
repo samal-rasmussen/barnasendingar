@@ -5,16 +5,12 @@
 	/** @type {SceneBS} */
 	var BS = window.BS;
 
-	BS.load('flying.html');
-
 	var motion = BS.scene.motion;
 	var pulse = motion.pulse;
 	var part = motion.part;
 	var ease = motion.ease;
 	var between = motion.between;
-	var standAt = motion.standAt;
 	var moveTo = motion.moveTo;
-	var setOpacity = motion.setOpacity;
 	var curvePoint = motion.curvePoint;
 
 	var stageWidth = BS.scene.width;
@@ -31,25 +27,24 @@
 	 * A puffin flies home to its chick, from islet to islet.
 	 *
 	 * @param {number} total
-	 * @param {ScenePicture=} picture
+	 * @param {PixiStage} stage
 	 * @returns {SceneStory}
 	 */
-	function drawPuffin(total, picture) {
-		var view = picture
-			? { refs: BS.scene.roost(picture, flight.touchdown), element: undefined }
-			: BS.templates.clone('scene-puffin-world');
-		var world = view.refs;
+	function drawPuffin(total, stage) {
+		BS.scene.coast(stage, { water: true, cliffX: -47, moonX: 431 });
+		var world = BS.scene.roost(stage, flight.touchdown);
 		var shown = Math.min(total, maxSteps);
 		// Everything shrinks as the islets do.
 		var isletWidth = Math.min(150, 560 / shown);
 		var animalScale = 0.55 + 0.45 * sizeFor(shown);
 		// Where the islets and home stand in the water.
 		var baseY = 410;
-		/** @type {SceneLayer | undefined} */
+		/** @type {PIXI.Container | undefined} */
 		var lastArc;
 
-		var puffin = picture ? BS.scene.bird(picture, animalScale, true) : BS.scene.puffin(animalScale);
+		var puffin = BS.scene.puffin(stage, animalScale, true);
 		var zoom = 1.72 / animalScale;
+		var distance = 1 - sizeFor(shown);
 		var way = layOutWay(total, {
 			steps: world.steps,
 			home: world.home,
@@ -91,59 +86,12 @@
 			};
 		}
 
-		/**
-		 * Draws the way between two spots, the same curve that step() follows.
-		 *
-		 * @param {ScenePoint} from
-		 * @param {ScenePoint} to
-		 * @returns {HTMLElement}
-		 */
-		function drawArc(from, to) {
-			var arc = BS.templates.clone('scene-arc');
-			var svg = arc.refs.svg;
-			var control = peak(from, to);
-			// Room for the line's own width.
-			var left = from.x - 5;
-			var top = control.y - 5;
-			var width = to.x - from.x + 10;
-			var height = Math.max(from.y, to.y) - control.y + 10;
-			svg.setAttribute('viewBox', [left, top, width, height].join(' '));
-			svg.setAttribute('width', String(width));
-			svg.setAttribute('height', String(height));
-			svg.style.left = left + 'px';
-			svg.style.top = top + 'px';
-			arc.refs.path.setAttribute(
-				'd',
-				['M', from.x, from.y, 'Q', control.x, control.y, to.x, to.y].join(' ')
-			);
-			return arc.element;
-		}
-
-		/**
-		 * Draws an islet and the way to the next one.
-		 *
-		 * @param {number} index
-		 * @param {number} done
-		 */
-		function drawIslet(index, done) {
+		/** @param {PIXI.Container} layer @param {number} index */
+		function drawIslet(layer, index) {
 			var from = spot(index),
 				to = spot(index + 1);
-			/** @type {SceneLayer} */
-			var arc;
-			if (!view.element) {
-				arc = view.refs.islet(index, from, peak(from, to), to, isletWidth);
-			} else {
-				var path = drawArc(from, to);
-				path.classList.toggle('scene-arc-done', index < done);
-				var islet = BS.templates.clone('scene-islet').element;
-				islet.classList.toggle('scene-islet-first', index === 0);
-				standAt(islet, from.x, baseY, isletWidth / 150);
-				view.refs.steps.appendChild(path);
-				view.refs.steps.appendChild(islet);
-				arc = path;
-			}
-			if (index === done) lastArc = undefined;
-			if (index === total - 1 && !way.homeShows(done)) lastArc = arc;
+			var arc = world.islet(layer, index, from, peak(from, to), to, isletWidth);
+			if (index === total - 1) lastArc = arc;
 			return arc;
 		}
 
@@ -167,7 +115,7 @@
 		/** @param {ScenePoint} at @param {number} contact */
 		function shadow(at, contact) {
 			moveTo(world.shadow, at.x, at.y + 2, animalScale * (0.55 + 0.45 * contact));
-			setOpacity(world.shadow, contact);
+			world.shadow.alpha = contact;
 		}
 
 		/** @param {ScenePoint} at @param {number} t @param {boolean} arriving @param {number} glance */
@@ -218,16 +166,10 @@
 		}
 
 		return {
-			world: view.element,
-			animal: puffin.element,
-			asleepText: 'Lundin svevur. Sov væl!',
-			night: 'waves',
-
 			ground: function (done) {
 				return spot(done).y;
 			},
 			anchors: puffin.anchors,
-			timing: { hold: 750, step: flight.finish, rest: 2900, home: 900 },
 
 			cues: {
 				arrive: function (add, duration) {
@@ -263,21 +205,22 @@
 					add(duration * 0.731, 'sigh', 0.57, 1.12);
 				}
 			},
-			beats: [
-				{ label: 'Á flog', time: flight.launch },
-				{ label: 'Á flogi', time: flight.glide },
-				{ label: 'Lendir', time: flight.touchdown }
-			],
-			bed: { anchorX: stageWidth, ground: spot(total).y, screenY: 380, scale: zoom },
+			bed: {
+				letters: { x: 764, y: 212 },
+				anchorX: stageWidth,
+				ground: spot(total).y,
+				screenY: 380,
+				scale: zoom
+			},
 
 			place: function (done) {
 				way.place(done);
-				if (lastArc) setOpacity(lastArc, 0);
+				if (lastArc && !way.homeShows(done)) lastArc.alpha = 0;
 
 				puffin.pose(perch(done));
-				setOpacity(world.steps, 1);
+				world.steps.alpha = 1;
 				moveTo(world.heart, 0, 0);
-				setOpacity(world.heart, 0);
+				world.heart.alpha = 0;
 				chick(0, 0, 0, 0);
 				shadow(perch(done), 1);
 			},
@@ -308,12 +251,16 @@
 					{ x: way.toStage(rock.x, pan), y: rock.y },
 					1 - ease(part(t, 0, 0.09)) + ease(part(t, 0.91, 0.09))
 				);
-				if (lastArc && way.homeShows(done + 1)) {
-					setOpacity(lastArc, ease(part(time, flight.touchdown + 300, 440)));
+				if (lastArc && !way.homeShows(done) && way.homeShows(done + 1)) {
+					lastArc.alpha = ease(part(time, flight.touchdown + 300, 440));
 				}
 				// On the last glide the parent looks down. The chick pops up to answer.
 				var home = done === total - 1;
 				fly(at, progress, false, home ? pulse(time, 1350, flight.glide, 2470) : 0);
+				// Keep the chick in sight as it answers the last glide.
+				var aim = Math.max(0, Math.min(stageWidth, 2 * at.x - stageWidth / 2));
+				if (home) aim = Math.max(aim, stageWidth * ease(part(progress, 0.04, 0.45)));
+				stage.focus(aim, 268, 1 + (0.036 + 0.28 * distance) * pulse(progress, 0, 0.5, 1));
 				if (home) {
 					var hop = pulse(time, 1530, 1880, 2180) + 0.76 * pulse(time, 2220, 2540, 2850);
 					var peep = pulse(time, 1700, 1850, 2040) + pulse(time, 2380, 2520, 2700);
@@ -357,7 +304,7 @@
 					tuck: tuck
 				});
 				chick(0, pulse(progress, 0.13, 0.25, 0.36), offer, tuck);
-				setOpacity(world.steps, 1 - ease(part(progress, 0, 0.45)));
+				world.steps.alpha = 1 - ease(part(progress, 0, 0.45));
 				moveTo(
 					world.heart,
 					60 + 9 * Math.sin(Math.PI * heart),
@@ -365,10 +312,21 @@
 					0.5 + 0.65 * ease(part(heart, 0, 0.37)),
 					-13 + 22 * heart
 				);
-				setOpacity(world.heart, pulse(heart, 0, 0.35, 1));
+				world.heart.alpha = pulse(heart, 0, 0.35, 1);
 			}
 		};
 	}
 
-	BS.scene.flying = drawPuffin;
+	BS.scene.stories.puffin = {
+		title: 'Lundin',
+		asleepText: 'Lundin svevur. Sov væl!',
+		night: 'waves',
+		timing: { hold: 750, step: flight.finish, rest: 2900, home: 900 },
+		beats: [
+			{ label: 'Á flog', time: flight.launch },
+			{ label: 'Á flogi', time: flight.glide },
+			{ label: 'Lendir', time: flight.touchdown }
+		],
+		build: drawPuffin
+	};
 })(window);

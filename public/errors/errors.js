@@ -284,40 +284,6 @@
 			}
 		}
 
-		post('$exception', properties);
-	}
-
-	// Send the entire suite without exception limits or browsing context.
-	BS.reportLambBenchmark = function (report, done) {
-		if (!reporting) {
-			done('local');
-			return;
-		}
-		try {
-			post(
-				'lamb_benchmark_suite',
-				{
-					deployment: window.location.hostname,
-					suite_id: report.suite_id,
-					sound: report.sound,
-					complete: report.complete,
-					results: report.results
-				},
-				report.suite_id,
-				done
-			);
-		} catch (_error) {
-			done('failed');
-		}
-	};
-
-	/**
-	 * @param {string} event
-	 * @param {Object<string, unknown>} properties
-	 * @param {string=} uuid
-	 * @param {((state:'sent'|'failed') => void)=} done
-	 */
-	function post(event, properties, uuid, done) {
 		properties.distinct_id = getDistinctId();
 		properties.$process_person_profile = false;
 		properties.$raw_user_agent = window.navigator.userAgent;
@@ -326,15 +292,7 @@
 		var xhr = new XMLHttpRequest();
 		xhr.open('POST', posthogUrl, true);
 		xhr.setRequestHeader('Content-Type', 'application/json');
-		if (done) {
-			xhr.timeout = 15000;
-			xhr.onloadend = function () {
-				done(xhr.status >= 200 && xhr.status < 300 ? 'sent' : 'failed');
-			};
-		}
-		xhr.send(
-			JSON.stringify({ token: posthogToken, event: event, uuid: uuid, properties: properties })
-		);
+		xhr.send(JSON.stringify({ token: posthogToken, event: '$exception', properties: properties }));
 	}
 
 	/**

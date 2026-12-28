@@ -97,7 +97,7 @@ export default [
 	},
 	{
 		files: [ui + '/*.html'],
-		ignores: ['public/components/icon/icon.html', 'public/components/scene/*.html'],
+		ignores: ['public/components/icon/icon.html'],
 		rules: { 'project/sprite-icons': 'error' }
 	},
 	{

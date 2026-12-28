@@ -2,15 +2,15 @@
 
 /**
  * @typedef {{
- *   steps: SceneLayer,
- *   home: SceneLayer,
+ *   steps: PIXI.Container,
+ *   home: PIXI.Container,
  *   firstX: number,
  *   landing: number,
  *   stepWidth: number,
  *   stepOffset: number,
  *   baseY: number,
  *   pastOpacity: number,
- *   drawStep: (index: number, done: number) => SceneLayer
+ *   drawStep: (layer:PIXI.Container, index:number) => PIXI.Container
  * }} JourneyOptions
  * @typedef {(total: number, options: JourneyOptions) => {
  *   gap: number, homeWidth: number, scroll: (steps: number, fade: number) => void, homeShows: (done: number) => boolean,
@@ -23,8 +23,7 @@
 	/** @type {SceneBS} */
 	var BS = window.BS;
 
-	var motion = BS.scene.motion;
-	var moveTo = motion.moveTo;
+	var moveTo = BS.scene.motion.moveTo;
 
 	var stageWidth = BS.scene.width;
 	var margin = BS.scene.margin;
@@ -47,13 +46,13 @@
 	 * @param {number} total
 	 * @param {JourneyOptions} options
 	 *   steps and home are layers. firstX is where the animal starts, landing
-	 *   how far into home it ends, as a part of home's width. drawStep() adds
-	 *   the drawing of a step to the steps layer. Its middle is stepOffset
-	 *   gaps after the spot that the step starts from.
+	 *   how far into home it ends, as a part of home's width. drawStep()
+	 *   draws around the local origin and returns the part to fade on landing.
 	 */
 	function layOutWay(total, options) {
-		var placed = -1;
-		/** @type {SceneLayer | undefined} */
+		/** @type {{node:PIXI.Container,marker:PIXI.Container}[]} */
+		var slots = [];
+		/** @type {PIXI.Container | undefined} */
 		var current;
 		var shown = Math.min(total, maxSteps);
 		var homeWidth = 135 + 105 * sizeFor(shown);
@@ -81,12 +80,12 @@
 		 * @param {number} fade how far the current wall or arc has faded after landing
 		 */
 		function scroll(done, fade) {
-			if (current) motion.setOpacity(current, 1 - fade * (1 - options.pastOpacity));
+			if (current) current.alpha = 1 - fade * (1 - options.pastOpacity);
 			var offset = scrolled(done);
 			// Home is beyond the edge until every step left shows, and then
 			// comes in within one step.
 			var hidden = Math.min(total - shown - offset, 1);
-			moveTo(options.steps, -offset * gap, 0);
+			options.steps.x = -offset * gap;
 			moveTo(
 				options.home,
 				homeLeft + homeWidth / 2 + hidden * (homeWidth + 2 * margin),
@@ -130,28 +129,24 @@
 				return x - scrolled(done) * gap;
 			},
 
-			/**
-			 * Draws the steps that show after the given number.
-			 *
-			 * @param {number} done
-			 */
+			// Keep the first and last drawings (they can differ) and enough
+			// intervening markers for a pan. Even an hour-long trip only
+			// repositions these same containers as they go off screen.
+			/** @param {number} done */
 			place: function (done) {
-				var start = scrolled(done);
-				// One behind, and enough ahead for the next scroll.
-				var last = Math.min(start + Math.ceil(stageWidth / gap) + 1, total);
-				var i;
-				if (placed === done) {
-					scroll(done, 0);
-					return;
-				}
-				placed = done;
+				var count = Math.min(total, Math.ceil(stageWidth / gap) + 4);
+				var start = Math.min(Math.max(scrolled(done) - 2, 0), total - count);
 				current = undefined;
-				if ('style' in options.steps) BS.dom.clear(options.steps);
-				else options.steps.removeChildren();
-				for (i = Math.max(start - 1, 0); i < last; i += 1) {
-					var marker = options.drawStep(i, done);
-					if (i === done) current = marker;
-					if (i < done) motion.setOpacity(marker, options.pastOpacity);
+				for (var i = 0; i < count; i++) {
+					var index = i === 0 ? 0 : i === count - 1 ? total - 1 : start + i;
+					var slot = slots[i];
+					if (!slot) {
+						var node = options.steps.addChild(new window.PIXI.Container());
+						slot = slots[i] = { node: node, marker: options.drawStep(node, index) };
+					}
+					slot.node.x = options.firstX + (index + options.stepOffset) * gap;
+					slot.marker.alpha = index < done ? options.pastOpacity : 1;
+					if (index === done) current = slot.marker;
 				}
 				scroll(done, 0);
 			}

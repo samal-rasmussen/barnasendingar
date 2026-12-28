@@ -93,15 +93,6 @@
 			})
 		},
 		{
-			name: 'leap',
-			path: '/demo/lamb',
-			query: ['renderer', 'height', 'time'],
-			render: unlessAsleep(function (root, params) {
-				BS.logEvent('Page: lamb demo');
-				return BS.pages.leap.render(root, params);
-			})
-		},
-		{
 			name: 'demo',
 			path: '/demo',
 			// The frame it shows, so that a reload or a link returns to it.

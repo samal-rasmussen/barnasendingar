@@ -1,5 +1,6 @@
 // The API after the plain scripts in index.html have registered their parts.
 // Both tsc projects read this file. Nothing here is loaded by the browser.
+import type * as Pixi from 'pixi.js';
 import type * as Catalogue from '../shared-types.js';
 
 declare global {
@@ -8,6 +9,7 @@ declare global {
 
 	interface Window {
 		BS: App;
+		PIXI: typeof Pixi;
 	}
 
 	// Keep the page's decisions out of components, even through a local alias.
@@ -34,10 +36,6 @@ interface App {
 	logError: (message: string, error: unknown) => void;
 	logEvent: (text: string) => void;
 	setErrorContext: (name: string, value: string) => void;
-	reportLambBenchmark?: (
-		report: LeapReport,
-		done: (state: 'local' | 'sent' | 'failed') => void
-	) => void;
 	errors: {
 		report: (message: string, error: unknown, uncaught?: boolean) => void;
 		note: (text: string) => void;
@@ -125,7 +123,6 @@ interface App {
 		parents: { render: (root: HTMLElement) => Cleanup; waitMs: number; open: () => void };
 		notFound: { render: Render };
 		demo: { render: (root: HTMLElement, params: Params) => Cleanup };
-		leap: { render: (root: HTMLElement, params: Params) => Cleanup };
 	};
 	components: {
 		tile: TileFactory;
@@ -134,7 +131,6 @@ interface App {
 		qualitySelect: QualitySelectFactory;
 		player: PlayerFactory;
 		scene: ((options: SceneOptions) => ScenePlayer) & { speed: number; dimAfterMs: number };
-		leap: LeapFactory;
 	};
 	audio: {
 		open: (voiceLevel?: number, outsideLevel?: number) => SceneAudio;
@@ -179,21 +175,33 @@ interface Scene {
 	journey: LayOutWay;
 	sizeFor: (shown: number) => number;
 	timeline: (total: number, timing: SceneTiming) => SceneTimeline;
-	meadow: (template: string) => Element;
-	landscape: (slot: Element, shade: HTMLElement, total: number) => (steps: number) => void;
-	puffin: (scale: number) => Puffin;
-	lamb: (scale: number, baseY: number, stance: number) => Lamb;
-	coast: (canvas: HTMLCanvasElement, name: string, height: number) => ScenePicture;
-	posePuffin: (scale: number, parts: PuffinParts, smile: (happy: boolean) => void) => Puffin;
-	bird: (picture: ScenePicture, scale: number, catchFish: boolean) => Puffin;
-	roost: (picture: ScenePicture, touchdown: number) => Roost;
-	yard: (picture: ScenePicture, scale: number, baseY: number) => Yard;
-	supper: (picture: ScenePicture) => Supper;
-	butterfly: (stage: PixiStage, parent: PixiNode, paint: Paint) => Butterfly;
-	redAdmiral: (paint: Paint) => { wing: Piece; thorax: Piece };
-	flying: (total: number, picture?: ScenePicture) => SceneStory;
-	jumping: (total: number, picture?: ScenePicture) => SceneStory;
-	eating: (total: number, picture?: ScenePicture) => SceneStory;
+	stories: Record<string, SceneDefinition>;
+	breathMs: number;
+	direct: (
+		stage: PixiStage,
+		definition: SceneDefinition,
+		story: SceneStory,
+		timeline: SceneTimeline,
+		total: number
+	) => SceneDraw;
+	stage: (canvas: HTMLCanvasElement, height: number) => PixiStage;
+	overlays: (
+		stage: PixiStage,
+		bed: SceneBed
+	) => (
+		moment: SceneMoment,
+		caption: string,
+		anchors: SceneAnchors | undefined,
+		ground: number,
+		darkness: number
+	) => void;
+	coast: (stage: PixiStage, setting: CoastSetting) => MeadowPieces | undefined;
+	puffin: (stage: PixiStage, scale: number, catchFish: boolean) => Puffin;
+	roost: (stage: PixiStage, touchdown: number) => Roost;
+	yard: (stage: PixiStage, wall: Piece, baseY: number) => Yard;
+	supper: (stage: PixiStage) => Supper;
+	butterfly: (stage: PixiStage) => Butterfly;
+	lamb: (stage: PixiStage, scale: number, baseY: number, stance: number) => Lamb;
 	score: (
 		story: SceneStory,
 		timeline: SceneTimeline,
@@ -208,23 +216,13 @@ interface Scene {
 		speed: number
 	) => (time: number) => void;
 	ambience: (audio: SceneAudio, night: string, duration: number) => (time: number) => void;
-	paint: (scale: number) => Paint;
-	pixiStage: (canvas: HTMLCanvasElement, scale: number, gl: boolean) => PixiStage;
-	riggedLamb: (stage: PixiStage, parent: PixiNode, art: LambPieces, stance?: number) => LambRig;
-	pixiLeap: (stage: PixiStage, scale: number) => (time: number) => void;
-	surface: (canvas: HTMLCanvasElement, scale: number, mode: string) => Surface;
+	paint: (scale: number, textures: PIXI.Texture[]) => Paint;
 	coastalPieces: (paint: Paint, land: boolean) => { shore: CoastPieces; meadow?: MeadowPieces };
-	pasturePieces: (paint: Paint) => PasturePieces;
-	pasture: (paint: Paint) => {
-		behind: (put: Stamp, time: number, pan: number, zoom: number) => void;
-		front: (put: Stamp, time: number, pan: number) => void;
-	};
 	lambPieces: (paint: Paint) => LambPieces;
-	springLamb: (paint: Paint) => (put: Stamp, time: number, pan: number, zoom: number) => ScenePoint;
 }
 
 // Templates use HTML elements by default. Name the exceptions where the
-// caller needs a more specific element or the drawing contains SVG.
+// caller needs a more specific element for a template ref.
 type HTMLRefs = Record<string, HTMLElement>;
 interface Roots {
 	tile: HTMLButtonElement;
@@ -232,7 +230,7 @@ interface Roots {
 	'demo-moment': HTMLOptionElement;
 }
 interface Refs {
-	'scene-canvas': { canvas: HTMLCanvasElement; letters: HTMLElement };
+	scene: { canvas: HTMLCanvasElement; error: HTMLElement };
 	tile: HTMLRefs & { image: HTMLImageElement };
 	player: HTMLRefs & { video: HTMLVideoElement };
 	'quality-select': HTMLRefs & { select: HTMLSelectElement };
@@ -240,9 +238,4 @@ interface Refs {
 	'parents-settings': HTMLRefs & Record<'reset' | 'oneMore' | 'sleep', HTMLButtonElement>;
 	'demo-page': HTMLRefs &
 		Record<'scene' | 'total' | 'beat' | 'speed' | 'animal' | 'landscape', HTMLSelectElement>;
-	'leap-page': HTMLRefs &
-		Record<'renderer' | 'height' | 'beat', HTMLSelectElement> &
-		Record<'toggle' | 'track' | 'replay' | 'sound' | 'expand' | 'compare', HTMLButtonElement>;
-	'scene-arc': { svg: SVGSVGElement; path: SVGPathElement };
-	'scene-fish': { tail: SVGGElement };
 }

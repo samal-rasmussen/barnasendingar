@@ -51,9 +51,9 @@
 	var playNoise = BS.audio.noise;
 
 	/**
-	 * One slow breath, in through the nose and out with a small whistle. It
-	 * follows the scene-breathe animation in scene.html: 4.6 seconds, with the
-	 * chest at its highest after 40 percent.
+	 * One slow breath, in through the nose and out with a small whistle.
+	 * Match the 4.6-second cycle in the scene director. The chest reaches
+	 * its highest point about 40 percent of the way through.
 	 *
 	 * @param {AudioContext} context
 	 * @param {AudioNode} output

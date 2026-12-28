@@ -11,7 +11,6 @@ const sceneFiles = readdirSync(new URL('components/scene/', root));
 const sceneScripts = sceneFiles
 	.filter((file) => file.endsWith('.js'))
 	.map((file) => 'components/scene/' + file);
-const sceneHtml = sceneFiles.filter((file) => file.endsWith('.html'));
 const folders = ['components', 'pages'].flatMap((layer) =>
 	readdirSync(new URL(layer + '/', root), { withFileTypes: true })
 		.filter((entry) => entry.isDirectory())
@@ -61,39 +60,18 @@ test('index loads every script once, in layer order, before startup', () => {
 test('each component and page registers its own HTML when the script runs', () => {
 	for (const { path, name } of folders) {
 		const loads: string[] = [];
-		if (name === 'scene') {
-			const scripts = Array.from(new JSDOM(read('index.html')).window.document.scripts)
-				.map((script) => script.src.slice(1))
-				.filter((src) => sceneScripts.includes(src));
-			// Exercise the real order. Each SVG drawing owns a matching HTML file,
-			// with the shared layer styles registered before any overrides.
-			const document = { currentScript: { src: '' } };
-			loadRuntime(scripts, {
-				document,
-				BS: {
-					load(file: string) {
-						assert.equal(
-							document.currentScript.src.split('/').pop(),
-							file.replace(/\.html$/, '.js')
-						);
-						loads.push(file);
-					}
-				}
-			});
-			assert.equal(loads[0], 'scene.html');
-			assert.deepEqual(loads.toSorted(), sceneHtml.toSorted());
-			continue;
-		}
-		loadRuntime([path + '.js'], { BS: { load: (file: string) => loads.push(file) } });
+		const scripts =
+			name === 'scene'
+				? Array.from(new JSDOM(read('index.html')).window.document.scripts)
+						.map((script) => script.src.slice(1))
+						.filter((src) => sceneScripts.includes(src))
+				: [path + '.js'];
+		loadRuntime(scripts, { BS: { load: (file: string) => loads.push(file) } });
 		assert.deepEqual(loads, [name + '.html'], path + '.js');
 	}
 });
 
-const files = folders.flatMap(({ path, name }) => {
-	const paths =
-		name === 'scene' ? sceneHtml.map((file) => 'components/scene/' + file.slice(0, -5)) : [path];
-	return paths.map((path) => ({ path, html: JSDOM.fragment(read(path + '.html')) }));
-});
+const files = folders.map(({ path }) => ({ path, html: JSDOM.fragment(read(path + '.html')) }));
 test('template IDs are globally unique', () => {
 	const owners = new Map<string, string>();
 	for (const { path, html } of files) {
@@ -114,8 +92,7 @@ test('icon references resolve to symbols in the sprite', () => {
 		for (const template of html.querySelectorAll('template')) {
 			for (const use of template.content.querySelectorAll('use')) {
 				const href = use.getAttribute('xlink:href');
-				// The scene also reuses its own drawings.
-				if (href?.startsWith('#icon-')) assert.ok(icons.has(href), `${path}: unknown icon ${href}`);
+				assert.ok(href && icons.has(href), `${path}: unknown icon ${href}`);
 			}
 		}
 	}

@@ -1,19 +1,21 @@
 // @ts-check
 /**
- * @typedef {{prints:PixiNode,shadow:PixiNode,back:PixiNode,row:PixiNode,next:PixiNode,spray:PixiNode,
- * fish:(layer:PixiNode)=>PixiNode,swish:(degrees:number)=>void}} Supper
+ * @typedef {{root:PIXI.Container,tail:PIXI.Sprite}} Fish
+ * @typedef {{prints:PIXI.Container,shadow:PIXI.Container,back:PIXI.Container,row:PIXI.Container,next:PIXI.Container,
+ * print:(at:ScenePoint,scale:number)=>void, fish:(layer:PIXI.Container)=>Fish,
+ * splash:(x:number,y:number,t:number)=>void}} Supper
  */
 (function (window) {
 	'use strict';
 	/** @type {SceneBS} */
 	var BS = window.BS;
 
-	BS.scene.supper = function (picture) {
-		var paint = picture.detail,
-			sprite = picture.stage.sprite,
-			group = picture.stage.group;
-		var world = picture.world,
-			front = picture.front;
+	BS.scene.supper = function (stage) {
+		var paint = stage.detail,
+			sprite = stage.sprite,
+			group = stage.group;
+		var world = stage.world,
+			front = stage.front;
 		// Low bank with a burrow cut into the turf, behind the straw bed.
 		sprite(
 			world,
@@ -90,42 +92,50 @@
 			);
 			b.path('M8-1L21-9M8 0L21 8', null, '#b0f5e5', 2.6);
 		});
-		var back = group(front),
-			row = group(front),
-			next = group(front),
-			spray = group(front);
-		sprite(
-			spray,
-			paint(132, 60, 66, 56, function (b) {
-				b.path(
-					'M-38-28Q-57-41-48-48Q-38-54-38-28M26-20Q27-57 39-49Q47-41 26-20M51-8Q60-27 64-20Q67-13 51-8',
-					'#cbffff'
-				);
-				b.dot(-58, -16, 4.5, 4.5, '#f2fffb');
-				b.dot(16, -52, 3, 3, '#f2fffb');
-			})
-		);
-		/** @type {PixiNode} */
-		var tail;
+		var back = group(front, 0, 0, 'back row'),
+			row = group(front, 0, 0, 'front row'),
+			next = group(front, 0, 0, 'toss'),
+			spray = group(front, 0, 0, 'spray');
+		var drop = stage.paint(16, 28, 8, 14, function (b) {
+			b.path('M0 12Q-12-11 0-12Q12-11 0 12Z', '#cbffff');
+			b.dot(-2, -7, 2, 2, '#ffffff');
+		});
+		// Offsets are relative to the fish. Smaller drops break away first.
+		var drops = [
+			[-56, 45, 0.8],
+			[26, 53, 1],
+			[62, 26, 0.6],
+			[-32, 31, 0.42],
+			[48, 41, 0.39]
+		].map(function (path) {
+			return { node: sprite(spray, drop, 0, 0, path[2]), x: path[0], height: path[1] };
+		});
 		return {
 			prints: prints,
 			shadow: shadow,
 			back: back,
 			row: row,
 			next: next,
-			spray: spray,
-			fish: function (layer) {
-				var fish = group(layer);
-				if (layer === prints) sprite(fish, print);
-				else {
-					var tip = sprite(fish, fin, 14, -21);
-					if (layer === next) tail = tip;
-					sprite(fish, body);
-				}
-				return fish;
+			print: function (at, size) {
+				sprite(prints, print, at.x, at.y, size);
 			},
-			swish: function (degrees) {
-				tail.rotation = (degrees * Math.PI) / 180;
+			fish: function (layer) {
+				var fish = group(layer, 0, 0, 'fish');
+				var tail = sprite(fish, fin, 14, -21);
+				sprite(fish, body);
+				return { root: fish, tail: tail };
+			},
+			splash: function (x, y, t) {
+				spray.visible = t > 0 && t < 1;
+				if (!spray.visible) return;
+				spray.position.set(x, y - 16);
+				for (var i = 0; i < drops.length; i++) {
+					var d = drops[i];
+					var u = BS.scene.motion.part(t, 0.026 * i, 0.88 - 0.045 * i);
+					d.node.position.set(d.x * (0.33 + u), -4 * d.height * u * (1 - u));
+					d.node.rotation = Math.atan2(d.x, 4 * d.height * (1 - 2 * u));
+					d.node.alpha = BS.scene.motion.pulse(u, 0, 0.22, 1);
+				}
 			}
 		};
 	};

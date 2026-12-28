@@ -1,7 +1,7 @@
 // @ts-check
-/** @typedef {{node:PixiNode,beat:(t:number,perch:number)=>void}} Butterfly */
+/** @typedef {{node:PIXI.Container,beat:(t:number,perch:number)=>void}} Butterfly */
 /**
- * @typedef {{steps:PixiNode,home:PixiNode,lights:PixiNode,grass:PixiNode,lamb:(stance:number)=>Lamb,wall:(x:number,scale:number)=>PixiNode}} Yard
+ * @typedef {{steps:PIXI.Container,home:PIXI.Container,lights:PIXI.Container,scatter:(x:number,y:number,scale:number,t:number)=>void,wall:(layer:PIXI.Container,scale:number)=>PIXI.Container}} Yard
  */
 (function (window) {
 	'use strict';
@@ -11,7 +11,8 @@
 
 	// Admirálur (Vanessa atalanta). Keep the orange-red bands and
 	// white forewing spots legible even when the wings nearly meet.
-	BS.scene.redAdmiral = function (paint) {
+	/** @param {Paint} paint */
+	function redAdmiral(paint) {
 		var wing = paint(38, 47, 3, 39, function (b) {
 			b.path(
 				'M0-6Q0-27 26-36Q33-38 32-30L31-23Q33-16 24-13Q29-5 23 1Q17 8 5 4Q0 2 0-6Z',
@@ -37,12 +38,11 @@
 			b.dot(-1, -16, 1.4, 1.4, '#fff5bf');
 		});
 		return { wing: wing, thorax: thorax };
-	};
+	}
 
-	/** @param {PixiStage} stage @param {PixiNode} field @param {Paint} paint */
-	BS.scene.butterfly = function (stage, field, paint) {
-		var art = BS.scene.redAdmiral(paint);
-		var insect = stage.group(field);
+	BS.scene.butterfly = function (stage) {
+		var art = redAdmiral(stage.detail);
+		var insect = stage.group(stage.front, 0, 0, 'admiral');
 		var left = stage.group(insect),
 			right = stage.group(insect);
 		stage.sprite(left, art.wing);
@@ -61,10 +61,10 @@
 
 	// Black boards, a stone footing and a deep, irregular turf edge over
 	// the white bargeboards. The two lamps are in front of the dusk wash.
-	/** @param {ScenePicture} picture @param {PixiNode} home @param {PixiNode} lights */
-	function house(picture, home, lights) {
-		var paint = picture.detail,
-			sprite = picture.stage.sprite;
+	/** @param {PixiStage} stage @param {PIXI.Container} home @param {PIXI.Container} lights */
+	function house(stage, home, lights) {
+		var paint = stage.detail,
+			sprite = stage.sprite;
 		var cream = '#fff3d5',
 			dark = '#282a3b';
 		sprite(
@@ -163,84 +163,49 @@
 		);
 	}
 
-	BS.scene.yard = function (picture, scale, baseY) {
-		var group = picture.stage.group,
-			sprite = picture.stage.sprite;
-		if (!picture.wall) throw new Error('Missing meadow');
-		var stoneWall = picture.wall;
-		var steps = group(picture.world);
-		var home = group(picture.world);
-		var lights = group(picture.front);
-		house(picture, home, lights);
-
-		var grass = group(picture.front);
-		sprite(
-			grass,
-			picture.paint(170, 58, 85, 48, function (b) {
-				for (var i = 0; i < 14; i++) {
-					var side = i % 2 ? 1 : -1;
-					b.dot(
-						side * (20 + i * 4.2),
-						-4 - ((i * 17) % 35),
-						3,
-						7,
-						i % 3 ? '#578438' : '#fff1a1',
-						side * (1.3 - 0.08 * i)
-					);
-				}
-			})
-		);
-		/** @param {number} stance */
-		function makeLamb(stance) {
-			var lamb = BS.scene.riggedLamb(
-				picture.stage,
-				picture.front,
-				BS.scene.lambPieces(picture.detail),
-				stance
-			);
-			picture.actor = lamb.root;
-			var butterfly = BS.scene.butterfly(picture.stage, picture.front, picture.detail);
-			var insect = butterfly.node;
-			picture.animate.push(function (a) {
-				var f = a.frame;
-				// The red admiral flies by day. Leave the next landing for the bleat.
-				var visit = f.action === 'rest' && f.done % 3 === 1 && a.night === 0;
-				var t = f.time / 1000;
-				var tickle = visit ? m.pulse(t, 1.12, 1.44, 1.88) : 0;
-				lamb.idle(a, tickle);
-				insect.visible = visit && t > 0 && t < 2.94;
-				if (!insect.visible) return;
-				var nose = lamb.nose();
-				var perch = m.ease(m.part(t, 0.42, 0.72)) * (1 - m.ease(m.part(t, 1.7, 0.61)));
-				var flight = 1 - perch;
-				insect.position.set(
-					nose.x + scale * flight * (98 + 39 * Math.cos(t * 4)),
-					nose.y - scale * flight * (58 + 28 * Math.sin(t * 5) + 27 * t)
-				);
-				insect.rotation = 0.53 * perch - 0.32 * flight;
-				insect.alpha = m.ease(m.part(t, 0, 0.4)) * (1 - m.ease(m.part(t, 2.26, 0.65)));
-				insect.scale.set(scale * (0.74 + 0.16 * perch));
-				butterfly.beat(t, perch);
-				if (insect.alpha > 0) lamb.watch(insect);
+	BS.scene.yard = function (stage, stoneWall, baseY) {
+		var group = stage.group,
+			sprite = stage.sprite;
+		var steps = group(stage.world, 0, 0, 'walls');
+		var home = group(stage.world, 0, 0, 'home');
+		var lights = group(stage.front);
+		house(stage, home, lights);
+		// Reuse the same tufts on both impacts. Each blade has its own
+		// launch time and arc, with the rear pair following the hind feet.
+		var grass = group(stage.front, 0, 0, 'tufts');
+		var blades = ['#578438', '#fff1a1'].map(function (colour) {
+			return stage.paint(10, 18, 5, 9, function (b) {
+				b.dot(0, 0, 2.2, 6, colour);
 			});
-			/** @type {Lamb} */
-			var animal = {
-				pose: function (pose) {
-					lamb.bound(pose, scale, baseY);
-				},
-				anchors: lamb.anchors
-			};
-			return animal;
-		}
+		});
+		/** @type {PIXI.Sprite[]} */
+		var flecks = [];
+		for (var i = 0; i < 12; i++)
+			flecks.push(sprite(grass, blades[i % 3 ? 0 : 1], 0, 0, 0.67 + 0.11 * (i % 4)));
 		return {
 			steps: steps,
 			home: home,
-			grass: grass,
 			lights: lights,
-			lamb: makeLamb,
-			wall: function (x, size) {
-				var wall = group(steps, x, baseY);
-				var stones = group(wall);
+			scatter: function (x, y, scale, t) {
+				grass.visible = t > 0 && t < 1;
+				if (!grass.visible) return;
+				grass.position.set(x, y);
+				grass.scale.set(scale);
+				for (var i = 0; i < flecks.length; i++) {
+					var node = flecks[i];
+					var side = i % 2 ? 1 : -1;
+					var u = m.part(t, (side < 0 ? 0.14 : 0) + 0.023 * (i % 4), 0.64 + 0.09 * (i % 3));
+					node.position.set(
+						side * (19 + (28 + ((i * 13) % 34)) * u),
+						-4 * u * (1 - u) * (17 + ((i * 17) % 29))
+					);
+					node.rotation = side * (0.17 + u * (1.4 + i * 0.2));
+					node.alpha = m.pulse(u, 0, 0.23, 1);
+				}
+			},
+			wall: function (layer, size) {
+				var wall = group(layer, 0, baseY);
+				var stones = group(wall, 0, 0, 'stones');
 				stones.scale.set(0.406 * size, 0.606 * size);
 				sprite(stones, stoneWall);
 				return wall;

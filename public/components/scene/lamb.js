@@ -1,126 +1,190 @@
 // @ts-check
-
 /**
- * @typedef {{x: number, phase?:number, strength?:number, height?: number, pitch?: number, reach?: number, kick?: number,
- *   gather?: number, trail?: number, crouch?: number, ears?: number, nod?: number, tuck?: number,
- *   wag?: number, scarf?: number, call?: number, expression?: 'happy' | 'open'}} LambPose
- * @typedef {{element?: HTMLElement, pose: (pose: LambPose) => void, anchors: () => SceneAnchors}} Lamb
+ * @typedef {{x:number, phase?:number, strength?:number, height?:number, pitch?:number, reach?:number,
+ *   crouch?:number, ears?:number, nod?:number, tuck?:number, wag?:number, scarf?:number,
+ *   call?:number, expression?:'happy'|'open'}} LambPose
+ * @typedef {{root:PIXI.Container, pose:(pose:LambPose)=>void, idle:(moment:SceneMoment,tickle:number)=>void,
+ *   nose:()=>PIXI.Point, watch:(target:PIXI.PointLike)=>void, anchors:()=>SceneAnchors}} Lamb
  */
 (function (window) {
 	'use strict';
 
 	/** @type {SceneBS} */
 	var BS = window.BS;
+	var m = BS.scene.motion;
+	var pulse = m.pulse;
+	var rad = Math.PI / 180;
 
-	BS.load('lamb.html');
-
-	var motion = BS.scene.motion;
-	var moveTo = motion.moveTo;
-	var pointAt = motion.pointAt;
-	var setOpacity = motion.setOpacity;
-
-	/** @param {number} lambScale @param {number} baseY @param {number} stance @returns {Lamb} */
-	BS.scene.lamb = function (lambScale, baseY, stance) {
-		var lamb = BS.templates.clone('scene-lamb');
-		var refs = lamb.refs;
-
-		/**
-		 * Two equal links turn through opposite angles. Bending the knee
-		 * shortens the leg without sliding the hoof along the ground.
-		 * @param {HTMLElement} hip @param {number} at
-		 */
-		function leg(hip, at) {
-			var drawing = BS.templates.clone('scene-leg');
-			hip.appendChild(drawing.element);
-			/** @param {number} y @param {number} angle @param {number} fold */
-			return function (y, angle, fold) {
-				var length = (-y - 10) * (1 - fold);
-				var bend = Math.acos(length / 34) * (180 / Math.PI) * (at < 0 ? 1 : -1);
-				var root = at - 0.14 * angle;
-				moveTo(hip, root, y, 1, angle + bend);
-				moveTo(drawing.refs.knee, 0, 0, 1, -2 * bend);
-				moveTo(drawing.refs.ankle, 0, 0, 1, bend);
-				return pointAt(root, y, angle, 0, length + 10);
+	BS.scene.lamb = function (stage, scale, baseY, stance) {
+		var parent = stage.front;
+		var art = BS.scene.lambPieces(stage.detail);
+		var group = stage.group;
+		var sprite = stage.sprite;
+		var shadow = group(parent);
+		sprite(shadow, art.shadow);
+		var lamb = group(parent, 0, 0, 'lamb');
+		lamb.scale.set(scale);
+		var breath = group(lamb);
+		var body = group(breath);
+		/** @type {PIXI.Container[]} */
+		var feet = [];
+		var tail = sprite(body, art.tail, -57, -8);
+		var legs = group(body);
+		// Rotate at the hip, knee and ankle. Solve for a fixed point on the
+		// ground while the chest moves back and down, then fold in free flight.
+		/** @param {boolean} front @param {boolean} near */
+		function leg(front, near) {
+			var x = (front ? 1 : -1) * stance * (near ? 1 : 0.36);
+			var hip = group(legs, x, 34);
+			var bone = art.legs[near ? 1 : 0];
+			sprite(hip, bone, 0, 0, 1.12);
+			var knee = group(hip, 0, 23);
+			sprite(knee, bone, 0, 0, 1.12);
+			var ankle = group(knee, 0, 23, 'ankle');
+			sprite(ankle, art.hoof);
+			feet.push(ankle);
+			/** @param {number} phase @param {number} strength */
+			return function (phase, strength) {
+				var offset = near ? 0 : 0.045;
+				var lift = front ? -0.1 + offset : -offset;
+				var touch = front ? 1 + offset : 1.065 - offset;
+				var air =
+					m.ease(m.between(phase, lift, lift + 0.23)) *
+					(1 - m.ease(m.between(phase, touch - 0.23, touch)));
+				var dx = x - body.x - x * Math.cos(body.rotation) + 34 * Math.sin(body.rotation);
+				var dy = -8 - body.y - x * Math.sin(body.rotation) - 34 * Math.cos(body.rotation);
+				var onGround = Math.atan2(-dx, dy);
+				var bend = Math.acos(Math.min(1, Math.sqrt(dx * dx + dy * dy) / 46));
+				var reach = front ? (near ? -65 : -36) : near ? 38 : 72;
+				var tuck = front ? pulse(phase, -0.09, 0.12, 0.46) : pulse(phase, 0.59, 0.84, 1.04);
+				// Fold the feet under the body while they pass the nearest stones.
+				strength *= 0.37 + 0.63 * pulse(phase, 0.04, 0.48, 0.96);
+				var swing = (reach * strength * (1 - tuck) + (front ? 24 : -17) * tuck) * rad;
+				var angle = onGround * (1 - air) + swing * air;
+				// The last pair is still tucked above the grass at first contact.
+				var liftFoot = front
+					? pulse(phase, lift, 0, 0.16)
+					: pulse(phase, 0.86, 0.98, touch) + offset * 8 * pulse(phase, lift, 0.03, 0.19);
+				bend = (front ? 1 : -1) * (bend * (1 - air) + (0.14 + 0.92 * tuck) * air + 0.56 * liftFoot);
+				hip.rotation = angle + bend - body.rotation;
+				knee.rotation = -2 * bend;
+				ankle.rotation = bend - onGround * (1 - air) + air * (front ? 0.6 : 0.22);
 			};
 		}
-		var hind = leg(refs.hind, -stance);
-		var fore = leg(refs.fore, stance - 4);
-		var farHind = leg(refs.farHind, -0.39 * stance);
-		var farFore = leg(refs.farFore, 0.3 * stance);
-		var x = 0,
-			height = 0,
-			headAngle = 0;
-		var head = { x: 0, y: 0 };
-		var front = head,
-			back = head;
+		var farHind = leg(false, false),
+			farFront = leg(true, false);
+		var hind = leg(false, true),
+			front = leg(true, true);
+		var fleece = group(body);
+		sprite(fleece, art.coat);
+		var neck = group(body, 37, -27);
+		var scarf = group(neck, -3, 25);
+		sprite(scarf, art.scarf).name = 'scarf';
+		var bell = sprite(scarf, art.bell, 17, 14);
+		bell.name = 'bell';
+		var tilt = group(neck);
+		var head = group(tilt, 12, -16, 'head');
+		sprite(head, art.head);
+		var ear = sprite(head, art.ear, -25, -15);
+		var eye = group(head, 2, -8);
+		var open = group(eye);
+		sprite(open, art.eye);
+		var pupil = sprite(open, art.pupil, 0, 0, 0.88);
+		var happy = sprite(eye, art.happy);
+		var shut = sprite(eye, art.happy);
+		shut.rotation = Math.PI;
+		shut.name = 'shut';
+		shut.visible = false;
+		var smiling = false;
+		var resting = 0;
+		var glance = 0;
+		var tailAngle = 0,
+			earAngle = 0,
+			bellAngle = 0;
+		var jaw = group(head, 39, 18);
+		sprite(jaw, art.mouth);
+		var nose = new window.PIXI.Point(51, -1);
+		var perch = new window.PIXI.Point(),
+			gaze = new window.PIXI.Point();
+		var centre = new window.PIXI.Point(),
+			sole = new window.PIXI.Point(0, 8);
 
-		/** @param {LambPose} pose */
-		function bound(pose) {
-			x = pose.x;
-			height = pose.height || 0;
-			var pitch = pose.pitch || 0;
-			var reach = pose.reach || 0;
-			var kick = pose.kick || 0;
-			var crouch = pose.crouch || 0;
-			var tuck = pose.tuck || 0;
-			var ears = pose.ears || 0;
-			var gather = pose.gather || 0;
-			var trail = pose.trail || 0;
-			var call = pose.call || 0;
-			var fold = motion.ease(motion.part(tuck, 0.55, 0.45));
-			var hip = -44 + 16 * crouch + 23 * tuck - 8 * fold;
-
-			refs.lamb.classList.toggle('scene-happy', pose.expression === 'happy');
-			moveTo(refs.shadow, x, baseY + 2, lambScale * (1 - 0.003 * height + 0.1 * crouch));
-			setOpacity(refs.shadow, 1 - 0.005 * height);
-			moveTo(refs.lamb, x, baseY - height, lambScale);
-			// The front knees come up before take-off. The hocks fold on the
-			// way down and only straighten after the forefeet touch.
-			farHind(hip, 44 * kick - 13 * trail - 40 * fold, 0.36 * trail + 0.08 * kick);
-			farFore(hip, -37 * reach + 12 * gather + 37 * fold, 0.43 * gather + 0.1 * reach);
-			back = hind(hip, 68 * kick - 16 * trail - 51 * fold, 0.52 * trail);
-			front = fore(hip, -63 * reach + 17 * gather + 46 * fold, 0.62 * gather);
-
-			// Pitch about the fleece, not the ground between the hooves.
-			var chest = -70 + 15 * crouch + 34 * tuck;
-			moveTo(
-				refs.coat,
-				0,
-				chest,
-				1 + 0.09 * crouch + 0.05 * reach,
-				pitch,
-				1 - 0.13 * crouch - 0.08 * tuck
-			);
-			head = pointAt(
-				0,
-				chest,
-				pitch,
-				32 + 9 * reach + 7 * tuck,
-				-37 + 5 * crouch + 21 * tuck - 4 * call
-			);
-			headAngle = (pose.nod || 0) + 0.45 * pitch + 23 * tuck;
-			moveTo(refs.head, head.x, head.y, 1, headAngle);
-			moveTo(refs.mouth, 35, 19, call);
-			moveTo(refs.ear, -16, -15, 1, ears - 28 * tuck);
-			moveTo(refs.scarf, 14, -32, 1 + 0.26 * reach, (pose.scarf || 0) + 0.22 * ears - 13 * tuck);
-			moveTo(refs.tail, -53, -15, 1, 0.48 * ears - 18 * kick - 38 * tuck + (pose.wag || 0));
-		}
-
-		/** @param {ScenePoint} local */
-		function onBody(local) {
-			return { x: x + local.x * lambScale, y: baseY - height + local.y * lambScale };
-		}
 		return {
-			element: lamb.element,
-			pose: bound,
+			root: lamb,
 			anchors: function () {
 				return {
-					origin: { x: x, y: baseY - height },
-					joint: onBody(head),
-					eye: onBody(pointAt(head.x, head.y, headAngle, 8, -7)),
-					contact: onBody(front),
-					hind: onBody(back)
+					origin: parent.toLocal(centre, lamb),
+					joint: parent.toLocal(centre, head),
+					eye: parent.toLocal(centre, eye),
+					contact: parent.toLocal(sole, feet[3]),
+					hind: parent.toLocal(sole, feet[2])
 				};
+			},
+			pose: function (p) {
+				var height = p.height || 0;
+				var lift = height / (153 * scale);
+				var compress = p.crouch || 0;
+				var pitch = p.pitch || 0;
+				var call = p.call || 0;
+				var tuck = p.tuck || 0;
+				var phase = p.phase === undefined ? -1 : p.phase;
+				var strength = p.strength === undefined ? 1 : p.strength;
+				var fold = m.ease(m.part(tuck, 0.2, 0.8));
+				lamb.position.set(p.x, baseY - height);
+				lamb.scale.set(scale);
+				shadow.position.set(p.x, baseY + 2);
+				shadow.scale.set(scale * (1 - 0.38 * lift), scale * (1 - 0.29 * lift));
+				shadow.alpha = 0.39 - 0.29 * lift;
+				body.position.set(-6 * compress, -85 + 14 * compress + 34 * tuck);
+				body.rotation = pitch * rad;
+				fleece.scale.set(
+					1 + 0.087 * compress + 0.04 * lift + 0.055 * tuck,
+					1 - 0.14 * compress - 0.085 * tuck
+				);
+				// Draw the last curl of each folded knee up under the fleece at bedtime.
+				legs.y = -8 * m.ease(m.part(tuck, 0.77, 0.23));
+				farHind(phase, strength);
+				farFront(phase, strength);
+				hind(phase, strength);
+				front(phase, strength);
+				neck.position.set(37 - 4 * fold, -27 + 5 * compress + 15 * tuck);
+				head.position.set(12 + 5 * (p.reach || 0), -16 - 4 * call + 4 * compress + 13 * tuck);
+				head.rotation = rad * ((p.nod || 0) - 0.4 * pitch + 26 * tuck);
+				tailAngle = rad * (14 + (p.wag || 0) - 32 * tuck + 9 * lift);
+				scarf.rotation = rad * (0.1 * (p.scarf || 0) + 9 * tuck);
+				bellAngle = rad * (-pitch * 1.12 + 13 * compress + 12 * fold);
+				earAngle = rad * ((p.ears || 0) - 28 * tuck + 8 * call);
+				resting = tuck;
+				// Look down to judge the wall, then toward the landing as the body tips.
+				glance = 1.9 * Math.sin(rad * ((p.nod || 0) * 3 + pitch * 2));
+				smiling = p.expression === 'happy' || call > 0.3 || compress > 0.74;
+				jaw.visible = call > 0;
+				jaw.scale.set(1, call);
+			},
+			idle: function (a, tickle) {
+				var t = a.seconds;
+				var awake = 1 - resting;
+				var air = awake * Math.sin(t * 4.3);
+				breath.scale.set(1 + 0.018 * a.breath, 1 + 0.046 * a.breath);
+				tilt.rotation = rad * (5 * tickle - 9 * a.peek + 1.1 * air);
+				tilt.position.set(3 * tickle, 2 * tickle - 5 * a.peek);
+				tail.rotation = tailAngle + rad * (9 * awake * Math.sin(t * 8) + 4 * tickle);
+				bell.rotation = bellAngle + rad * (6 * air - 5 * tickle);
+				ear.rotation = earAngle + rad * (3 * air + 13 * tickle);
+				shut.visible = (a.shut && a.peek < 0.15) || (!smiling && a.blink > 0.72 && a.peek === 0);
+				happy.visible = !shut.visible && (smiling || tickle > 0.67);
+				open.visible = !shut.visible && !happy.visible;
+				open.scale.set(1, a.peek > 0 ? 0.58 + 0.42 * a.peek : 1 - 0.8 * a.blink);
+				pupil.position.set(2, glance - 0.3);
+			},
+			nose: function () {
+				return parent.toLocal(nose, head, perch);
+			},
+			watch: function (target) {
+				// Look in the butterfly's direction in the tilted head's coordinates.
+				eye.toLocal(target, parent, gaze);
+				var distance = Math.max(1, Math.sqrt(gaze.x * gaze.x + gaze.y * gaze.y));
+				pupil.position.set((3.2 * gaze.x) / distance, (2.4 * gaze.y) / distance);
 			}
 		};
 	};

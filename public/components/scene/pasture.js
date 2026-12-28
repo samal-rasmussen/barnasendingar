@@ -2,7 +2,6 @@
 /**
  * @typedef {{cloud:Piece, cliffs:Piece, boat:Piece, ripple:Piece, gull:Piece}} CoastPieces
  * @typedef {{field:Piece, wall:Piece, bank:Piece, bunches:Piece[]}} MeadowPieces
- * @typedef {CoastPieces & MeadowPieces & {sky:Piece}} PasturePieces
  */
 (function (window) {
 	'use strict';
@@ -19,54 +18,6 @@
 		};
 	}
 
-	/** @param {Paint} paint @param {()=>number} random */
-	function daylight(paint, random) {
-		return paint(960, 380, 0, 0, function (b) {
-			var ctx = b.ctx;
-			ctx.fillStyle = b.wash(0, 270, ['#57afd3', '#95d7e1', '#ffe9b4', '#ffc48a']);
-			ctx.fillRect(0, 0, 960, 380);
-			var glow = ctx.createRadialGradient(747, 119, 22, 747, 119, 245);
-			glow.addColorStop(0, '#fff6ad');
-			glow.addColorStop(0.34, 'rgba(255,215,124,.62)');
-			glow.addColorStop(1, 'rgba(255,197,116,0)');
-			b.dot(747, 119, 245, 245, glow);
-			b.dot(747, 119, 46, 46, '#fffac8');
-			b.path(
-				'M0 250L218 130L307 159L331 157L387 180L447 188L526 221L671 203L705 215L843 180L960 218V289H0Z',
-				'#abb5ad'
-			);
-			b.path(
-				'M0 258L291 184L402 199L438 216L509 226L543 244L696 233L805 160L960 126V277H0Z',
-				'#7999a0'
-			);
-			b.path(
-				'M461 262L569 256L586 245L637 243L673 227L687 226L718 198L775 187L861 131L960 135V272Z',
-				'#64879a'
-			);
-			ctx.fillStyle = b.wash(260, 372, ['#a2d8d0', '#4db1be', '#218395']);
-			ctx.fillRect(0, 260, 960, 120);
-			for (var i = 0; i < 210; i++) {
-				var y = 261 + random() * 103;
-				b.dot(
-					960 * random(),
-					y,
-					3 + random() * 23,
-					0.3 + random() * 0.96,
-					i % 2 ? 'rgba(230,255,240,.38)' : 'rgba(35,119,146,.24)'
-				);
-			}
-			for (i = 0; i < 70; i++) {
-				y = 260 + random() * 85;
-				b.dot(
-					747 + (random() - 0.5) * (32 + 1.9 * (y - 260)),
-					y,
-					random() * 17,
-					0.3 + random() * 1.5,
-					'rgba(255,245,174,.72)'
-				);
-			}
-		});
-	}
 	/** @param {Paint} paint @returns {CoastPieces} */
 	function headlands(paint) {
 		var cloud = paint(305, 86, 0, 0, function (b) {
@@ -243,8 +194,9 @@
 
 		return { cloud: cloud, cliffs: cliffs, boat: boat, ripple: ripple, gull: gull };
 	}
-	/** @param {Paint} paint @param {()=>number} random @param {number} width @returns {MeadowPieces} */
-	function meadow(paint, random, width) {
+	/** @param {Paint} paint @param {()=>number} random @returns {MeadowPieces} */
+	function meadow(paint, random) {
+		var width = BS.scene.width;
 		var field = paint(width, 234, 0, 0, function (b) {
 			// Leave a smooth strip of grazed turf under the hooves and walls.
 			b.path('M0 12Q162 7 321 44T718 53Q882 11 1001 25T1410 8V234H0Z', '#599758');
@@ -416,91 +368,11 @@
 	}
 
 	// The interludes have a changing sky and only the land stories need grass.
-	// Paint just the visible width unless the benchmark pans across the hillside.
 	BS.scene.coastalPieces = function (paint, land) {
 		var random = pattern();
 		return {
 			shore: headlands(paint),
-			meadow: land ? meadow(paint, random, 960) : undefined
+			meadow: land ? meadow(paint, random) : undefined
 		};
-	};
-
-	BS.scene.pasturePieces = function (paint) {
-		var random = pattern();
-		var sky = daylight(paint, random);
-		var shore = headlands(paint);
-		var grass = meadow(paint, random, 1410);
-		return {
-			sky: sky,
-			cloud: shore.cloud,
-			cliffs: shore.cliffs,
-			boat: shore.boat,
-			ripple: shore.ripple,
-			gull: shore.gull,
-			field: grass.field,
-			wall: grass.wall,
-			bank: grass.bank,
-			bunches: grass.bunches
-		};
-	};
-
-	/** @param {Paint} paint */
-	BS.scene.pasture = function (paint) {
-		var art = BS.scene.pasturePieces(paint);
-		/** @param {Stamp} put @param {number} t seconds @param {number} pan @param {number} zoom */
-		function behind(put, t, pan, zoom) {
-			put(art.sky, 0, 0);
-			put(art.cloud, 62 - 3 * t, 56, 1, -2, 0.84);
-			put(art.cloud, 774 - 2 * t, 18, 0.75, 0, 0.8);
-			put(art.cloud, 502 - 5 * t, 136, 0.47, 0, 0.78);
-			put(art.cliffs, -pan * 0.19, 46);
-			put(
-				art.boat,
-				602 - t * 7 - pan * 0.24,
-				303 + 2 * Math.sin(t * 2.7),
-				0.68,
-				4 * Math.sin(t * 2)
-			);
-			for (var i = 0; i < 12; i++)
-				put(
-					art.ripple,
-					490 + i * 17 + Math.sin(t + i) * 12,
-					271 + i * 5.8,
-					0.32 + (i % 4) * 0.18,
-					0,
-					0.45 + 0.4 * Math.sin(t * 2.5 + i * 7)
-				);
-			for (i = 0; i < 3; i++)
-				put(
-					art.gull,
-					525 - i * 41 + t * 8 - pan * 0.13,
-					95 + i * 23 + 8 * Math.sin(t + i),
-					0.49 - i * 0.06,
-					-8,
-					1,
-					0.5 * Math.sin(t * 4 + i)
-				);
-			put(art.field, 480 - (480 + pan) * zoom, 310, zoom);
-			put(art.wall, 480 + (640 - pan - 480) * zoom, 310 + 128 * zoom, zoom);
-		}
-		/** @param {Stamp} put @param {number} t @param {number} pan */
-		function front(put, t, pan) {
-			var shift = pan * 1.38;
-			put(art.bank, -shift, 430);
-			put(art.bank, 547 - shift, 430);
-			put(art.bank, 1094 - shift, 430);
-			for (var i = 0; i < 21; i++) {
-				var x = i * 78 + 34 + 22 * Math.sin(i * 18) - shift;
-				if (x > -60 && x < 1020)
-					put(
-						art.bunches[(i + Math.floor(i / 4)) % 3],
-						x,
-						529 + 10 * Math.sin(14 * i),
-						0.86 + 0.24 * Math.cos(i * 23),
-						8 * Math.sin(i * 7 + t * 2)
-					);
-			}
-		}
-		return { behind: behind, front: front };
 	};
 })(window);

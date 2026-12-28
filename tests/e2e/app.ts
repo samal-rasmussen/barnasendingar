@@ -100,7 +100,7 @@ const sleepTexts = {
 
 /** The caption of a sleeping scene, over the video or on the sleep page. */
 export const sleepText = (page: Page, scene: keyof typeof sleepTexts = 'puffin') =>
-	page.getByText(sleepTexts[scene]);
+	page.locator('.scene').getByRole('img', { name: sleepTexts[scene] });
 
 /** The time limit's settings, code and trip as the app stored them. */
 export const storedLimit = (page: Page) =>

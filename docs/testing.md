@@ -16,7 +16,7 @@ Test pages end to end. Exercise CSS-only components where they appear. For a new
 
 ## Make a wrong result easy to see
 
-Choose an observation that would survive a rewrite. For the lamb's jump, measure whether the hooves clear the wall. Leave the exact joint angles and SVG paths free to change.
+Choose an observation that would survive a rewrite. For the lamb's jump, measure whether the hooves clear the wall. Leave the exact joint angles and textures free to change.
 
 - **Give competing answers different values.** Keep `id` and `mediaId` distinct in the [fixture catalogue](../tests/fixtures/shows.json). Otherwise a player using the wrong field still requests the expected playlist. For [return focus](../tests/e2e/focus.spec.ts), leave the first episode unwatched and advance from the second to the third. Now fallback focus would land on the wrong tile.
 - **Keep the expectation independent.** Give each unit test fresh mutable data. Check [catalogue order](../tests/unit/data.test.ts) against explicit titles. Comparing the result to the input array can pass even if the app reverses it in place. Use `plain()` for JSON-compatible values crossing the sandbox boundary.
@@ -34,7 +34,7 @@ Prefer a locator assertion or `expect.poll()` over a fixed delay. For a timed tr
 
 - **JS timers and frames.** Call [`pauseClock(page)`](../tests/fixtures/clock.ts) before starting the action. Advance with `page.clock.runFor(ms)`. E2E scenes run at 100× by default. Advance past the interlude before calling `endVideo(page)`, which waits for the scene to leave.
 - **Stored timestamps.** For the two-hour rest, use `page.clock.install()` and `fastForward()` as in [the wake-up tests](../tests/e2e/limit.spec.ts). The paused clock starts near 1970, so a trip seeded with Node's `Date.now()` would exercise the clock-going-backwards rule.
-- **CSS animations and transitions** continue in real time. The [scene tests](../tests/component/scene.spec.ts) measure staggered fish landings partway through a scripted movement and count real CSS animation events to check one sound per breath. Review rhythm [at normal speed](scene-animation.md#review-adjust-replay). Check [TV quirks](tvs.md) for what Chromium cannot establish.
+- **PixiJS scenes.** Use `scene.seek(ms)` to inspect a still or `scene.draw(frame)` to check a particular action, as in the [contact tests](../tests/component/scene.spec.ts). Advance the page clock to test breathing, sound and dimming. All three follow the same player clock. CSS animations elsewhere continue in real time. Review rhythm [at normal speed](scene-animation.md#review-adjust-replay). Check [TV quirks](tvs.md) for what Chromium cannot establish.
 
 ## Keep the suite quick to run and easy to diagnose
 

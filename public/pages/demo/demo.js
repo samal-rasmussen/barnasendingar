@@ -76,7 +76,7 @@
 			/** @type {{ from: number, to: number, label: string }[]} */
 			var stretches = [];
 
-			if (at.scene !== undefined && at.scene !== 'leap') pick(refs.scene, at.scene);
+			if (at.scene !== undefined) pick(refs.scene, at.scene);
 			if (at.total !== undefined) pick(refs.total, at.total);
 			levels.forEach(function (name) {
 				if (typeof stored[name] === 'string') pick(refs[name], stored[name]);
@@ -255,11 +255,6 @@
 			}
 
 			function restart() {
-				if (refs.scene.value === 'leap') {
-					window.clearTimeout(addressTimer);
-					BS.router.go('leap');
-					return;
-				}
 				scene.destroy();
 				BS.dom.clear(refs.stage);
 				scene = create();

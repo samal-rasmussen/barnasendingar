@@ -43,7 +43,7 @@ const playPart = (page: Page, from: number, to: number) =>
 
 const isFullscreen = (page: Page) => page.evaluate(() => !!document.fullscreenElement);
 const lock = (page: Page) => page.getByRole('button', { name: 'Foreldur' });
-const lastPart = (page: Page) => page.getByText('Seinasti parturin');
+const lastPart = (page: Page) => scene(page).getByRole('img', { name: 'Seinasti parturin' });
 
 /**
  * Notes for every call to the video's play() whether a scene showed then.
@@ -81,7 +81,22 @@ test('a trip of two episodes plays two and ends asleep in fullscreen, then on th
 	// Slow enough to see the eye open.
 	await page.evaluate(() => (window.BS.components.scene.speed = 1));
 	await page.keyboard.press('Enter');
-	await expect(page.locator('.scene-stirring')).toHaveCount(1);
+	// The large eye opens on the parent's cream cheek.
+	await expect
+		.poll(() =>
+			page.locator('.scene canvas').evaluate((canvas: HTMLCanvasElement) => {
+				const scale = canvas.height / 540;
+				const pixels = canvas
+					.getContext('2d')!
+					.getImageData(620 * scale, 175 * scale, 80 * scale, 90 * scale).data;
+				let highlights = 0;
+				for (let i = 0; i < pixels.length; i += 4) {
+					if (pixels[i] === 255 && pixels[i + 1] === 255 && pixels[i + 2] === 255) highlights++;
+				}
+				return highlights;
+			})
+		)
+		.toBeGreaterThan(10);
 	await expect(sleepText(page)).toBeVisible();
 
 	// As the remote's back key does.
@@ -90,6 +105,25 @@ test('a trip of two episodes plays two and ends asleep in fullscreen, then on th
 	await expect(sleepText(page)).toBeVisible();
 	await expect(page.locator('video')).toHaveCount(0);
 	await expect(page).toHaveTitle('Barnasendingar');
+	expect(playlistRequests).toHaveLength(2);
+	expect(await storedTrip(page)).toMatchObject({ episodes: 2, asleep: true });
+});
+
+test('a missing PixiJS script leaves both episodes playable and the limit in force', async ({
+	page,
+	playlistRequests
+}) => {
+	await page.route('**/vendor/pixi/pixi.min.js', (route) => route.abort());
+	await setLimit(page, { unit: 'episodes', amount: 2 });
+	await withoutFullscreen(page);
+	await page.goto('/' + episodeHash(show, 'Partur 1'));
+	await expect(qualityOptions(page)).toHaveCount(3);
+	await endVideo(page);
+	await expect(heading(page)).toHaveText('Partur 2');
+	await expect(qualityOptions(page)).toHaveCount(3);
+	await endVideo(page);
+	await expect(scene(page).getByRole('status')).toHaveText('Kundi ikki vísa myndina.');
+	await expect(page.locator('video')).toHaveCount(0);
 	expect(playlistRequests).toHaveLength(2);
 	expect(await storedTrip(page)).toMatchObject({ episodes: 2, asleep: true });
 });
@@ -103,14 +137,18 @@ test('ending a trip on the last episode keeps the lamb scene through reload', as
 	await expect(qualityOptions(page)).toHaveCount(3);
 	await endVideo(page);
 	await expect(asleep).toBeVisible();
-	await expect(page.locator('.player .scene canvas')).toHaveAccessibleName('Lambið · 1 av 1');
+	await expect(page.locator('.player .scene canvas')).toHaveAccessibleName(
+		'Lambið · 1 av 1 · Lambið er komið heim og svevur.'
+	);
 
 	await page.evaluate(() => document.exitFullscreen());
 	await expect(lock(page)).toBeFocused();
 	await page.reload();
 	await expect(lock(page)).toBeFocused();
 	await expect(asleep).toBeVisible();
-	await expect(page.locator('.scene canvas')).toHaveAccessibleName('Lambið · 1 av 1');
+	await expect(page.locator('.scene canvas')).toHaveAccessibleName(
+		'Lambið · 1 av 1 · Lambið er komið heim og svevur.'
+	);
 });
 
 test('the scene shows before the first episode and between two, which then play by themselves', async ({
@@ -391,8 +429,12 @@ test('plays on as without a limit when the end of the trip cannot be saved', asy
 	await expect(sleepText(page)).toHaveCount(0);
 });
 
-const darkness = (page: Page) =>
-	page.locator('.scene-dark').evaluate((layer) => Number(getComputedStyle(layer).opacity));
+// The cream edge of the caption is dimmed along with the sleeping animal.
+const captionLight = (page: Page) =>
+	page.locator('.scene canvas').evaluate((canvas: HTMLCanvasElement) => {
+		const scale = canvas.height / 540;
+		return canvas.getContext('2d')!.getImageData(40 * scale, 49 * scale, 1, 1).data[0];
+	});
 
 /**
  * Counts the audio contexts that are open now and all that were made, and
@@ -429,7 +471,7 @@ test('the sleep page is dark and silent when the trip ended long ago', async ({ 
 	await setLimit(page, { ...limit, trip: { ...limit.trip, asleepAt: Date.now() - 10 * 60_000 } });
 	await page.goto('/');
 	await expect(sleepText(page)).toBeVisible();
-	expect(await darkness(page)).toBeGreaterThan(0.7);
+	expect(await captionLight(page)).toBeLessThan(70);
 	expect((await audio(page)).made).toBe(0);
 });
 
@@ -448,7 +490,7 @@ test('no sound exists while an episode loads, before, during and after a trip', 
 	await page.evaluate(() => document.exitFullscreen());
 	await expect(lock(page)).toBeFocused();
 	expect(await audio(page)).toMatchObject({ made: 4, open: 1 });
-	expect(await darkness(page)).toBe(0);
+	expect(await captionLight(page)).toBeGreaterThan(245);
 
 	await lock(page).click();
 	await expect(page.getByText('Loynital')).toBeVisible();

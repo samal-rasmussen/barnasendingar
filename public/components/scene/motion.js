@@ -1,6 +1,5 @@
 // @ts-check
 
-/** @typedef {HTMLElement|PixiNode} SceneLayer */
 /** @typedef {{x: number, y: number}} ScenePoint */
 /**
  * @typedef {{
@@ -9,10 +8,7 @@
  *   between: (t: number, start: number, end: number) => number,
  *   ease: (t: number) => number,
  *   curvePoint: (from: ScenePoint, control: ScenePoint, to: ScenePoint, t: number) => ScenePoint,
- *   standAt: (layer: SceneLayer, x: number, y: number, scale: number) => void,
- *   moveTo: (layer: SceneLayer, x: number, y: number, scale?: number, degrees?: number, scaleY?: number) => void,
- *   setOpacity: (layer: SceneLayer, opacity: number) => void,
- *   pointAt: (x: number, y: number, degrees: number, dx: number, dy: number, scale?: number) => ScenePoint
+ *   moveTo: (node: PIXI.DisplayObject, x:number, y:number, scale?: number, degrees?:number, scaleY?:number) => void
  * }} SceneMotion
  */
 (function (window) {
@@ -73,74 +69,13 @@
 		};
 	}
 
-	/**
-	 * Places a drawing that stands still inside its layer. moveTo() would make
-	 * it a layer of its own.
-	 *
-	 * @param {SceneLayer} drawing
-	 * @param {number} x
-	 * @param {number} y
-	 * @param {number} scale
-	 */
-	function standAt(drawing, x, y, scale) {
-		if (!('style' in drawing)) {
-			drawing.position.set(x, y);
-			drawing.scale.set(scale);
-			drawing.rotation = 0;
-			return;
-		}
-		drawing.style.transform = 'translate(' + x + 'px, ' + y + 'px) scale(' + scale + ')';
-	}
-
-	/**
-	 * @param {SceneLayer} layer
-	 * @param {number} opacity
-	 */
-	function setOpacity(layer, opacity) {
-		if (!('style' in layer)) {
-			layer.alpha = opacity;
-			return;
-		}
-		layer.style.opacity = opacity.toFixed(3);
-	}
-
-	/**
-	 * @param {SceneLayer} layer
-	 * @param {number} x
-	 * @param {number} y
-	 * @param {number=} scale
-	 * @param {number=} degrees
-	 * @param {number=} scaleY
-	 */
-	function moveTo(layer, x, y, scale, degrees, scaleY) {
-		if (!('style' in layer)) {
-			layer.position.set(x, y);
-			layer.rotation = ((degrees || 0) * Math.PI) / 180;
-			layer.scale.set(scale === undefined ? 1 : scale, scaleY);
-			return;
-		}
-		layer.style.transform =
-			'translate3d(' +
-			x.toFixed(1) +
-			'px, ' +
-			y.toFixed(1) +
-			'px, 0) rotate(' +
-			(degrees || 0).toFixed(1) +
-			'deg) scale(' +
-			(scale === undefined ? 1 : scale).toFixed(3) +
-			(scaleY === undefined ? '' : ', ' + scaleY.toFixed(3)) +
-			')';
-	}
-
-	/** Map a point on a moving joint into its parent's coordinates.
-	 * @param {number} x @param {number} y @param {number} degrees
-	 * @param {number} dx @param {number} dy @param {number} [scale]
-	 */
-	function pointAt(x, y, degrees, dx, dy, scale) {
-		var angle = (degrees * Math.PI) / 180;
-		var cos = Math.cos(angle) * (scale === undefined ? 1 : scale);
-		var sin = Math.sin(angle) * (scale === undefined ? 1 : scale);
-		return { x: x + (dx * cos - dy * sin), y: y + (dx * sin + dy * cos) };
+	// Pose a joint in its parent's coordinates. A scale of zero folds a
+	// limb away. Pixi 4's setTransform would replace that zero with one.
+	/** @type {SceneMotion['moveTo']} */
+	function moveTo(node, x, y, scale, degrees, scaleY) {
+		node.position.set(x, y);
+		node.rotation = ((degrees || 0) * Math.PI) / 180;
+		node.scale.set(scale === undefined ? 1 : scale, scaleY);
 	}
 
 	/** @param {number} time @param {number} start @param {number} end */
@@ -155,18 +90,17 @@
 		ease: ease,
 		between: between,
 		curvePoint: curvePoint,
-		standAt: standAt,
-		moveTo: moveTo,
-		setOpacity: setOpacity,
-		pointAt: pointAt
+		moveTo: moveTo
 	};
 	// Private to the scripts in this folder. Pages use BS.components.scene.
 	// The other scene scripts add the drawings and playback helpers.
 	BS.scene = /** @type {SceneBS['scene']} */ ({
 		motion: motion,
+		stories: Object.create(null),
 		width: 960,
 		height: 540,
 		margin: 24,
+		breathMs: 4600,
 		maxSteps: 12
 	});
 })(window);

@@ -1,24 +1,17 @@
 // @ts-check
-/**
- * The hills stay on the horizon. Props and actors share a camera but sit
- * either side of the blue evening light. All units here are stage pixels.
- * @typedef {{frame:SceneFrame, seconds:number, night:number, shut:boolean, breath:number, peek:number, blink:number}} SceneMoment
- * @typedef {{stage:PixiStage, world:PixiNode, front:PixiNode, actor?:PixiNode, paint:Paint, detail:Paint, wall?:Piece,
- *   animate:((moment:SceneMoment)=>void)[], show:(moment:SceneMoment,day:number)=>void}} ScenePicture
- */
+/** @typedef {{water:boolean, moonX:number, cliffX:number, bankScale?:number}} CoastSetting */
 (function (window) {
 	'use strict';
 	/** @type {SceneBS} */
 	var BS = window.BS;
 	var m = BS.scene.motion;
 
-	/** @param {PixiStage} stage @param {Paint} paint @param {CoastPieces} art @param {string} name */
-	function inlet(stage, paint, art, name) {
+	/** @param {PixiStage} stage @param {Paint} paint @param {CoastPieces} art @param {CoastSetting} setting */
+	function inlet(stage, paint, art, setting) {
 		var group = stage.group,
 			sprite = stage.sprite,
-			root = stage.root;
-		var water = name === 'puffin';
-		var garden = name === 'lamb';
+			root = stage.background;
+		var water = setting.water;
 		// Wide washes need only a strip of colour. The gradients don't change with the output size.
 		/** @param {string[]} colours @param {number} stop @param {number} height */
 		function wash(colours, stop, height) {
@@ -46,7 +39,7 @@
 				b.dot(0, 0, r, r, halo);
 			});
 		}
-		var sun = group(root);
+		var sun = group(root, 0, 0, 'sun');
 		sprite(sun, light(150, '255,222,126'), 0, 0, 1.55);
 		sprite(
 			sun,
@@ -55,7 +48,7 @@
 				b.path('M-32-18Q-22-35 0-36', null, '#fffef1', 5);
 			})
 		);
-		var moon = group(root, garden ? 393 : name === 'fish' ? 679 : 431, 133);
+		var moon = group(root, setting.moonX, 133);
 		sprite(moon, light(132, '255,220,156'), 0, 0, 0.91);
 		sprite(
 			moon,
@@ -81,7 +74,7 @@
 			}
 		});
 		sprite(stars, starSet);
-		/** @type {PixiNode[]} */
+		/** @type {PIXI.Container[]} */
 		var twinkles = [];
 		var i;
 		for (i = 0; i < 8; i++) {
@@ -164,7 +157,7 @@
 				}
 			})
 		);
-		var cliffs = group(root, garden ? -53 : water ? -47 : -29, water ? 52 : 47);
+		var cliffs = group(root, setting.cliffX, water ? 52 : 47);
 		cliffs.scale.set(1, water ? 0.98 : 1);
 		sprite(cliffs, art.cliffs);
 		// A narrow line below the waterfall and a broken reflection tuck the
@@ -205,14 +198,14 @@
 		);
 		var boat = group(root);
 		sprite(boat, art.boat, 0, 0, 0.58);
-		/** @type {PixiNode[]} */
+		/** @type {PIXI.Container[]} */
 		var gulls = [];
 		for (i = 0; i < 3; i++) {
 			var bird = group(root);
 			sprite(bird, art.gull);
 			gulls.push(bird);
 		}
-		/** @type {PixiNode[]} */
+		/** @type {PIXI.Container[]} */
 		var glints = [];
 		for (i = 0; i < (water ? 20 : 8); i++) {
 			var glint = group(root, (i * 83 + 125) % 960, water ? 335 + i * 9 : 290 + i * 6);
@@ -263,8 +256,8 @@
 			sprite(lamps, lit, p[0], p[1], 0.8);
 			sprite(lamps, pane, p[0], p[1]);
 		});
-		/** @param {SceneMoment} moment @param {number} day */
-		return function (moment, day) {
+		stage.animate.push(function (moment) {
+			var day = moment.day;
 			var t = moment.seconds;
 			var dark = moment.night;
 			var low = m.pulse(day, 0.04, 0.51, 0.91);
@@ -311,16 +304,16 @@
 				gull.scale.set(0.39 - 0.048 * j, 0.34 * Math.sin(3.9 * t + j));
 				gull.alpha = 0.84 * (1 - dark);
 			}
-		};
+		});
 	}
 
-	/** @param {PixiStage} stage @param {MeadowPieces} art @param {boolean} fish */
-	function flowers(stage, art, fish) {
-		var clump = stage.group(stage.root);
-		/** @type {PixiNode[]} */
+	/** @param {PixiStage} stage @param {MeadowPieces} art @param {number} bankScale */
+	function flowers(stage, art, bankScale) {
+		var clump = stage.group(stage.foreground, 0, 0, 'meadow');
+		/** @type {PIXI.Container[]} */
 		var heads = [];
 		var i;
-		for (i = 0; i < 2; i++) stage.sprite(clump, art.bank, 547 * i, fish ? 473 : 449);
+		for (i = 0; i < 2; i++) stage.sprite(clump, art.bank, 547 * i, bankScale < 1 ? 473 : 449);
 		// Denser at the sides, low and sparse in front of the stepping stones.
 		var tufts = [
 			[18, 1, 1.05],
@@ -342,66 +335,43 @@
 		];
 		for (i = 0; i < tufts.length; i++) {
 			var tuft = tufts[i];
-			var size = tuft[2] * (fish && tuft[0] > 280 ? 0.62 : 1);
+			var size = tuft[2] * (tuft[0] > 280 ? bankScale : 1);
 			heads.push(stage.sprite(clump, art.bunches[tuft[1]], tuft[0], 545, size));
 		}
-		/** @param {number} t */
-		return function (t) {
+		stage.animate.push(function (a) {
+			var t = a.seconds;
 			for (var i = 0; i < heads.length; i++)
 				heads[i].rotation =
 					0.082 * Math.sin(i * 1.3 + t * 1.65) + 0.04 * Math.sin(t * 2.7 - i * 0.7);
-		};
+		});
 	}
 
-	BS.scene.coast = function (canvas, name, height) {
-		var scale = height / 540;
-		var stage = BS.scene.pixiStage(canvas, scale, false);
-		try {
-			var paint = BS.scene.paint(scale);
-			var layers = BS.scene.coastalPieces(paint, name !== 'puffin');
-			var horizon = inlet(stage, paint, layers.shore, name);
-			var meadow = layers.meadow;
-			if (meadow) stage.sprite(stage.root, meadow.field, 0, 310);
-			var world = stage.group(stage.root);
-			var front = stage.group(stage.root);
-			var sway = meadow ? flowers(stage, meadow, name === 'fish') : null;
-			var tint = stage.group(stage.root);
-			tint.scale.set(120, 1);
-			stage.sprite(
-				tint,
-				paint(8, 335, 0, -205, function (b) {
-					b.ctx.fillStyle = b.wash(205, 540, [
-						'rgba(35,34,97,0)',
-						'rgba(35,34,97,0.32)',
-						'rgba(30,33,83,0.54)',
-						'rgba(24,32,85,0.63)'
-					]);
-					b.ctx.fillRect(0, 205, 8, 335);
-				})
-			);
-			// Put the night wash over the land and flowers, leaving faces and lamps clear.
-			stage.root.addChild(front);
-			/** @type {((moment:SceneMoment)=>void)[]} */
-			var animate = [];
-			return {
-				stage: stage,
-				world: world,
-				front: front,
-				paint: paint,
-				detail: BS.scene.paint(scale * 2.15),
-				wall: meadow && meadow.wall,
-				animate: animate,
-				show: function (moment, day) {
-					horizon(moment, day);
-					if (sway) sway(moment.seconds);
-					tint.alpha = moment.night;
-					for (var i = 0; i < animate.length; i++) animate[i](moment);
-					stage.finish();
-				}
-			};
-		} catch (error) {
-			stage.destroy();
-			throw error;
+	BS.scene.coast = function (stage, setting) {
+		var paint = stage.paint;
+		var layers = BS.scene.coastalPieces(paint, !setting.water);
+		inlet(stage, paint, layers.shore, setting);
+		var meadow = layers.meadow;
+		if (meadow) {
+			stage.sprite(stage.background, meadow.field, 0, 310);
+			flowers(stage, meadow, setting.bankScale || 1);
 		}
+		var tint = stage.group(stage.foreground);
+		tint.scale.set(120, 1);
+		stage.sprite(
+			tint,
+			paint(8, 335, 0, -205, function (b) {
+				b.ctx.fillStyle = b.wash(205, 540, [
+					'rgba(35,34,97,0)',
+					'rgba(35,34,97,0.32)',
+					'rgba(30,33,83,0.54)',
+					'rgba(24,32,85,0.63)'
+				]);
+				b.ctx.fillRect(0, 205, 8, 335);
+			})
+		);
+		stage.animate.push(function (a) {
+			tint.alpha = a.night;
+		});
+		return meadow;
 	};
 })(window);

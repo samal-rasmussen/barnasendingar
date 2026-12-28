@@ -1,3 +1,4 @@
+import type { Page } from '@playwright/test';
 import { test, expect, scene, sleepText, storedWatched } from './app.ts';
 import { pauseClock } from '../fixtures/clock.ts';
 
@@ -8,6 +9,11 @@ test('the demo plays each trip to bedtime without using episodes or changing the
 	await pauseClock(page);
 	await page.goto('/#/demo');
 	await expect(page.getByRole('button', { name: 'Steðga' })).toBeFocused();
+	await expect(page.getByLabel('Søga').locator('option')).toHaveText([
+		'Lundin',
+		'Lambið',
+		'Fiskarnir'
+	]);
 	for (const [name, caption] of [
 		['Lundin', 'Lundin svevur. Sov væl!'],
 		['Lambið', 'Lambið er komið heim og svevur.'],
@@ -16,7 +22,7 @@ test('the demo plays each trip to bedtime without using episodes or changing the
 		await page.getByLabel('Søga').selectOption({ label: name });
 		// Arrival, three steps and bedtime at the fixture's 100× speed.
 		await page.clock.runFor(500);
-		await expect(scene(page).locator('.scene-caption')).toHaveText(caption);
+		await expect(scene(page).getByRole('img', { name: caption })).toBeVisible();
 	}
 	expect(playlistRequests).toEqual([]);
 	expect(await storedWatched(page)).toEqual({});
@@ -40,7 +46,9 @@ test('the demo can start at the last step, go back to it from sleep and leave mi
 	await page.getByRole('button', { name: 'Spæl', exact: true }).press('Enter');
 	await page.clock.runFor(200);
 	await expect(sleepText(page)).toBeVisible();
-	await expect(scene(page).getByRole('img')).toHaveAccessibleName('Lundin · 12 av 12');
+	await expect(scene(page).getByRole('img')).toHaveAccessibleName(
+		'Lundin · 12 av 12 · Lundin svevur. Sov væl!'
+	);
 
 	await moment.selectOption({ label: '12 · Á flog' });
 	await expect(scene(page)).toHaveCount(1);
@@ -80,11 +88,30 @@ test('the address keeps the frame, so a reload returns to it', async ({ page }) 
 	await expect(clock).toHaveText('0:00,000');
 });
 
+// The red contact dots are drawn inside the actual frame, in front of
+// the scene. Read their centres without depending on the canvas resolution.
+const contacts = (page: Page) =>
+	scene(page)
+		.locator('canvas')
+		.evaluate((canvas: HTMLCanvasElement) => {
+			const { width, height } = canvas;
+			const pixels = canvas.getContext('2d')!.getImageData(0, 0, width, height).data;
+			const points: number[] = [];
+			for (let i = 0; i < pixels.length; i += 4) {
+				if (pixels[i] === 255 && pixels[i + 1] === 78 && pixels[i + 2] === 54) points.push(i / 4);
+			}
+			if (!points.length) return null;
+			return {
+				x: (Math.min(...points.map((p) => p % width)) * 960) / width,
+				y: (Math.min(...points.map((p) => Math.floor(p / width))) * 540) / height
+			};
+		});
+
 test('the dock stays as it was set up, whatever frame is opened next', async ({ page }) => {
 	await page.goto('/#/demo');
 	const button = (name: string) => page.getByRole('button', { name, exact: true });
 	const speed = page.getByLabel('Ferð', { exact: true });
-	await expect(page.locator('.scene-ground')).toBeHidden();
+	expect(await contacts(page)).toBeNull();
 	await speed.selectOption('0.25');
 	await button('Hjálparlinjur').press('Enter');
 	await button('Ljóð').press('Enter');
@@ -92,12 +119,12 @@ test('the dock stays as it was set up, whatever frame is opened next', async ({ 
 	await button('Ljóðmerki').press('Enter');
 	await button('Sløkk ljóðið').press('Enter');
 
-	await page.goto('/#/demo?scene=lamb&total=3&time=0');
+	await page.goto('/#/demo?scene=lamb&total=3&time=11962');
 	await page.reload();
 	await expect(page.getByLabel('Søga')).toHaveValue('lamb');
 	await expect(speed).toHaveValue('0.25');
 	await expect(button('Hjálparlinjur')).toHaveAttribute('aria-pressed', 'true');
-	await expect(page.locator('.scene-ground')).toBeVisible();
+	expect(await contacts(page)).not.toBeNull();
 	await expect(button('Einki ljóð')).toHaveAttribute('aria-expanded', 'true');
 	await expect(page.getByLabel('Dýr')).toHaveValue('1');
 	await expect(page.getByLabel('Umhvørvi')).toHaveValue('0.75');
@@ -105,7 +132,7 @@ test('the dock stays as it was set up, whatever frame is opened next', async ({ 
 	await expect(button('Tendra ljóðið')).toBeVisible();
 	// None of it is in the address, which names the frame alone.
 	await button('Tendra ljóðið').press('Enter');
-	await expect(page).toHaveURL(/#\/demo\?scene=lamb&total=3&time=0$/);
+	await expect(page).toHaveURL(/#\/demo\?scene=lamb&total=3&time=11962$/);
 
 	// Stored settings the dock doesn't have are passed over.
 	await page.evaluate(() =>
@@ -134,14 +161,11 @@ test('pause on a jump, move by a frame and resume in slow motion', async ({ page
 	await page.clock.runFor(500);
 	expect(await read()).toBe(jump);
 	await page.getByRole('button', { name: 'Hjálparlinjur' }).press('Enter');
-	const ground = page.locator('.scene-ground');
-	await expect(ground).toBeVisible();
-	const hoof = page.locator('.scene-contact').first();
-	const placed = await hoof.boundingBox();
-	expect(placed!.y).toBeLessThan((await ground.boundingBox())!.y - 80);
+	const placed = await contacts(page);
+	expect(placed!.y).toBeLessThan(370);
 	await page.getByRole('button', { name: 'Ein mynd fram' }).press('Enter');
 	expect((await read()) - jump).toBe(17);
-	expect(await hoof.boundingBox()).not.toEqual(placed);
+	expect(await contacts(page)).not.toEqual(placed);
 	await page.getByRole('button', { name: 'Ein mynd aftur' }).press('Enter');
 	expect(await read()).toBe(jump);
 	await page.getByLabel('Ferð', { exact: true }).selectOption('0.25');
@@ -219,7 +243,9 @@ test('replaying a step plays just that step, and again from its start', async ({
 	await expect(scene(page).getByRole('img')).toHaveAccessibleName('Lambið · 1 av 3');
 	await page.clock.runFor(150);
 	await expect(button('Spæl')).toBeVisible();
-	await expect(scene(page).getByRole('img')).toHaveAccessibleName('Lambið · 2 av 3');
+	await expect(scene(page).getByRole('img')).toHaveAccessibleName(
+		'Lambið · 2 av 3 · Seinasti parturin'
+	);
 	await button('Vís stigið aftur').press('Enter');
 	await expect(scene(page).getByRole('img')).toHaveAccessibleName('Lambið · 1 av 3');
 });

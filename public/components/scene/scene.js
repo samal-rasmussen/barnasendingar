@@ -1,30 +1,6 @@
 // @ts-check
 
 /**
- * @typedef {{ origin: ScenePoint, joint: ScenePoint, eye: ScenePoint, contact: ScenePoint, hind?: ScenePoint }} SceneAnchors
- * @typedef {{ label: string, time: number }} SceneBeat
- *
- * place sets the starting pose and props for any action. Each story
- * describes its step in milliseconds, with other actions normalised.
- * @typedef {{
- *   world?: Element,
- *   field?: Element,
- *   animal?: HTMLElement,
- *   bed: { anchorX: number, ground: number, screenY: number, scale: number },
- *   ground: (done: number) => number,
- *   anchors: () => SceneAnchors,
- *   timing: SceneTiming,
- *   beats: SceneBeat[],
- *   cues: SceneCues,
- *   asleepText: string,
- *   night: string,
- *   place: (done: number) => void,
- *   arrive: (done: number, progress: number) => void,
- *   step: (done: number, time: number) => void,
- *   rest: (done: number, progress: number) => void,
- *   settle: (progress: number) => void
- * }} SceneStory
- *
  * @typedef {{
  *   element: HTMLElement,
  *   arrive: (callback?: () => void, onQuiet?: () => void) => void,
@@ -34,8 +10,6 @@
  *   destroy: () => void,
  *   timeline: SceneTimeline,
  *   beats: SceneBeat[],
- *   stepClip: (duration:number) => {draw:(time:number)=>void, fit:()=>void,
- *     freeze:(paused:boolean)=>void, cues:SceneCue[]},
  *   cueTimes: () => number[],
  *   mix: (animal:number,landscape:number)=>void,
  *   draw: (frame: SceneFrame) => void,
@@ -43,7 +17,7 @@
  *   playFrom: (time: number, rate: number, onTime: (time: number) => void, until?:number) => void,
  *   guides: (show: boolean) => void
  * }} ScenePlayer
- * @typedef {{scene: string|undefined, total: number, done: number, asleepMs?: number, quality?:SceneQuality, svg?:boolean}} SceneOptions
+ * @typedef {{scene: string|undefined, total: number, done: number, asleepMs?: number, quality?:SceneQuality}} SceneOptions
  */
 (function (window, document) {
 	'use strict';
@@ -57,7 +31,7 @@
 	var stageWidth = BS.scene.width;
 	var stageHeight = BS.scene.height;
 	var stirMs = 1500;
-	var breathMs = 4600;
+	var breathMs = BS.scene.breathMs;
 	// How long the picture takes to darken and the sound to fade.
 	var dimMs = 20000;
 
@@ -72,8 +46,7 @@
 	 *   scene is the name of the scene, the puffin's for an unknown one, total
 	 *   the steps of the whole trip and done those already taken. asleepMs is
 	 *   how long the animal has slept already, with every step done.
-	 *   quality samples frame intervals on the device. svg forces the
-	 *   original drawing for the comparison page.
+	 *   quality samples frame intervals on the device.
 	 * @returns {ScenePlayer}
 	 *   The episode page calls arrive, step and fallAsleep in sequence.
 	 *   The demo uses playFrom and seek on the same timeline. draw and
@@ -82,62 +55,24 @@
 	function scene(options) {
 		var view = BS.templates.clone('scene');
 		var element = view.element;
-		var caption = view.refs.caption;
+		var canvas = view.refs.canvas;
 		var total = Math.max(options.total, 1);
 		var done = Math.min(Math.max(options.done, 0), total);
-		/** @type {'lamb' | 'fish' | 'puffin'} */
-		var name = options.scene === 'lamb' || options.scene === 'fish' ? options.scene : 'puffin';
-		var choice = {
-			puffin: { story: BS.scene.flying, title: 'Lundin', zX: 764, zY: 212 },
-			lamb: { story: BS.scene.jumping, title: 'Lambið', zX: 301, zY: 290 },
-			fish: { story: BS.scene.eating, title: 'Fiskarnir', zX: 508, zY: 305 }
-		}[name];
+		var stories = BS.scene.stories;
+		var definition = stories[options.scene || ''] || stories.puffin;
+		var timing = definition.timing;
+		var timeline = BS.scene.timeline(total, timing);
 		var quality = options.quality;
 		var resolution = quality ? quality.height : 720;
-		/** @type {ScenePicture|undefined} */
-		var picture;
-		/** @type {TemplateView<'scene-canvas'>|undefined} */
-		var canvas;
-		/** @type {((count:number)=>void)|undefined} */
-		var setSky;
-
-		function fallback() {
-			if (picture) picture.stage.destroy();
-			picture = undefined;
-			if (canvas && canvas.element.parentNode)
-				canvas.element.parentNode.removeChild(canvas.element);
-			canvas = undefined;
-			view.refs.camera.style.transform = '';
-			setSky = BS.scene.landscape(view.refs.landscape, view.refs.shade, total);
-			var drawing = choice.story(total);
-			if (drawing.field) BS.dom.replace(view.refs.field, drawing.field);
-			if (drawing.world) BS.dom.replace(view.refs.world, drawing.world);
-			if (drawing.animal) BS.dom.replace(view.refs.animal, drawing.animal);
-			return drawing;
-		}
-		function build() {
-			// The comparison page also needs the original SVG performance as a baseline.
-			// Pixi's standalone vendor bundle exposes an untyped global.
-			if (!options.svg && /** @type {any} */ (window).PIXI) {
-				try {
-					canvas = BS.templates.clone('scene-canvas');
-					picture = BS.scene.coast(canvas.refs.canvas, name, resolution);
-					var drawing = choice.story(total, picture);
-					motion.moveTo(canvas.refs.letters, choice.zX, choice.zY, 1.45);
-					view.refs.landscape.appendChild(canvas.element);
-					return drawing;
-				} catch (error) {
-					BS.logError('Could not prepare the Canvas interlude. Using SVG.', error);
-				}
-			}
-			return fallback();
-		}
-		var drawing = build();
-		var timing = drawing.timing;
-		var timeline = BS.scene.timeline(total, timing);
-		var lastDone = -1;
-		var lastAction = '';
+		/** @type {PixiStage|undefined} */
+		var stage;
+		/** @type {SceneStory|undefined} */
+		var story;
+		/** @type {SceneDraw|undefined} */
+		var drawFrame;
 		var guides = false;
+		var label = '';
+
 		// What runs now: a movement or a pause. Only one at a time.
 		/** @type {number | undefined} */
 		var timer;
@@ -163,12 +98,29 @@
 		// On the LG the output is disconnected but the context is reusable.
 		// A stopped scene can never start sound again on a stray key press.
 		function cutAudio() {
-			window.clearTimeout(quietTimer);
 			window.clearTimeout(fadeTimer);
 			if (sound) sound.stop();
 			else if (audio) audio.stop();
 			sound = null;
 			audio = null;
+		}
+
+		function releaseStage() {
+			if (stage) stage.destroy();
+			stage = undefined;
+			story = undefined;
+			drawFrame = undefined;
+		}
+
+		// Stop the sound and drawing, but keep the handoff and completion
+		// timers. A drawing error must never block an episode or undo bedtime.
+		/** @param {unknown} error */
+		function failed(error) {
+			BS.logError('Could not draw the PixiJS interlude.', error);
+			cutAudio();
+			releaseStage();
+			canvas.hidden = true;
+			view.refs.error.hidden = false;
 		}
 
 		function unlock() {
@@ -180,7 +132,7 @@
 			if (!audio) {
 				var session = BS.audio.open(animalVolume, landscapeVolume);
 				audio = session;
-				atmosphere = BS.scene.ambience(session, drawing.night, timeline.duration);
+				atmosphere = BS.scene.ambience(session, definition.night, timeline.duration);
 				unlock();
 			}
 			return audio;
@@ -195,14 +147,8 @@
 			var height = element.clientHeight;
 			var scale = Math.min(width / stageWidth, height / stageHeight);
 			if (scale > 0) {
-				view.refs.stage.style.transform =
-					'translate(' +
-					(width - stageWidth * scale) / 2 +
-					'px, ' +
-					(height - stageHeight * scale) / 2 +
-					'px) scale(' +
-					scale +
-					')';
+				canvas.style.width = stageWidth * scale + 'px';
+				canvas.style.height = stageHeight * scale + 'px';
 			}
 		}
 
@@ -216,163 +162,70 @@
 			}
 		}
 
-		/**
-		 * The camera holds one horizontal anchor and frames a ground line at
-		 * the chosen height. Home and animal straddle the tint so both layers
-		 * receive the same transform. The distant hills stay still.
-		 * @param {number} progress
-		 */
-		function camera(progress) {
-			var bed = drawing.bed;
-			var t = motion.ease(motion.part(progress, 0, 0.88));
-			frameCamera(
-				t * bed.anchorX * (1 - bed.scale),
-				t * (bed.screenY - bed.ground * bed.scale),
-				1 + t * (bed.scale - 1)
-			);
-		}
-
-		/** @param {number} x @param {number} y @param {number} zoom */
-		function frameCamera(x, y, zoom) {
-			if (picture) {
-				motion.moveTo(picture.world, x, y, zoom);
-				motion.moveTo(picture.front, x, y, zoom);
-				if (!guides) return;
-			}
-			motion.moveTo(view.refs.camera, x, y, zoom);
-			if (!picture) view.refs.scenery.style.transform = view.refs.camera.style.transform;
-		}
-
 		/** @type {SceneFrame} */
 		var currentFrame = { action: 'hold', time: 0, done: done };
-		var position = 0;
-		var asleepSince = 0;
-		var peekSince = -1;
+		var position = 0,
+			asleepSince = 0,
+			peekSince = -1,
+			dimStart = -1,
+			dimDuration = 0;
+		var lastBreath = -1,
+			lastPaint = -1;
 		/** @type {number|undefined} */
 		var sleepRequest;
 
-		// Hold the complete count before and after the action. Give the
-		// smaller animals on long trips more of the screen during the move.
-		var distance = 1 - BS.scene.sizeFor(Math.min(total, BS.scene.maxSteps));
-		/** @param {SceneFrame} frame */
-		function follow(frame) {
-			var magnify;
-			var y = 268;
-			var step = frame.action === 'step';
-			var reaction = frame.action === 'rest' && frame.done > 0 && frame.done < total;
-			var t = frame.time / timing.step;
-			if (!picture || !picture.actor || !(step || (reaction && name === 'lamb'))) {
-				frameCamera(0, 0, 1);
-				return;
-			}
-			var x = Math.max(0, Math.min(960, 2 * picture.actor.x - 480));
-			if (name === 'lamb') {
-				y = 395;
-				var arcScale = 0.13 + 0.41 * distance;
-				var close = 0.36 + 0.35 * distance;
-				if (step) {
-					var approach = motion.ease(motion.part(t, 0, 0.49));
-					var landing = motion.ease(motion.part(t, 0.58, 0.42));
-					magnify =
-						arcScale * approach * (1 - landing) + (frame.done + 1 < total ? close * landing : 0);
-				} else {
-					magnify = close * (1 - motion.ease(motion.part(frame.time / timing.rest, 0.31, 0.69)));
-				}
-			} else if (name === 'puffin') {
-				// The chick needs to stay in view while it answers the last glide.
-				if (frame.done + 1 === total)
-					x = Math.max(x, 960 * motion.ease(motion.part(t, 0.04, 0.45)));
-				magnify = (0.036 + 0.28 * distance) * motion.pulse(t, 0, 0.5, 1);
-			} else {
-				x = 480;
-				y = 330;
-				magnify = 0.045 * motion.pulse(t, 0, 0.52, 1);
-			}
-			frameCamera(-x * magnify, -y * magnify, 1 + magnify);
+		/** @param {number} now */
+		function darkness(now) {
+			return dimStart < 0
+				? 0
+				: dimDuration === 0
+					? 0.82
+					: 0.82 * motion.part(now, dimStart, dimDuration);
 		}
 
-		/** @param {number} age time since reaching the final frame */
-		function paint(age) {
-			if (!picture) return;
-			var frame = currentFrame;
-			var seconds = (position + age) / 1000;
-			var settled = frame.action === 'settle' ? frame.time / timeline.settle : 0;
-			var asleep = settled === 1;
-			var fraction = frame.action === 'step' ? motion.ease(frame.time / timing.step) : 0;
-			var day = (frame.done + fraction) / total;
-			var phase = (age % breathMs) / breathMs;
+		/** @param {number} now @param {number} age */
+		function repaint(now, age) {
+			if (!stage || !drawFrame) return;
 			var peek =
 				peekSince < 0
 					? 0
-					: motion.pulse(
-							(window.performance.now() - peekSince) * BS.components.scene.speed,
-							0,
-							410,
-							stirMs
-						);
-			var blink = seconds % 5.8;
-			if (frame.action !== 'settle') follow(frame);
-			picture.show(
-				{
-					frame: frame,
-					seconds: seconds,
-					night: motion.ease(motion.part(day, 0.53, 0.47)),
-					shut: (settled > 0.26 && settled < 0.41) || settled > 0.63,
-					breath: asleep
-						? motion.pulse(phase, 0, 0.39, 0.85)
-						: 0.34 * motion.pulse((seconds % 3) / 3, 0, 0.45, 1) * (1 - settled),
-					peek: peek,
-					blink: motion.pulse(blink, 0.79, 0.88, 1.03) + motion.pulse(blink, 4.07, 4.16, 4.27)
-				},
-				day
-			);
-			if (guides) showGuides();
+					: motion.pulse((now - peekSince) * BS.components.scene.speed, 0, 410, stirMs);
+			try {
+				stage.resize(resolution);
+				var caption = drawFrame(currentFrame, position, age, peek, darkness(now), guides);
+				var next =
+					definition.title +
+					' · ' +
+					currentFrame.done +
+					' av ' +
+					total +
+					(caption ? ' · ' + caption : '');
+				if (next !== label) {
+					label = next;
+					canvas.setAttribute('aria-label', label);
+				}
+			} catch (error) {
+				failed(error);
+			}
 		}
 
-		// Bedtime has no more story frames. Keep the same clock for the visible
-		// inhale and its sound. After dimming only a remote press needs any frames.
-		var dimEnds = 0;
-		var lastBreath = -1;
-		var lastPaint = -1;
+		// The same clock drives the visible inhale, letters and sound. Stop
+		// requesting frames after dimming until a remote press wakes one eye.
 		function sleeping() {
-			if (!picture) return;
+			sleepRequest = undefined;
+			if (!stage) return;
 			var now = window.performance.now();
-			var dark = element.classList.contains('scene-dimmed') && now >= dimEnds;
+			var dark = dimStart >= 0 && now >= dimStart + dimDuration;
 			var age = now - asleepSince;
-			if (now - lastPaint >= 45 || lastPaint < 0) {
+			if (now - lastPaint >= 45 || lastPaint < 0 || dark) {
 				var breath = Math.floor(age / breathMs);
 				if (!dark && sound && breath !== lastBreath) sound.breathe();
 				lastBreath = breath;
-				repaint(age);
-				if (!picture) return;
+				repaint(now, age);
 				lastPaint = now;
 			}
-			if ((!dark && sound) || peekSince >= 0) sleepRequest = window.requestAnimationFrame(sleeping);
-			else sleepRequest = undefined;
-		}
-
-		/** @param {number} age */
-		function repaint(age) {
-			try {
-				paint(age);
-			} catch (error) {
-				recover(error);
-			}
-		}
-
-		function showGuides() {
-			var points = drawing.anchors();
-			/** @param {HTMLElement} ref @param {ScenePoint} point */
-			function mark(ref, point) {
-				motion.moveTo(ref, point.x, point.y);
-			}
-			mark(view.refs.origin, points.origin);
-			mark(view.refs.joint, points.joint);
-			mark(view.refs.eye, points.eye);
-			mark(view.refs.contact, points.contact);
-			view.refs.hind.hidden = !points.hind;
-			if (points.hind) mark(view.refs.hind, points.hind);
-			motion.moveTo(view.refs.ground, 0, drawing.ground(lastDone));
+			if (stage && ((!dark && sound) || peekSince >= 0))
+				sleepRequest = window.requestAnimationFrame(sleeping);
 		}
 
 		/** @param {SceneFrame} frame */
@@ -391,170 +244,68 @@
 		}
 
 		/**
-		 * Each action can be entered anywhere. Restore the starting layout
-		 * only on a change of action or count, never between its frames.
 		 * @param {SceneFrame} frame
 		 * @param {number=} at
 		 */
 		function render(frame, at) {
 			currentFrame = frame;
 			position = at === undefined ? frameTime(frame) : at;
-			if (!picture) {
-				pose(frame);
-				return;
-			}
-			try {
-				if (quality) picture.stage.resize(resolution);
-				pose(frame);
-				paint(0);
-			} catch (error) {
-				recover(error);
-			}
+			repaint(window.performance.now(), 0);
 		}
 
-		/** @param {unknown} error */
-		function recover(error) {
-			BS.logError('Could not draw the Canvas interlude. Using SVG.', error);
-			drawing = fallback();
-			lastDone = -1;
-			pose(currentFrame);
-		}
-
-		/** @param {SceneFrame} frame */
-		function pose(frame) {
-			var action = frame.action;
-			var count = frame.done;
-			var time = frame.time;
-			if (lastDone !== count || lastAction !== action) {
-				drawing.place(count);
-				if (setSky) setSky(count);
-				if (canvas && count !== lastDone)
-					canvas.refs.canvas.setAttribute(
-						'aria-label',
-						choice.title + ' · ' + count + ' av ' + total
-					);
-				if (lastAction === 'settle') {
-					view.refs.camera.style.transform = '';
-					view.refs.scenery.style.transform = '';
-					element.classList.remove('scene-eyes-shut');
-					element.classList.remove('scene-asleep');
-				}
-				setCaption(action === 'rest' && total - count === 1 ? 'Seinasti parturin' : '');
-				lastAction = action;
-				lastDone = count;
-			}
-			if (action === 'arrive') {
-				drawing.arrive(count, motion.between(time, timeline.opening, timeline.arrive));
-			} else if (action === 'step') {
-				drawing.step(count, time);
-				if (setSky) setSky(count + motion.ease(time / timing.step));
-			} else if (action === 'rest') {
-				drawing.rest(count, time / (count === total ? timing.home : timing.rest));
-			} else if (action === 'settle') {
-				var progress = time / timeline.settle;
-				var asleep = progress === 1;
-				camera(progress);
-				drawing.settle(progress);
-				element.classList.toggle(
-					'scene-eyes-shut',
-					(progress > 0.26 && progress < 0.41) || progress > 0.63
-				);
-				element.classList.toggle('scene-asleep', asleep);
-				setCaption(asleep ? drawing.asleepText : '');
-			}
-			if (!picture && guides) showGuides();
-		}
-
-		/**
-		 * @param {string} text hides the caption when empty
-		 */
-		function setCaption(text) {
-			if (caption.textContent === text) return;
-			caption.textContent = text;
-			caption.hidden = !text;
-		}
-
-		/**
-		 * The animal is now asleep, or has been for a while already.
-		 *
-		 * @param {number} asleepMs
-		 */
+		/** @param {number} asleepMs */
 		function sleep(asleepMs) {
-			var dimAfterMs = BS.components.scene.dimAfterMs;
-			if (asleepMs >= dimAfterMs) {
-				// Dark from the start: without a style to change from, the layer
-				// doesn't fade.
-				element.classList.add('scene-dimmed');
+			if (!stage) return;
+			var delay = BS.components.scene.dimAfterMs - asleepMs;
+			asleepSince = window.performance.now();
+			lastBreath = lastPaint = -1;
+			if (delay <= 0) {
+				dimStart = asleepSince;
+				dimDuration = 0;
+				repaint(asleepSince, 0);
 				return;
 			}
-			sound = sound || BS.sleepSound.start(drawing.night, listen());
-			dimTimer = window.setTimeout(dim, dimAfterMs - asleepMs);
-			if (picture) {
-				asleepSince = window.performance.now();
-				lastBreath = lastPaint = -1;
-				sleeping();
-			}
+			sound = sound || BS.sleepSound.start(definition.night, listen());
+			dimTimer = window.setTimeout(dim, delay);
+			sleeping();
 		}
 
 		function dim() {
-			var seconds = dimMs / BS.components.scene.speed / 1000;
-			dimEnds = window.performance.now() + seconds * 1000;
-			view.refs.dark.style.transitionDuration = seconds + 's';
-			element.classList.add('scene-dimmed');
-			if (sound) {
-				// Breathes on while it fades, and then stops by itself.
-				sound.fadeOut(seconds);
-			}
-		}
-
-		/**
-		 * Each breath sounds when it shows, so the two can't drift apart.
-		 *
-		 * @param {Event} event
-		 */
-		function onBreath(event) {
-			if (sound && /** @type {AnimationEvent} */ (event).animationName === 'scene-breathe') {
-				sound.breathe();
-			}
+			dimStart = window.performance.now();
+			dimDuration = dimMs / BS.components.scene.speed;
+			if (sound) sound.fadeOut(dimDuration / 1000);
 		}
 
 		function endStir() {
-			window.clearTimeout(stirTimer);
 			stirTimer = undefined;
-			element.classList.remove('scene-stirring');
-			if (peekSince >= 0) {
-				peekSince = -1;
-				repaint(sound ? Math.max(0, window.performance.now() - asleepSince) : 0);
-			}
+			peekSince = -1;
+			var now = window.performance.now();
+			repaint(now, now - asleepSince);
 		}
 
-		/**
-		 * Opens one eye for a moment, while asleep.
-		 */
 		function stir() {
-			if (stirTimer !== undefined || !element.classList.contains('scene-asleep')) {
+			if (
+				!stage ||
+				stirTimer !== undefined ||
+				currentFrame.action !== 'settle' ||
+				currentFrame.time !== timeline.settle
+			)
 				return;
-			}
-			if (sound) {
-				sound.unlock();
-			}
-			element.classList.add('scene-stirring');
-			if (picture) {
-				peekSince = window.performance.now();
-				if (sleepRequest === undefined) {
-					asleepSince = peekSince;
-					sleeping();
-				}
+			if (sound) sound.unlock();
+			peekSince = window.performance.now();
+			if (sleepRequest === undefined) {
+				asleepSince = peekSince;
+				sleeping();
 			}
 			stirTimer = window.setTimeout(endStir, stirMs / BS.components.scene.speed);
 		}
 
 		function silence() {
-			endStir();
+			window.clearTimeout(stirTimer);
+			stirTimer = undefined;
+			peekSince = dimStart = -1;
 			window.clearTimeout(dimTimer);
-			// Seeking out of a dimmed scene restores daylight immediately.
-			view.refs.dark.style.transitionDuration = '0s';
-			element.classList.remove('scene-dimmed');
+			window.clearTimeout(quietTimer);
 			cutAudio();
 		}
 
@@ -566,7 +317,6 @@
 		function draw(frame, at) {
 			stop();
 			silence();
-			element.classList.add('scene-frozen');
 			// At the boundary the next resting pose owns the step markers.
 			if (frame.action === 'step' && frame.time >= timing.step) {
 				render({ action: 'rest', done: frame.done + 1, time: 0 });
@@ -587,18 +337,21 @@
 		 */
 		function play(from, to, rate, show, callback, onQuiet) {
 			stop();
-			element.classList.remove('scene-frozen');
 			fit();
 			var speed = rate * BS.components.scene.speed;
-			if (from === to) {
+			if (!story || from === to) {
+				if (onQuiet) {
+					cutAudio();
+					onQuiet();
+				}
 				show(to);
 				if (callback) callback();
 				return;
 			}
 
 			var session = listen();
-			var cues = BS.scene.score(drawing, timeline, total, from, to);
-			var playSounds = BS.scene.track(session, cues, drawing.night, speed);
+			var cues = BS.scene.score(story, timeline, total, from, to);
+			var playSounds = BS.scene.track(session, cues, definition.night, speed);
 			// Samsung stalls if sound overlaps the waiting video. Use the
 			// reaction after landing to fade, disconnect, then load. A skipped
 			// frame or a blocked audio clock must never hold up the player.
@@ -606,6 +359,7 @@
 				if (!onQuiet) return;
 				var load = onQuiet;
 				onQuiet = undefined;
+				window.clearTimeout(quietTimer);
 				cutAudio();
 				load();
 			}
@@ -621,7 +375,7 @@
 				}, fadeAt / speed);
 				quietTimer = window.setTimeout(quiet, loadAt / speed);
 			}
-			var measure = picture && speed === 1 && from < timeline.bedtime ? quality : undefined;
+			var measure = stage && speed === 1 && from < timeline.bedtime ? quality : undefined;
 			if (measure) measure.begin();
 			var started = window.performance.now();
 			function tick() {
@@ -630,12 +384,12 @@
 				if (time < to) {
 					if (audio === session) {
 						// Once the stream starts loading, its work says little about the canvas.
-						if (picture && measure) resolution = measure.sample(now);
+						if (stage && measure) resolution = measure.sample(now);
 						playSounds(time);
 						atmosphere(time);
 					}
 					show(time);
-					frameRequest = window.requestAnimationFrame(tick);
+					if (stage) frameRequest = window.requestAnimationFrame(tick);
 				}
 			}
 			tick();
@@ -643,7 +397,7 @@
 				function () {
 					stop();
 					quiet();
-					if (measure && picture) measure.finish();
+					if (measure && stage) measure.finish();
 					show(to);
 					if (callback) callback();
 				},
@@ -664,7 +418,7 @@
 		 * @param {(() => void)=} callback
 		 */
 		function bedtime(time, rate, show, callback) {
-			sound = sound || BS.sleepSound.start(drawing.night, listen());
+			if (stage) sound = sound || BS.sleepSound.start(definition.night, listen());
 			play(time, timeline.duration, rate, show, function () {
 				sleep(0);
 				if (callback) callback();
@@ -697,15 +451,16 @@
 			}
 		}
 
+		try {
+			stage = BS.scene.stage(canvas, resolution);
+			story = definition.build(total, stage);
+			drawFrame = BS.scene.direct(stage, definition, story, timeline, total);
+		} catch (error) {
+			failed(error);
+		}
 		render(
 			done === total ? timeline.at(timeline.duration) : { action: 'hold', done: done, time: 0 }
 		);
-		// Browsers with both names of an event send an element only the
-		// unprefixed one.
-		element.addEventListener('animationstart', onBreath);
-		element.addEventListener('webkitAnimationStart', onBreath);
-		element.addEventListener('animationiteration', onBreath);
-		element.addEventListener('webkitAnimationIteration', onBreath);
 		if (done === total) {
 			sleep(options.asleepMs || 0);
 		}
@@ -725,30 +480,12 @@
 		return {
 			element: element,
 			timeline: timeline,
-			beats: drawing.beats.map(function (beat) {
+			beats: definition.beats.map(function (beat) {
 				return { label: beat.label, time: timeline.hold + beat.time };
 			}),
-			// Let the benchmark drive this step with its own clock and audio.
-			// Seeking each frame would stop the landscape's CSS animations.
-			stepClip: function (duration) {
-				var start = timeline.start(done);
-				var cues = BS.scene.score(drawing, timeline, total, start, start + duration);
-				cues.forEach(function (cue) {
-					cue.time -= start;
-				});
-				return {
-					cues: cues,
-					fit: fit,
-					freeze: function (paused) {
-						element.classList.toggle('scene-frozen', paused);
-					},
-					draw: function (time) {
-						showTime(start + time);
-					}
-				};
-			},
 			cueTimes: function () {
-				return BS.scene.score(drawing, timeline, total, 0, timeline.duration).map(function (cue) {
+				if (!story) return [];
+				return BS.scene.score(story, timeline, total, 0, timeline.duration).map(function (cue) {
 					return cue.time;
 				});
 			},
@@ -765,13 +502,8 @@
 			},
 			guides: function (show) {
 				guides = show;
-				view.refs.guides.hidden = !show;
-				if (show) {
-					if (picture) {
-						if (currentFrame.action === 'settle') camera(currentFrame.time / timeline.settle);
-						repaint(0);
-					} else showGuides();
-				}
+				var now = window.performance.now();
+				repaint(now, sleepRequest !== undefined ? now - asleepSince : 0);
 			},
 			arrive: function (callback, onQuiet) {
 				play(
@@ -817,8 +549,7 @@
 				stop();
 				window.cancelAnimationFrame(fitRequest);
 				silence();
-				if (picture) picture.stage.destroy();
-				picture = undefined;
+				releaseStage();
 				element.onclick = null;
 				document.removeEventListener('keydown', unlock);
 				document.removeEventListener('click', unlock);

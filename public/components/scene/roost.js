@@ -1,20 +1,19 @@
 // @ts-check
 /**
- * @typedef {{steps:PixiNode,home:PixiNode,shadow:PixiNode,heart:PixiNode,chick:PixiNode,
- * flippers:PixiNode,peep:PixiNode, islet:(index:number,from:ScenePoint,control:ScenePoint,to:ScenePoint,width:number)=>PixiNode}} Roost
+ * @typedef {{steps:PIXI.Container,home:PIXI.Container,shadow:PIXI.Container,heart:PIXI.Container,chick:PIXI.Container,
+ * flippers:PIXI.Container,peep:PIXI.Container, islet:(layer:PIXI.Container,index:number,from:ScenePoint,control:ScenePoint,to:ScenePoint,width:number)=>PIXI.Container}} Roost
  */
 (function (window) {
 	'use strict';
 	/** @type {SceneBS} */
 	var BS = window.BS;
-	BS.scene.roost = function (picture, touchdown) {
-		var stage = picture.stage;
+	BS.scene.roost = function (stage, touchdown) {
 		var group = stage.group,
 			sprite = stage.sprite,
-			paint = picture.detail;
-		var steps = group(picture.world);
-		var home = group(picture.world);
-		var rock = picture.paint(158, 96, 79, 79, function (b) {
+			paint = stage.detail;
+		var steps = group(stage.world, 0, 0, 'islets');
+		var home = group(stage.world, 0, 0, 'home');
+		var rock = stage.paint(158, 96, 79, 79, function (b) {
 			b.dot(0, 4, 78, 11, '#83d6d8');
 			b.dot(0, 1, 71, 8, '#dff9e5');
 			b.path(
@@ -26,7 +25,7 @@
 			b.path('M-43-38Q-15-70 40-48Q-9-57-43-38', '#c1b6ab');
 			b.path('M-56 9L-48 10M-39 11L-2 12M25 10L44 9', null, '#eefedc', 2.5);
 		});
-		var grass = picture.paint(150, 84, 75, 78, function (b) {
+		var grass = stage.paint(150, 84, 75, 78, function (b) {
 			b.path('M-68-17Q-57-60 0-55Q46-65 65-20Q39-33 17-22Q0-11-18-26Q-36-35-68-17Z', '#386e50');
 			b.path(
 				'M-68-28Q-60-61-10-63Q47-67 64-29Q39-40 17-31Q-2-22-20-36Q-41-42-68-28Z',
@@ -89,9 +88,9 @@
 			})
 		);
 		// The chick stands in front of the dusk wash so it can see its parent
-		// through the last glide. Follow the burrow as it scrolls into the picture.
-		var ledge = group(picture.front);
-		var chick = group(ledge);
+		// through the last glide. Follow the burrow as it scrolls into the stage.
+		var ledge = group(stage.front);
+		var chick = group(ledge, 0, 0, 'chick');
 		var fluff = group(chick);
 		var flippers = group(fluff);
 		sprite(
@@ -126,22 +125,23 @@
 			})
 		);
 		var eyes = group(fluff, -4, -33);
-		var awake = sprite(
-			eyes,
-			paint(44, 19, 22, 10, function (b) {
-				for (var i = -12; i <= 12; i += 24) {
-					b.dot(i, 0, 5.4, 6, '#25263e');
-					b.dot(i - 1.8, -2.7, 2.1, 2.1, 'white');
-				}
-			})
+		var awake = paint(44, 19, 22, 10, function (b) {
+			for (var i = -12; i <= 12; i += 24) {
+				b.dot(i, 0, 5.4, 6, '#25263e');
+				b.dot(i - 1.8, -2.7, 2.1, 2.1, 'white');
+			}
+		});
+		var shut = paint(44, 19, 22, 10, function (b) {
+			b.path('M-17-1q5 6 10 0M7-1q5 6 10 0', null, '#282744', 3.1);
+		});
+		// Sample the lids on the trip clock so a paused picture never advances.
+		var lids = eyes.addChild(
+			new window.PIXI.extras.AnimatedSprite([awake.texture, shut.texture], false)
 		);
-		var shut = sprite(
-			eyes,
-			paint(44, 19, 22, 10, function (b) {
-				b.path('M-17-1q5 6 10 0M7-1q5 6 10 0', null, '#282744', 3.1);
-			})
-		);
-		var peep = group(fluff);
+		lids.anchor.copy(awake.texture.defaultAnchor);
+		lids.width = awake.w;
+		lids.height = awake.h;
+		var peep = group(fluff, 0, 0, 'peep');
 		sprite(
 			peep,
 			paint(28, 25, 14, 12, function (b) {
@@ -158,21 +158,21 @@
 			})
 		);
 		// Two thin washes of foam catch up with a landing a moment apart.
-		var foam = group(picture.world);
-		var white = picture.paint(166, 32, 83, 11, function (b) {
+		var foam = group(stage.world);
+		var white = stage.paint(166, 32, 83, 11, function (b) {
 			b.path('M-80-1C-72 11-48 12-29 12M-11 12Q44 18 73 4', null, '#e8fff1', 2.4);
 			b.dot(80, 0, 1.6, 1.5, '#fbffe6');
 		});
 		var wave = sprite(foam, white);
 		var after = sprite(foam, white, 0, 3, 0.82);
-		var shadow = group(picture.front);
+		var shadow = group(stage.front);
 		sprite(
 			shadow,
 			paint(90, 17, 45, 8, function (b) {
 				b.dot(0, 0, 43, 7, 'rgba(38,48,75,.4)');
 			})
 		);
-		picture.animate.push(function (a) {
+		stage.animate.push(function (a) {
 			ledge.position.set(home.x, home.y);
 			ledge.scale.set(home.scale.x);
 			var t = a.seconds;
@@ -195,8 +195,7 @@
 			var doze = m.ease(m.part(settled, 2160, 1050));
 			var sleepy = settled > 2690;
 			var blink = (1 - answering) * m.pulse(t % 4.1, 2.1, 2.23, 2.37);
-			awake.visible = !sleepy;
-			shut.visible = sleepy;
+			lids.gotoAndStop(sleepy ? 1 : 0);
 			eyes.scale.set(1, sleepy ? 1 : 1 - 0.91 * blink);
 			eyes.position.set(-4 - 2.4 * answering, -33 - 2.7 * answering);
 			fluff.rotation = 0.079 * doze + 0.052 * answering + 0.018 * (1 - doze) * Math.sin(2.4 * t);
@@ -212,14 +211,14 @@
 			chick: chick,
 			flippers: flippers,
 			peep: peep,
-			islet: function (index, from, peak, to, width) {
+			islet: function (layer, index, from, peak, to, width) {
 				var dx = to.x - from.x;
 				var dy = to.y - from.y;
 				var h = from.y - peak.y;
 				var key = Math.round(dx * 10) + '_' + Math.round(dy * 10);
-				var arc = group(steps, from.x, from.y);
+				var arc = group(layer, 0, from.y, 'arc');
 				if (!arcs[key])
-					arcs[key] = picture.paint(dx + 16, h + 20, 8, h + 8, function (b) {
+					arcs[key] = stage.paint(dx + 16, h + 20, 8, h + 8, function (b) {
 						var count = Math.ceil((dx + h * 0.49) / 15);
 						for (var i = 1; i < count; i++) {
 							var t = i / count;
@@ -229,7 +228,7 @@
 						}
 					});
 				sprite(arc, arcs[key]);
-				var island = group(steps, from.x, 410);
+				var island = group(layer, 0, 410, 'islet');
 				island.scale.set(width / 150);
 				sprite(island, rock);
 				if (index) sprite(island, grass);
