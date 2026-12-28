@@ -561,6 +561,29 @@ test('the bell swings about the loop through the jump and bedtime', async ({ pag
 	expect(poses.some((p) => Math.abs(p.angle - poses[0].angle) > 0.1)).toBe(true);
 });
 
+test('the standing lamb leaves a visible gap between the front and hind legs', async ({ page }) => {
+	for (const total of [3, 6, 12]) {
+		await mount(page, 'lamb', total);
+		const clear = await page.evaluate(() => {
+			window.testScene.draw({ action: 'hold', done: 1, time: 0 });
+			const lamb = window.testParts('lamb')[0];
+			const canvas = document.querySelector('canvas')!;
+			const ctx = canvas.getContext('2d')!;
+			// A small patch of meadow below the fleece should stay visible.
+			const scale = canvas.height / window.BS.scene.height;
+			const corner = lamb.toGlobal(new PIXI.Point(-5, -19));
+			const side = Math.round(10 * lamb.scale.x * scale);
+			const patch = () =>
+				String(ctx.getImageData(corner.x * scale, corner.y * scale, side, side).data);
+			const standing = patch();
+			lamb.visible = false;
+			window.testStage.app.render();
+			return standing === patch();
+		});
+		expect(clear, total + ' steps').toBe(true);
+	}
+});
+
 test('the lamb plants its feet in the crouch and lands front feet first', async ({ page }) => {
 	await mount(page, 'lamb', 3);
 	const [start, crouch, up, down, rest] = await page.evaluate(() => {

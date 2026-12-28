@@ -34,16 +34,17 @@
 		// ground while the chest moves back and down, then fold in free flight.
 		/** @param {boolean} front @param {boolean} near */
 		function leg(front, near) {
-			var x = (front ? 1 : -1) * stance * (near ? 1 : 0.36);
-			var joint = new window.PIXI.Point(x, 34);
+			// Keep each far leg just inside its partner, even on short strides.
+			var x = (front ? 1 : -1) * stance * (near ? 1 : 0.76);
+			var joint = new window.PIXI.Point(x, 32);
 			var hip = group(legs, joint.x, joint.y);
 			var hipPosition = new window.PIXI.Point();
 			var bone = art.legs[near ? 1 : 0];
-			sprite(hip, bone, 0, 0, 1.12);
+			sprite(hip, bone, 0, 0, 1.12).scale.x *= 0.8;
 			var knee = group(hip, 0, 23);
-			sprite(knee, bone, 0, 0, 1.12);
+			sprite(knee, bone, 0, 0, 1.12).scale.x *= 0.8;
 			var ankle = group(knee, 0, 23, 'ankle');
-			sprite(ankle, art.hoof);
+			sprite(ankle, art.hoof).scale.x *= 0.86;
 			feet.push(ankle);
 			/** @param {number} phase @param {number} strength */
 			return function (phase, strength) {
