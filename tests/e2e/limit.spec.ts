@@ -11,6 +11,7 @@ import {
 	withoutFullscreen,
 	restMs,
 	sleepText,
+	sleepTexts,
 	scene,
 	setScene,
 	setSceneSpeed,
@@ -131,28 +132,36 @@ test('a missing PixiJS script leaves both episodes playable and the limit in for
 	expect(await storedTrip(page)).toMatchObject({ episodes: 2, asleep: true });
 });
 
-test('ending a trip on the last episode keeps the lamb scene through reload', async ({ page }) => {
-	const asleep = sleepText(page, 'lamb');
-	await setScene(page, 'lamb');
-	await setLimit(page, { unit: 'episodes', amount: 1 });
-	await page.goto('/' + showHash(show));
-	await page.getByRole('button', { name: 'Partur 3' }).click();
-	await expect(qualityOptions(page)).toHaveCount(3);
-	await endVideo(page);
-	await expect(asleep).toBeVisible();
-	await expect(page.locator('.player .scene canvas')).toHaveAccessibleName(
-		'Lambið · 1 av 1 · Lambið er komið heim og svevur.'
-	);
+for (const [id, title] of [
+	['lamb', 'Lambið'],
+	['seal', 'Kópurin'],
+	['fulmar', 'Havhesturin'],
+	['hare', 'Haran'],
+	['collie', 'Seyðahundurin']
+] as const) {
+	test(
+		'ending a trip on the last episode keeps the ' + id + ' scene through reload',
+		async ({ page }) => {
+			const label = title + ' · 1 av 1 · ' + sleepTexts[id];
+			const asleep = sleepText(page, id);
+			await setScene(page, id);
+			await setLimit(page, { unit: 'episodes', amount: 1 });
+			await page.goto('/' + showHash(show));
+			await page.getByRole('button', { name: 'Partur 3' }).click();
+			await expect(qualityOptions(page)).toHaveCount(3);
+			await endVideo(page);
+			await expect(asleep).toBeVisible();
+			await expect(page.locator('.player .scene canvas')).toHaveAccessibleName(label);
 
-	await page.evaluate(() => document.exitFullscreen());
-	await expect(lock(page)).toBeFocused();
-	await page.reload();
-	await expect(lock(page)).toBeFocused();
-	await expect(asleep).toBeVisible();
-	await expect(page.locator('.scene canvas')).toHaveAccessibleName(
-		'Lambið · 1 av 1 · Lambið er komið heim og svevur.'
+			await page.evaluate(() => document.exitFullscreen());
+			await expect(lock(page)).toBeFocused();
+			await page.reload();
+			await expect(lock(page)).toBeFocused();
+			await expect(asleep).toBeVisible();
+			await expect(page.locator('.scene canvas')).toHaveAccessibleName(label);
+		}
 	);
-});
+}
 
 test('the scene shows before the first episode and between two, which then play by themselves', async ({
 	page,

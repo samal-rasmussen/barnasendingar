@@ -65,7 +65,6 @@
 			fishes.push(front.fish(i < perRow ? front.row : front.back));
 		}
 		var spare = total > shown ? front.fish(front.row).root : null;
-		if (spare) moveTo(spare, spot(perRow - 1).x + cell, spot(0).y, fishScale);
 
 		/**
 		 * @param {number} done
@@ -150,7 +149,7 @@
 					var at = spot(i);
 					moveTo(fish.root, at.x, at.y, fishScale);
 				}
-				if (spare) spare.visible = waiting(done) > 0;
+				if (spare) spare.visible = false;
 				front.row.x = 0;
 				moveTo(front.shadow, puffinX, puffinY + 2, 0.81 + (0.19 * done) / total);
 				front.splash(0, 0, 0);
@@ -265,8 +264,12 @@
 				fish.tail.rotation = swish * window.PIXI.DEG_TO_RAD;
 				front.splash(from.x, from.y, part(time, meal.toss, 510));
 				stage.focus(480, 330, 1 + 0.045 * pulse(progress, 0, 0.52, 1));
-				if (waiting(done)) {
-					moveTo(front.row, -cell * ease(part(progress, 0.36, 0.48)), 0);
+				if (spare && waiting(done)) {
+					var slide = ease(part(progress, 0.36, 0.48));
+					moveTo(front.row, -cell * slide, 0);
+					// Start with even the tip of the spare fish's nose offscreen.
+					spare.visible = slide > 0;
+					moveTo(spare, spot(perRow - 1).x + cell + margin * (1 - slide), spot(0).y, fishScale);
 				}
 			},
 

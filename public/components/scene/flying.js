@@ -36,7 +36,7 @@
 		var world = BS.scene.roost(stage, flight.touchdown);
 		var shown = Math.min(total, maxSteps);
 		// Everything shrinks as the islets do.
-		var isletWidth = Math.min(150, 560 / shown);
+		var isletWidth = Math.min(150, (560 + 9 * Math.max(0, shown - 6)) / shown);
 		var animalScale = 0.55 + 0.45 * sizeFor(shown);
 		// Where the islets and home stand in the water.
 		var baseY = 410;
@@ -91,7 +91,15 @@
 		function drawIslet(layer, index) {
 			var from = spot(index),
 				to = spot(index + 1);
-			var arc = world.islet(layer, index, from, peak(from, to), to, isletWidth);
+			var arc = world.islet(
+				layer,
+				index,
+				from,
+				peak(from, to),
+				to,
+				isletWidth,
+				index === total - 1
+			);
 			if (index === total - 1) lastArc = arc;
 			return arc;
 		}

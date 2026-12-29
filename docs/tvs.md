@@ -6,7 +6,7 @@ Only the user can try a change on a TV. `AGENTS.md` says how that goes, and [`er
 
 ## Interlude playback
 
-The Samsung showed stutter at 1080p in the lamb comparison and smooth movement at 720p. The [three stories](scene-animation.md#change-the-right-layer) use PixiJS CanvasRenderer. They start at 720p on a new device and adjust their canvas size from local frame intervals. On the Samsung, six reports from two completed trips with renderer version 1 showed 44–50 fps at 540p. The viewer found the motion smooth, although the old controller rated three interludes uneven. Check [resolution reports](error-reports.md#interlude-resolution) for version 2 before drawing conclusions about the new thresholds on either TV. The Chrome 38 comparison ran on Browserling.
+The Samsung showed stutter at 1080p in the lamb comparison and smooth movement at 720p. The [interludes](scene-animation.md#change-the-right-layer) use PixiJS CanvasRenderer. They start at 720p on a new device and adjust their canvas size from local frame intervals. On the Samsung, six reports from two completed trips with renderer version 1 showed 44–50 fps at 540p. The viewer found the motion smooth, although the old controller rated three interludes uneven. Check [resolution reports](error-reports.md#interlude-resolution) for version 2 before drawing conclusions about the new thresholds on either TV. The Chrome 38 comparison ran on Browserling.
 
 ## The LG
 

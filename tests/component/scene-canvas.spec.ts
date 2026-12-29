@@ -62,7 +62,7 @@ test('the fitted stage drops resolution in place and hands off the episode once'
 });
 
 test('each story can change the distant shore and near flowers independently', async ({ page }) => {
-	for (const scene of ['lamb', 'fish', 'puffin']) {
+	for (const scene of await page.evaluate(() => window.BS.stories().map((story) => story.id))) {
 		const counts = await page.evaluate((scene) => {
 			const shores = new Set<string>();
 			const borders = new Set<string>();
@@ -114,10 +114,8 @@ test('each story can change the distant shore and near flowers independently', a
 	}
 });
 
-test('all three stories can seek back through bedtime to the same moving picture', async ({
-	page
-}) => {
-	for (const scene of ['puffin', 'fish', 'lamb']) {
+test('all stories can seek back through bedtime to the same moving picture', async ({ page }) => {
+	for (const scene of await page.evaluate(() => window.BS.stories().map((story) => story.id))) {
 		const same = await page.evaluate((scene) => {
 			const trip = window.BS.components.scene({ scene, total: 14, done: 0 });
 			const canvas = trip.element.querySelector('canvas')!;

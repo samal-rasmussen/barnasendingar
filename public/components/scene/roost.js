@@ -1,7 +1,7 @@
 // @ts-check
 /**
  * @typedef {{steps:PIXI.Container,home:PIXI.Container,shadow:PIXI.Container,heart:PIXI.Container,chick:PIXI.Container,
- * flippers:PIXI.Container,peep:PIXI.Container, islet:(layer:PIXI.Container,index:number,from:ScenePoint,control:ScenePoint,to:ScenePoint,width:number)=>PIXI.Container}} Roost
+ * flippers:PIXI.Container,peep:PIXI.Container, islet:(layer:PIXI.Container,index:number,from:ScenePoint,control:ScenePoint,to:ScenePoint,width:number,last:boolean)=>PIXI.Container}} Roost
  */
 (function (window) {
 	'use strict';
@@ -205,7 +205,7 @@
 			chick: chick,
 			flippers: flippers,
 			peep: peep,
-			islet: function (layer, index, from, peak, to, width) {
+			islet: function (layer, index, from, peak, to, width, last) {
 				var dx = to.x - from.x;
 				var dy = to.y - from.y;
 				var h = from.y - peak.y;
@@ -213,7 +213,7 @@
 				var arc = group(layer, 0, from.y, 'arc');
 				if (!arcs[key])
 					arcs[key] = stage.paint(dx + 16, h + 20, 8, h + 8, function (b) {
-						var count = Math.ceil((dx + h * 0.49) / 15);
+						var count = dx < 80 ? 6 : Math.ceil((dx + h * 0.49) / 15);
 						for (var i = 1; i < count; i++) {
 							var t = i / count;
 							var y = -2 * (1 - t) * h * t + dy * t * t;
@@ -222,10 +222,17 @@
 						}
 					});
 				sprite(arc, arcs[key]);
-				var island = group(layer, 0, 410, 'islet');
-				island.scale.set(width / 150);
-				sprite(island, rock);
-				if (index) sprite(island, grass);
+				// Bring each landing rock in with the arc that points to
+				// it. The first takeoff rock is bare and home is the final perch.
+				/** @param {number} x */
+				function perch(x) {
+					var island = group(layer, x, 410, 'islet');
+					island.scale.set(width / 150);
+					sprite(island, rock);
+					if (x > 0) sprite(island, grass);
+				}
+				if (index === 0) perch(0);
+				if (!last) perch(dx);
 				return arc;
 			}
 		};

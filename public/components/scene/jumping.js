@@ -44,7 +44,7 @@
 		// still fit between walls without bunching up under the belly.
 		var spacingScale = 1 - 0.038 * Math.max(0, shown - 6);
 		var lambScale = (0.58 + 0.46 * size) * spacingScale;
-		var wallScale = (0.5 + 0.65 * size) * spacingScale;
+		var wallScale = (0.5 + 0.65 * size) * (0.6 + 0.4 * spacingScale);
 		var baseY = 450;
 		// The cottage sits uphill. The lamb stops in the foreground at its
 		// left edge, clear of the door even when it curls up.
@@ -70,7 +70,7 @@
 		var zoom = 420 / way.homeWidth;
 		// Leave room for the stones and the hooves on both sides, even
 		// with twelve walls. Spread out again during the leap.
-		var stance = Math.min(42, (way.gap / 2 - 22 * wallScale - 2) / lambScale - 18);
+		var stance = Math.min(42, (way.gap / 2 - 22 * wallScale - 2) / lambScale - 16);
 
 		var lamb = BS.scene.lamb(stage, lambScale, baseY, stance);
 		var butterfly = BS.scene.butterfly(stage);
@@ -305,7 +305,9 @@
 					ears: 16 * pride - 39 * twitch + 29 * listen,
 					wag: 28 * pride * Math.sin(8 * Math.PI * progress) - 13 * listen
 				});
-				if (done > 0 && done < total) follow(close * (1 - ease(part(progress, 0.31, 0.69))));
+				// Pull back in time to read the whole row before the next episode.
+				if (done > 0 && done < total)
+					follow(close * (1 - ease(part(progress, 0.24, 0.43 + 0.33 * size))));
 			},
 
 			settle: function (progress) {

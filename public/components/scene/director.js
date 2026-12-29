@@ -44,6 +44,12 @@
 				: action === 'rest' && total - done === 1
 					? 'Seinasti parturin'
 					: '';
+			// The picture can hold twelve objects. During a longer playlist,
+			// a new one enters as one leaves. Keep the exact count beside it.
+			var left = total - done;
+			if (action === 'rest' && left > BS.scene.maxSteps) {
+				caption = left + (left % 10 === 1 && left % 100 !== 11 ? ' partur eftir' : ' partar eftir');
+			}
 			if (lastAction !== action || done !== lastDone) {
 				stage.focus(0, 0, 1);
 				story.place(done);

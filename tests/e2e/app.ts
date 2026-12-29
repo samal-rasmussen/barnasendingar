@@ -56,12 +56,15 @@ export const setSceneSpeed = (page: Page, speed: number) =>
  * Makes new trips get this scene, unless the last trip had it. Call before
  * page.goto().
  */
-export const setScene = (page: Page, scene: 'puffin' | 'fish' | 'lamb') =>
-	page.addInitScript((random) => {
+export const setScene = (page: Page, scene: keyof typeof sleepTexts) =>
+	page.addInitScript((scene) => {
 		document.addEventListener('DOMContentLoaded', () => {
-			window.BS.limit.random = () => random;
+			const stories = window.BS.stories();
+			const index = stories.findIndex((story) => story.id === scene);
+			if (index < 0) throw new Error('Unknown story ' + scene);
+			window.BS.limit.random = () => index / stories.length;
 		});
-	}, { puffin: 0, fish: 0.9, lamb: 0.5 }[scene]);
+	}, scene);
 
 /** The scene of a trip, over the video or on the sleep page. */
 export const scene = (page: Page) => page.locator('.scene');
@@ -92,10 +95,14 @@ export const episodeTitle = (page: Page) => page.locator('.episode-heading p');
 /** How long the app sleeps after a trip: BS.limit.restMs. */
 export const restMs = 2 * 60 * 60 * 1000;
 
-const sleepTexts = {
+export const sleepTexts = {
 	puffin: 'Lundin svevur. Sov væl!',
 	fish: 'Lundin er mettur og svevur.',
-	lamb: 'Lambið er komið heim og svevur.'
+	lamb: 'Lambið er komið heim og svevur.',
+	seal: 'Kópurin svevur. Sov væl!',
+	fulmar: 'Havhesturin svevur. Sov væl!',
+	hare: 'Haran svevur. Sov væl!',
+	collie: 'Seyðahundurin svevur. Sov væl!'
 };
 
 /** The caption of a sleeping scene, over the video or on the sleep page. */

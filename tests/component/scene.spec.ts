@@ -96,7 +96,7 @@ test('unknown names start the puffin story', async ({ page }) => {
 });
 
 test('the landscape has a quiet opening before each entrance and step', async ({ page }) => {
-	for (const scene of ['lamb', 'puffin', 'fish']) {
+	for (const scene of await page.evaluate(() => window.BS.stories().map((story) => story.id))) {
 		await mount(page, scene, 3);
 		const starts = await page.evaluate(() => {
 			const trip = window.testScene;
@@ -170,7 +170,7 @@ test('the sun travels down and right before disappearing behind the hills', asyn
 test('the finished step matches reopening the next interlude, including a pan', async ({
 	page
 }) => {
-	for (const scene of ['puffin', 'lamb', 'fish']) {
+	for (const scene of await page.evaluate(() => window.BS.stories().map((story) => story.id))) {
 		await mount(page, scene, 13);
 		await page.evaluate(() => window.testScene.step());
 		await page.clock.fastForward(12000);
@@ -186,7 +186,7 @@ test('the finished step matches reopening the next interlude, including a pan', 
 });
 
 test('seeking into a moving step from bedtime matches the playing frame', async ({ page }) => {
-	for (const scene of ['puffin', 'lamb', 'fish']) {
+	for (const scene of await page.evaluate(() => window.BS.stories().map((story) => story.id))) {
 		await mount(page, scene, 14, 1);
 		await page.evaluate(() => {
 			const trip = window.testScene;
@@ -733,7 +733,11 @@ test.describe('bedtime', () => {
 	for (const [scene, night, text] of [
 		['puffin', 'waves', 'Lundin svevur. Sov væl!'],
 		['fish', 'ripples', 'Lundin er mettur og svevur.'],
-		['lamb', 'wind', 'Lambið er komið heim og svevur.']
+		['lamb', 'wind', 'Lambið er komið heim og svevur.'],
+		['seal', 'ripples', 'Kópurin svevur. Sov væl!'],
+		['fulmar', 'waves', 'Havhesturin svevur. Sov væl!'],
+		['hare', 'wind', 'Haran svevur. Sov væl!'],
+		['collie', 'wind', 'Seyðahundurin svevur. Sov væl!']
 	]) {
 		test(
 			scene + ' sleeps in close-up, peeks and reopens at the same bedtime pose',
@@ -828,4 +832,271 @@ test('its sounds are real Web Audio, and quiet', async ({ page }) => {
 		expect(level).toBeGreaterThan(0.01);
 		expect(level).toBeLessThan(0.15);
 	}
+});
+
+for (const [scene, marker] of [
+	['seal', 'bubble'],
+	['fulmar', 'mist'],
+	['hare', 'dandelion'],
+	['collie', 'ewe']
+]) {
+	test(
+		scene + ' leaves a countable gap and removes just one ' + marker + ' on its cue',
+		async ({ page }) => {
+			for (const total of [1, 3, 6, 7, 12, 14]) {
+				await mount(page, scene, total);
+				const result = await page.evaluate(
+					({ total, marker }) => {
+						const trip = window.testScene;
+						const parts = window.testParts(marker);
+						const visible = () => parts.filter((part) => part.worldVisible);
+						trip.seek(trip.timeline.arrive);
+						const initial = visible().map((part) => part.getBounds());
+						const separate = initial.every((a, i) =>
+							initial
+								.slice(i + 1)
+								.every(
+									(b) =>
+										a.right < b.left || a.left > b.right || a.bottom < b.top || a.top > b.bottom
+								)
+						);
+						const counts = [];
+						for (let done = 0; done < total; done++) {
+							const when = trip.timeline.start(done) + trip.beats[2].time;
+							trip.seek(when - 1);
+							const before = visible().length;
+							trip.seek(when);
+							const after = visible().length;
+							trip.seek(
+								done + 1 === total ? trip.timeline.duration : trip.timeline.start(done + 1) - 1
+							);
+							counts.push({ removed: before - after, remaining: visible().length });
+						}
+						return { separate, initial: initial.length, counts };
+					},
+					{ total, marker }
+				);
+				expect(result.separate, 'total ' + total).toBe(true);
+				expect(result.initial).toBe(Math.min(12, total));
+				expect(result.counts).toEqual(
+					Array.from({ length: total }, (_, i) => ({
+						removed: 1,
+						remaining: Math.min(12, total - i - 1)
+					}))
+				);
+			}
+		}
+	);
+}
+
+test('the seal and hare touch the next marker with their nose', async ({ page }) => {
+	for (const [scene, marker] of [
+		['seal', 'bubble'],
+		['hare', 'dandelion']
+	]) {
+		for (const total of [1, 3, 12, 14]) {
+			await mount(page, scene, total);
+			const touches = await page.evaluate(
+				({ marker, total }) => {
+					const trip = window.testScene;
+					const beat = trip.beats[2].time - 1;
+					return [0, total - 1].every((done) => {
+						trip.seek(trip.timeline.start(done) + beat);
+						const target = window.testParts(marker)[0].getBounds();
+						const { x, y } = window.testStory.anchors().contact;
+						const tip = window.testStage.front.toGlobal(new PIXI.Point(x, y));
+						return target.contains(tip.x, tip.y);
+					});
+				},
+				{ marker, total }
+			);
+			expect(touches, scene + ' with ' + total).toBe(true);
+		}
+	}
+});
+
+test('the hare bounds in from the left and plants all four feet before it sniffs', async ({
+	page
+}) => {
+	await mount(page, 'hare', 3);
+	const result = await page.evaluate(() => {
+		const trip = window.testScene;
+		const story = window.testStory;
+		const stage = window.testStage;
+		trip.seek(trip.timeline.opening);
+		const entry = window.testParts('hare')[0].getBounds().right;
+		trip.seek(trip.timeline.opening + (trip.timeline.arrive - trip.timeline.opening) / 2);
+		const clearance = story.ground(0) - story.anchors().origin.y;
+		const paws = window.testParts('hock').concat(window.testParts('forepaw'));
+		const [launch, landing, sniff] = trip.beats;
+		const positions = [
+			trip.timeline.hold,
+			(trip.timeline.hold + launch.time) / 2,
+			landing.time,
+			sniff.time
+		].map((ms) => {
+			trip.seek(trip.timeline.start(0) + ms);
+			return paws.map((paw) => stage.front.toLocal(new PIXI.Point(), paw));
+		});
+		return { entry, clearance, positions };
+	});
+	expect(result.entry).toBeLessThan(0);
+	expect(result.clearance).toBeGreaterThan(15);
+	const [ready, crouch, land, sniff] = result.positions;
+	expect(ready).toHaveLength(4);
+	for (let i = 0; i < ready.length; i++) {
+		expect(crouch[i].y).toBeCloseTo(ready[i].y);
+		expect(sniff[i].y).toBeCloseTo(land[i].y);
+		expect(sniff[i].x).toBeCloseTo(land[i].x);
+	}
+});
+
+test('the fulmar flies face first through one cloud and out above the mist', async ({ page }) => {
+	for (const total of [1, 3, 6, 12, 14]) {
+		await mount(page, 'fulmar', total);
+		const dives = await page.evaluate((total) => {
+			const trip = window.testScene;
+			return [0, total - 1].map((done) => {
+				const [approach, dive, clear] = trip.beats;
+				return [approach, dive, clear].map((beat) => {
+					trip.seek(trip.timeline.start(done) + beat.time);
+					const { eye } = window.testStory.anchors();
+					const point = window.testStage.front.toGlobal(new PIXI.Point(eye.x, eye.y));
+					const clouds = window.testParts('mist').filter((node) => node.worldVisible);
+					return {
+						covered: clouds.filter((node) => node.getBounds().contains(point.x, point.y)).length,
+						height: eye.y
+					};
+				});
+			});
+		}, total);
+		for (const [before, inCloud, after] of dives) {
+			expect([before.covered, inCloud.covered, after.covered], total + ' episodes').toEqual([
+				0, 1, 0
+			]);
+			expect(inCloud.height).toBeGreaterThan(before.height + 65);
+			expect(inCloud.height).toBeGreaterThan(after.height + 65);
+		}
+	}
+});
+
+test('the fulmar touches down with wings open and folds them on the ledge', async ({ page }) => {
+	await mount(page, 'fulmar', 1);
+	const [touchdown, rest] = await page.evaluate(() => {
+		const trip = window.testScene;
+		const timing = window.BS.scene.stories.fulmar.timing;
+		return [trip.timeline.bedtime - timing.home, trip.timeline.bedtime - 1].map((ms) => {
+			trip.seek(ms);
+			const wing = window.testParts('wing')[0];
+			const { hind, origin, contact } = window.testStory.anchors();
+			return { feet: hind!.y, spread: origin.x - contact.x, visible: wing.worldAlpha };
+		});
+	});
+	expect(touchdown.feet).toBeCloseTo(rest.feet, 0);
+	expect(touchdown.spread).toBeGreaterThan(85);
+	expect(touchdown.visible).toBe(1);
+	expect(rest.visible).toBe(0);
+});
+
+test('the seal can be followed underwater until its nose breaks the surface', async ({ page }) => {
+	await mount(page, 'seal', 3);
+	const path = await page.evaluate(() => {
+		const trip = window.testScene;
+		const [dive, rise, pop] = trip.beats;
+		const swimmer = window.testParts('swimmer')[0];
+		return [(dive.time + rise.time) / 2, rise.time, pop.time].map((ms) => {
+			trip.seek(trip.timeline.start(0) + ms);
+			return { x: swimmer.x, visible: swimmer.worldVisible && swimmer.worldAlpha > 0 };
+		});
+	});
+	expect(path.map((p) => p.visible)).toEqual([true, true, false]);
+	expect(path[1].x).toBeGreaterThan(path[0].x);
+});
+
+test('the first leap and dive leave room for the trailing feet and raised wings', async ({
+	page
+}) => {
+	for (const scene of ['hare', 'fulmar']) {
+		for (const total of [3, 14]) {
+			await mount(page, scene, total);
+			const outside = await page.evaluate((scene) => {
+				const stage = window.testStage;
+				stage.app.render = () => {};
+				const actor = window.testParts(scene)[0];
+				const trip = window.testScene;
+				for (let time = 0; time < window.BS.scene.stories[scene].timing.step; time += 40) {
+					trip.draw({ action: 'step', done: 0, time });
+					const box = actor.getBounds();
+					if (box.left < 0 || box.top < 0 || box.right > 960 || box.bottom > 540) return time;
+				}
+				return null;
+			}, scene);
+			expect(outside, scene + ' at ' + total).toBeNull();
+		}
+	}
+});
+
+test('long trips show twelve complete markers before and after scrolling', async ({ page }) => {
+	for (const [name, marker] of [
+		['lamb', 'stones'],
+		['puffin', 'arc'],
+		['fish', 'fish'],
+		['collie', 'ewe'],
+		['hare', 'dandelion'],
+		['fulmar', 'mist'],
+		['seal', 'bubble']
+	]) {
+		await mount(page, name, 68);
+		const results = await page.evaluate((marker) => {
+			const trip = window.testScene;
+			return [0, 1, 42, 55, 56, 57, 0].map((done) => {
+				trip.seek(trip.timeline.start(done));
+				const boxes = window
+					.testParts(marker)
+					.filter((node) => node.worldVisible && node.worldAlpha > 0.5)
+					.map((node) => node.getBounds());
+				return {
+					count: boxes.length,
+					left: Math.min(...boxes.map((b) => b.left)),
+					right: Math.max(...boxes.map((b) => b.right))
+				};
+			});
+		}, marker);
+		for (const [index, row] of results.entries()) {
+			expect(row.count, name).toBe(index === 5 ? 11 : 12);
+			expect(row.left, name).toBeGreaterThan(0);
+			expect(row.right, name).toBeLessThan(960);
+			expect(row.right, name).toBeGreaterThan(740);
+		}
+	}
+});
+
+test('the collie stays in proportion to the ewes when the queue fills the field', async ({
+	page
+}) => {
+	for (const total of [3, 5, 6, 7, 12]) {
+		await mount(page, 'collie', total);
+		const heights = await page.evaluate(() => {
+			window.testScene.seek(window.testScene.timeline.arrive);
+			const dog = window.testParts('collie')[0].getBounds();
+			const flock = window.testParts('ewe').map((ewe) => ewe.getBounds());
+			return {
+				dog: dog.height,
+				ewe: Math.max(...flock.map((b) => b.height)),
+				gap: Math.min(...flock.map((b) => b.left)) - dog.right
+			};
+		});
+		expect(heights.dog).toBeLessThan(heights.ewe * 1.5);
+		expect(heights.gap).toBeGreaterThan(0);
+	}
+});
+
+test('long trips show the remaining count until every marker fits', async ({ page }) => {
+	await mount(page, 'hare', 21);
+	await seek(page, 6000);
+	expect(await caption(page)).toBe('21 partur eftir');
+	await step(page, 8, -500);
+	expect(await caption(page)).toBe('13 partar eftir');
+	await step(page, 9, -500);
+	expect(await caption(page)).toBe('');
 });

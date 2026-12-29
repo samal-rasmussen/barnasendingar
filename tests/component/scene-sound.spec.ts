@@ -2,53 +2,65 @@ import { test, expect } from '@playwright/test';
 import { pauseClock } from '../fixtures/clock.ts';
 import { loadComponents } from './mount.ts';
 
-test('a landing sounds on contact even without the recordings, and seeking cancels a pending landing', async ({
-	page
-}) => {
-	await pauseClock(page);
-	await page.route('**/assets/sounds/**', (route) => route.abort());
-	await loadComponents(page, ['scene']);
-	const result = await page.evaluate(async () => {
-		const scene = window.BS.components.scene({ scene: 'lamb', done: 0, total: 3 });
-		document.getElementById('root')!.appendChild(scene.element);
-		const landing = scene.beats.find((beat) => beat.label === 'Lendir');
-		if (!landing) throw new Error('Missing landing beat');
-		const contact = scene.timeline.start(1) + landing.time;
-		async function render(animal: number, outside: number, cancel = false) {
-			const context = new OfflineAudioContext(1, 24000, 48000);
-			Object.defineProperty(context, 'state', { value: 'running' });
-			// Each offline context can render only once, so opt out of LG reuse.
-			Object.defineProperty(context, 'close', { value: () => Promise.resolve() });
-			// Offline contexts have a different constructor from live audio.
-			(window as any).AudioContext = function () {
-				return context;
-			};
-			scene.mix(animal, outside);
-			// A cue 25 ms away at quarter speed should play 100 ms from now.
-			scene.playFrom(contact - 25, 0.25, () => {});
-			if (cancel) scene.seek(contact);
-			const data = (await context.startRendering()).getChannelData(0);
-			const peak = (start: number, end: number) =>
-				data.slice(start * 48, end * 48).reduce((max, v) => Math.max(max, Math.abs(v)), 0);
-			scene.seek(contact);
-			return { before: peak(0, 95), hit: peak(100, 210), whole: peak(0, 500) };
+for (const [name, beat] of [
+	['lamb', 'Lendir'],
+	['hare', 'Fræini flúgva'],
+	['seal', 'Bløðran brestur'],
+	['fulmar', 'Ígjøgnum mjørkan'],
+	['collie', 'Setur labban niður']
+]) {
+	test(
+		name + ' sounds on contact without recordings and cancels the cue on seek',
+		async ({ page }) => {
+			await pauseClock(page);
+			await page.route('**/assets/sounds/**', (route) => route.abort());
+			await loadComponents(page, ['scene']);
+			const result = await page.evaluate(
+				async ({ name, beat }) => {
+					const scene = window.BS.components.scene({ scene: name, done: 0, total: 3 });
+					document.getElementById('root')!.appendChild(scene.element);
+					const moment = scene.beats.find((entry) => entry.label === beat);
+					if (!moment) throw new Error('Missing beat ' + beat);
+					const contact = scene.timeline.start(1) + moment.time;
+					async function render(animal: number, outside: number, cancel = false) {
+						const context = new OfflineAudioContext(1, 24000, 48000);
+						Object.defineProperty(context, 'state', { value: 'running' });
+						// Each offline context can render only once, so opt out of LG reuse.
+						Object.defineProperty(context, 'close', { value: () => Promise.resolve() });
+						// Offline contexts have a different constructor from live audio.
+						(window as any).AudioContext = function () {
+							return context;
+						};
+						scene.mix(animal, outside);
+						// A cue 25 ms away at quarter speed should play 100 ms from now.
+						scene.playFrom(contact - 25, 0.25, () => {});
+						if (cancel) scene.seek(contact);
+						const data = (await context.startRendering()).getChannelData(0);
+						const peak = (start: number, end: number) =>
+							data.slice(start * 48, end * 48).reduce((max, v) => Math.max(max, Math.abs(v)), 0);
+						scene.seek(contact);
+						return { before: peak(0, 95), hit: peak(100, 210), whole: peak(0, 500) };
+					}
+					const levels = {
+						animal: await render(1, 0),
+						outside: await render(0, 1),
+						muted: await render(0, 0),
+						cancelled: await render(1, 1, true)
+					};
+					scene.destroy();
+					return levels;
+				},
+				{ name, beat }
+			);
+			expect(result.animal.before).toBe(0);
+			expect(result.animal.hit).toBeGreaterThan(0.02);
+			expect(result.animal.whole).toBeLessThan(0.22);
+			expect(result.outside.whole).toBeGreaterThan(0);
+			expect(result.muted.whole).toBe(0);
+			expect(result.cancelled.whole).toBe(0);
 		}
-		const levels = {
-			animal: await render(1, 0),
-			outside: await render(0, 1),
-			muted: await render(0, 0),
-			cancelled: await render(1, 1, true)
-		};
-		scene.destroy();
-		return levels;
-	});
-	expect(result.animal.before).toBe(0);
-	expect(result.animal.hit).toBeGreaterThan(0.02);
-	expect(result.animal.whole).toBeLessThan(0.22);
-	expect(result.outside.whole).toBeGreaterThan(0);
-	expect(result.muted.whole).toBe(0);
-	expect(result.cancelled.whole).toBe(0);
-});
+	);
+}
 
 test('each trip loads playable recordings and reuses them on replay', async ({ page }) => {
 	await pauseClock(page);
@@ -73,14 +85,15 @@ test('each trip loads playable recordings and reuses them on replay', async ({ p
 		};
 	});
 	const expected = ['wool.wav', 'birds.wav', 'grass.wav', 'breeze.mp3'];
-	for (const name of ['puffin', 'lamb', 'fish', 'lamb']) {
+	for (const name of ['puffin', 'fulmar', 'hare', 'collie', 'lamb', 'fish', 'seal', 'lamb']) {
 		await page.evaluate((scene) => {
 			window.testScene = window.BS.components.scene({ scene, done: 0, total: 3 });
 			window.testScene.arrive();
 		}, name);
 		await page.clock.runFor(500);
 		if (name === 'puffin') expected.push('sea.mp3', 'wing.wav');
-		if (name === 'lamb' && !expected.includes('lamb.wav')) expected.push('stream.mp3', 'lamb.wav');
+		if (name === 'hare') expected.push('stream.mp3');
+		if (name === 'lamb' && !expected.includes('lamb.wav')) expected.push('lamb.wav');
 		if (name === 'fish') expected.push('pop.wav');
 		await expect
 			.poll(() => page.evaluate(() => window.testDecoded))

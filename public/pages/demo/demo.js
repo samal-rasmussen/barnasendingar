@@ -75,6 +75,8 @@
 		var playing = BS.state(false);
 		var choosing = BS.state(false);
 		var scenery = BS.state(false);
+		var more = BS.state(false);
+		var shortCount = BS.state(window.innerWidth <= 460);
 		var on = {
 			guides: BS.state(stored.guides === true),
 			cues: BS.state(stored.cues === true),
@@ -89,6 +91,8 @@
 		dock.playing = playing;
 		dock.choosing = choosing;
 		dock.sceneryOpen = scenery;
+		dock.moreOpen = more;
+		dock.shortCount = shortCount;
 		dock.on = on;
 		dock.stretches = stretches;
 		dock.moments = moments;
@@ -156,9 +160,15 @@
 			})
 		);
 		dock.total = h.select({ className: 'select', 'aria-label': 'Partar' });
+		var singular = BS.derive(function () {
+			return shortCount.val ? '' : ' partur';
+		});
+		var plural = BS.derive(function () {
+			return shortCount.val ? '' : ' partar';
+		});
 		for (var i = 1; i <= 14; i += 1) {
 			dock.total.appendChild(
-				h.option({ value: String(i), selected: i === 3 }, i, i === 1 ? ' partur' : ' partar')
+				h.option({ value: String(i), selected: i === 3 }, i, i === 1 ? singular : plural)
 			);
 		}
 
@@ -223,37 +233,57 @@
 			dock.toggle,
 			dock.next,
 			dock.repeat,
-			h.span({ className: 'demo-time' }, dock.current, ' / ', dock.length),
-			dock.beat,
-			dock.speed
+			h.span({ className: 'demo-time' }, dock.current, ' / ', dock.length)
+		);
+		dock.more = h.button(
+			{
+				className: BS.dom.litClass(more, 'button button-icon demo-more'),
+				title: 'Meira',
+				'aria-label': 'Meira',
+				'aria-expanded': more,
+				'aria-controls': 'demo-tools'
+			},
+			h.icon('more')
 		);
 		dock.scenery = h.button(
 			{
-				className: BS.dom.litClass(scenery),
+				className: BS.dom.litClass(scenery, 'button button-icon'),
+				title: 'Lendi',
+				'aria-label': 'Lendi',
 				'aria-expanded': scenery,
 				'aria-controls': 'demo-scenery'
 			},
-			'Lendi'
+			h.icon('scenery')
 		);
 		dock.guides = h.button(
-			{ className: BS.dom.litClass(on.guides), 'aria-pressed': on.guides },
-			'Hjálparlinjur'
+			{
+				className: BS.dom.litClass(on.guides, 'button button-icon'),
+				'aria-pressed': on.guides,
+				title: 'Hjálparlinjur',
+				'aria-label': 'Hjálparlinjur'
+			},
+			h.icon('guides')
 		);
+		var soundLabel = BS.derive(function () {
+			return on.muted.val ? 'Einki ljóð' : 'Ljóð';
+		});
 		dock.sound = h.button(
 			{
-				className: BS.dom.litClass(on.sound, 'button demo-sound'),
+				className: BS.dom.litClass(on.sound, 'button button-icon'),
+				title: soundLabel,
+				'aria-label': soundLabel,
 				'aria-expanded': on.sound,
 				'aria-controls': 'demo-mix'
 			},
-			function () {
-				return on.muted.val ? 'Einki ljóð' : 'Ljóð';
-			}
-		);
-		var bar = h.div(
-			{ className: 'demo-bar' },
-			h.div({ className: 'demo-group' }, dock.home, dock.scene, dock.total),
-			transport,
-			h.div({ className: 'demo-group' }, dock.scenery, dock.guides, dock.sound)
+			h.span({ hidden: on.muted }, h.icon('sound')),
+			h.span(
+				{
+					hidden: function () {
+						return !on.muted.val;
+					}
+				},
+				h.icon('muted')
+			)
 		);
 		dock.background = h.select(
 			{ className: 'select' },
@@ -296,10 +326,27 @@
 			dock.cues,
 			dock.mute
 		);
+		var tools = h.div(
+			{ className: 'demo-group demo-tools', id: 'demo-tools' },
+			dock.beat,
+			dock.speed,
+			dock.scenery,
+			dock.guides,
+			dock.sound,
+			dock.choices,
+			dock.mixer
+		);
+		var bar = h.div(
+			{ className: 'demo-bar' },
+			h.div({ className: 'demo-group demo-story' }, dock.home, dock.scene, dock.total),
+			transport,
+			dock.more,
+			tools
+		);
 		dock.element = h.div(
 			{ className: 'demo' },
 			dock.stage,
-			h.div({ className: 'demo-dock' }, dock.hint, dock.track, bar, dock.choices, dock.mixer)
+			h.div({ className: 'demo-dock' }, dock.hint, dock.track, bar)
 		);
 		return dock;
 	}
@@ -318,6 +365,9 @@
 			var scope = BS.createScope();
 			var stored = BS.storage.read(storageKey);
 			var dock = controls(stored);
+			scope.listen(window, 'resize', function () {
+				dock.shortCount.val = window.innerWidth <= 460;
+			});
 			var on = dock.on;
 			var playing = dock.playing;
 			var choosing = dock.choosing;
@@ -605,6 +655,9 @@
 				);
 			}
 
+			dock.more.onclick = function () {
+				dock.moreOpen.val = !dock.moreOpen.val;
+			};
 			dock.scenery.onclick = function () {
 				dock.sceneryOpen.val = !dock.sceneryOpen.val;
 			};
@@ -628,12 +681,16 @@
 			/** @param {KeyboardEvent} event */
 			dock.element.onkeydown = function (event) {
 				if (event.keyCode !== 27) return;
+				if (dock.more.offsetWidth && !dock.moreOpen.val) return;
 				if (dock.sceneryOpen.val) {
 					dock.sceneryOpen.val = false;
 					dock.scenery.focus();
 				} else if (on.sound.val) {
 					flip(on.sound);
 					dock.sound.focus();
+				} else if (dock.moreOpen.val && dock.more.offsetWidth) {
+					dock.moreOpen.val = false;
+					dock.more.focus();
 				}
 			};
 			dock.animal.onchange = dock.landscape.onchange = function () {

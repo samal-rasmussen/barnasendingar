@@ -527,15 +527,23 @@ test('each trip gets a random scene, never the same twice in a row', () => {
 	};
 	const seen = new Set<string>();
 	let last = '';
-	// Exercise each possible transition, including repeated low and high draws.
-	for (const random of [0, 0, 0, 0.999, 0.7, 0.5, 0.3]) {
+	// Walk down the choices after two repeated low draws, skipping the previous story.
+	for (const random of [0, 0, 0, 0.999, 0.88, 0.7, 0.55, 0.4, 0.2]) {
 		const scene = next(random);
 		assert.notEqual(scene, last);
 		assert.equal(stored().lastScene, scene);
 		seen.add(scene);
 		last = scene;
 	}
-	assert.deepEqual([...seen].sort(), ['fish', 'lamb', 'puffin']);
+	assert.deepEqual([...seen].sort(), [
+		'collie',
+		'fish',
+		'fulmar',
+		'hare',
+		'lamb',
+		'puffin',
+		'seal'
+	]);
 
 	// The trip keeps its scene, asleep too.
 	limit.random = () => 0.999;
@@ -551,7 +559,7 @@ test('the shore and flowers are drawn separately and stay through reload and sle
 	limit.random = () => draws.shift() ?? 0;
 	playWhole(600);
 	const first = limit.getTrip();
-	assert.equal(first.scene, 'fish');
+	assert.equal(first.scene, 'collie');
 	assert.deepEqual(plain(first.scenery), { background: 4, flowers: 2 });
 	const again = setup(undefined, storage).limit;
 	again.sleep();
@@ -594,7 +602,7 @@ test('a stored trip keeps its scene, and one without gets one that stays', () =>
 	const storage = stored();
 	const { limit } = setup(undefined, storage);
 	const { scene } = limit.getTrip();
-	assert.ok(['fish', 'lamb'].includes(scene));
+	assert.ok(['fish', 'lamb', 'seal', 'fulmar', 'hare', 'collie'].includes(scene));
 	for (const random of [0, 0.999]) {
 		limit.random = () => random;
 		assert.equal(limit.getTrip().scene, scene);

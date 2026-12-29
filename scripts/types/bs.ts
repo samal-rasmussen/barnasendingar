@@ -51,7 +51,19 @@ declare global {
 		...children: HtmlChild[]
 	) => HTMLElementTagNameMap[K];
 	type IconName =
-		'back' | 'lock' | 'fullscreen' | 'play' | 'pause' | 'frame' | 'replay' | 'sleeping-lamb';
+		| 'back'
+		| 'lock'
+		| 'fullscreen'
+		| 'play'
+		| 'pause'
+		| 'frame'
+		| 'replay'
+		| 'scenery'
+		| 'guides'
+		| 'sound'
+		| 'muted'
+		| 'more'
+		| 'sleeping-lamb';
 }
 
 // Only expose properties the UI needs. In particular, HTML setters and
@@ -351,6 +363,10 @@ interface Router {
 }
 
 interface Scene {
+	drawEye: DrawEye;
+	flock: DrawFlock;
+	locateCast: LocateCast;
+	markerTrail: MarkerTrail;
 	motion: SceneMotion;
 	width: number;
 	height: number;
@@ -410,5 +426,6 @@ interface Scene {
 	ambience: (audio: SceneAudio, night: string, duration: number) => (time: number) => void;
 	paint: (scale: number, textures: PIXI.Texture[]) => Paint;
 	coastalPieces: (paint: Paint, land: boolean) => { shore: CoastPieces; meadow?: MeadowPieces };
+	sheepHead: (paint: Paint, colour: number) => { head: Piece; ear: Piece };
 	lambPieces: (paint: Paint) => LambPieces;
 }

@@ -27,7 +27,7 @@ Aim for a calm, affectionate picture book. Let a child follow one small event at
 - **Views across the water.** Compare [Gásadalur and Múlafossur](https://guidetofaroeislands.fo/travel-faroe-islands/drive/gasadalur) with the stream falling down the dark cliff in the first view. The second restores the old sea arch and hillside village. In the third, look out from [Bøur](https://guidetofaroeislands.fo/travel-faroe-islands/drive/boeur) past Drangarnir to the five points and sloping green back of [Tindhólmur](https://guidetofaroeislands.fo/travel-faroe-islands/drive/tindholmur/). In the fourth, a little white lighthouse sits on the green ridge in front of the sheer rock at [Kallur](https://guidetofaroeislands.fo/travel-faroe-islands/drive/kallur-lighthouse). The compositions leave space for the animal and the moon.
 - **Pasture.** Distinguish the [cultivated bøur from the grazed hagi](https://trap.fo/en/society-and-business/landbrug-pa-faeroerne/). Compare a [flowering field](https://www.tlotravels.com/travel/faroeislands) with [open grazing land](https://visitfaroeislands.com/en/see-do/cultural-experiences/heim-experiences/the-faroese-wool). Leave open grass between loose patches of buttercups and seed heads. Keep the ground under the hooves clear.
 - **Flower borders.** The [Faroese field guide](https://provstovan.fo/uploads/tx_tcresources/Dyr_og_plantur_handbok1.pdf#page=75) describes daisies, buttercups and marsh marigolds in cultivated fields. Compare the [five open petals](https://www.wildflowersofireland.net/plants/buttercup-meadow/) with [the common daisy’s fine white rays](https://www.wildflowersofireland.net/plants/daisy/). The [Skúgvoy field study](https://www.tandfonline.com/doi/full/10.1080/00063657.2024.2419093) places heath spotted-orchids in the infield and cotton-grass with marsh marigolds in wet ground. Draw the [orchid’s patterned lower lip](https://commons.wikimedia.org/wiki/File:Orchidaceae_-_Dactylorhiza_maculata-2.JPG) in pink spikes. The [white tufts of mýrifípa](https://trap.fo/en/nature-and-landscape/planteliv-pa-faeroerne/) are seed heads. Let them hang on thin stems. See [Tjóðsavnið](https://www.tjodsavnid.fo/vernacular-species-names) for the names.
-- **Lamb.** Compare [Faroese lambs](https://the-faroe-islands.com/blog/tag/Lambs) and [the breed's range of colours](https://www.nordgen.org/our-work/farm-animals/nordic-native-breeds/the-faroese-sheep/). Our lamb has a cream blaze, dark patches and wool down to the hooves. The red scarf simplifies the repeating stars seen in a [Faroese sweater](https://www.ravelry.com/projects/Figaro123/faroe-sweater-with-stars) and [a knitted band from Navia](https://www.navia.fo/en/accessories/2287-offwhite-and-green-headband.html). Its ends tuck inside the wrap. The bell swings from a loop on the lower edge, even as the lamb lifts its chin or curls up.
+- **Lamb.** Compare [Faroese lambs](https://the-faroe-islands.com/blog/tag/Lambs) and [the breed's range of colours](https://www.nordgen.org/our-work/farm-animals/nordic-native-breeds/the-faroese-sheep/). Our lamb and the collie’s flock share a narrow face with short fleece, sideways ears and slim lower legs. The lamb has a cream blaze and dark patches. The red scarf simplifies the repeating stars seen in a [Faroese sweater](https://www.ravelry.com/projects/Figaro123/faroe-sweater-with-stars) and [a knitted band from Navia](https://www.navia.fo/en/accessories/2287-offwhite-and-green-headband.html). Its ends tuck inside the wrap. The bell swings from a loop on the lower edge, even as the lamb lifts its chin or curls up.
 
 ## Make one step easy to read
 
@@ -38,6 +38,12 @@ One episode advances the trip by one visible step. Choose the moment that proves
 | Puffin | A burst of wingbeats, a glide, then feet reaching out and wings braking before touchdown. The chick reacts while the parent is still approaching. | [flying.js](../public/components/scene/flying.js)   |
 | Fish   | The bird leans in and opens its bill. The fish follows the moving mouth nose first. The gulp and satisfied look come after contact.               | [eating.js](../public/components/scene/eating.js)   |
 | Lamb   | The hooves stay planted through the crouch. The forelegs reach over the wall, the hind legs trail, and the body absorbs the landing.              | [jumping.js](../public/components/scene/jumping.js) |
+| Seal   | A shadow slips under one bubble. The nose lifts it, the bubble bursts and the seal surfaces in the gap.                                           | [seal.js](../public/components/scene/seal.js)       |
+| Fulmar | The face disappears into one cloud. The bird shakes a tuft off its bill as it rises.                                                              | [fulmar.js](../public/components/scene/fulmar.js)   |
+| Hare   | The feet land before the nose brushes the flower. The loose seeds can catch on an ear.                                                            | [hare.js](../public/components/scene/hare.js)       |
+| Collie | A paw comes down. One ewe passes behind the wall. The others wait until the last lock of fleece has gone.                                         | [collie.js](../public/components/scene/collie.js)   |
+
+The [story scripts and field references](interlude-stories.md) cover the seal, fulmar, hare and collie. For each, compare one episode with three and twelve. Check the change from seven sheep to six as the far row empties. For all seven stories, pause on either side of the slide from thirteen to twelve. Count twelve whole markers in both frames and eleven after the next step.
 
 Give the body weight before animating the details. Vary the spacing of poses so takeoff feels quick and the animal hangs briefly at the top of a leap. Let the bell, ears or catch follow the body slightly late. Give the animal time to react and become still. If everything moves together, try delaying one part or holding a pose before adding more motion.
 
@@ -51,23 +57,25 @@ Check the wide view, the closest view and the final sleeping picture. Keep the r
 
 The episode overlay, sleep page and demo play the same PixiJS story. [scene.js](../public/components/scene/scene.js) creates the canvas and a Faroese error message. Everything in the picture, down to the captions, guides and sleeping letters, belongs to one PixiJS display tree. The [local PixiJS 4.8.9 bundle](../public/vendor/pixi/pixi.min.js) ([licence](../public/vendor/pixi/LICENSE)) runs directly in the browser. The matching types are for development only. Write the art and motion in the project in [Chrome 38 JavaScript](chrome38-features.md). Use features that work with `PIXI.CanvasRenderer`. WebGL filters and shaders are unavailable on this path.
 
-| Change                                  | Start here                                                                                                  |
-| --------------------------------------- | ----------------------------------------------------------------------------------------------------------- |
-| Sky, sea and light                      | [coast.js](../public/components/scene/coast.js)                                                             |
-| Mountains, villages and lighthouse      | [landscapes.js](../public/components/scene/landscapes.js)                                                   |
-| Shared meadow and flowers               | [pasture.js](../public/components/scene/pasture.js) and [flowers.js](../public/components/scene/flowers.js) |
-| Puffin, wing joints, bill and catch     | [puffin.js](../public/components/scene/puffin.js)                                                           |
-| Islets, chick, foam and burrow          | [roost.js](../public/components/scene/roost.js)                                                             |
-| Supper, fish, tails and spray           | [supper.js](../public/components/scene/supper.js)                                                           |
-| Lamb, hooves, scarf and gaze            | [lamb.js](../public/components/scene/lamb.js) and [lamb-art.js](../public/components/scene/lamb-art.js)     |
-| Cottage, walls and butterfly            | [yard.js](../public/components/scene/yard.js)                                                               |
-| Acting and bedtime framing              | The [three stories](#make-one-step-easy-to-read)                                                            |
-| Spacing and scrolling on long trips     | [journey.js](../public/components/scene/journey.js)                                                         |
-| Easing, curves or transforms            | [motion.js](../public/components/scene/motion.js)                                                           |
-| Trip time, action boundaries or pauses  | [timeline.js](../public/components/scene/timeline.js)                                                       |
-| Camera, guides, caption or dimming      | [stage.js](../public/components/scene/stage.js)                                                             |
-| What moves on a frame and in what order | [director.js](../public/components/scene/director.js)                                                       |
-| Playback, sound handoff or cleanup      | [scene.js](../public/components/scene/scene.js)                                                             |
+| Change                                                    | Start here                                                                                                  |
+| --------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------- |
+| Sky, sea and light                                        | [coast.js](../public/components/scene/coast.js)                                                             |
+| Mountains, villages and lighthouse                        | [landscapes.js](../public/components/scene/landscapes.js)                                                   |
+| Shared meadow and flowers                                 | [pasture.js](../public/components/scene/pasture.js) and [flowers.js](../public/components/scene/flowers.js) |
+| Puffin, wing joints, bill and catch                       | [puffin.js](../public/components/scene/puffin.js)                                                           |
+| Islets, chick, foam and burrow                            | [roost.js](../public/components/scene/roost.js)                                                             |
+| Supper, fish, tails and spray                             | [supper.js](../public/components/scene/supper.js)                                                           |
+| Lamb, hooves, scarf and gaze                              | [lamb.js](../public/components/scene/lamb.js) and [lamb-art.js](../public/components/scene/lamb-art.js)     |
+| Cottage, walls and butterfly                              | [yard.js](../public/components/scene/yard.js)                                                               |
+| Eyes, contact points and rows of bubbles, mist or flowers | [storybook.js](../public/components/scene/storybook.js)                                                     |
+| Faroese ewes, their queue and the fold                    | [flock.js](../public/components/scene/flock.js)                                                             |
+| Acting and bedtime framing                                | The [seven stories](#make-one-step-easy-to-read)                                                            |
+| Spacing and scrolling on long trips                       | [journey.js](../public/components/scene/journey.js)                                                         |
+| Easing, curves or transforms                              | [motion.js](../public/components/scene/motion.js)                                                           |
+| Trip time, action boundaries or pauses                    | [timeline.js](../public/components/scene/timeline.js)                                                       |
+| Camera, guides, caption or dimming                        | [stage.js](../public/components/scene/stage.js)                                                             |
+| What moves on a frame and in what order                   | [director.js](../public/components/scene/director.js)                                                       |
+| Playback, sound handoff or cleanup                        | [scene.js](../public/components/scene/scene.js)                                                             |
 
 ### Prefer the PixiJS 4.8.9 API
 
@@ -141,7 +149,7 @@ These [CC0](https://creativecommons.org/publicdomain/zero/1.0/) recordings from 
 
 ## Review, adjust, replay
 
-Use `node --run serve` and open `#/demo` while the app is awake. No limit is needed. The trip plays from the beginning. Choose the scene and the number of episodes at the left of the bar. The timeline numbers each step. Pick the checks affected by the change.
+Use `node --run serve` and open `#/demo` while the app is awake. No limit is needed. The trip plays from the beginning. Choose the scene and the number of episodes at the left of the bar. The timeline numbers each step. On narrow screens, open **Meira** (the three dots) for **Vel løtu**, speed, scenery, guides and sound. Pick the checks affected by the change.
 
 | Demo setting               | What to inspect                                                                                                                                            |
 | -------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------- |

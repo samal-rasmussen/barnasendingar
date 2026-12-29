@@ -55,6 +55,9 @@
 		var point = new window.PIXI.Point();
 		/** @type {PIXI.Container | undefined} */
 		var current;
+		/** @type {PIXI.Container | undefined} */
+		var incoming;
+		var firstShown = 0;
 		var shown = Math.min(total, maxSteps);
 		var homeWidth = 135 + 105 * sizeFor(shown);
 		var homeLeft = stageWidth - margin - homeWidth;
@@ -83,6 +86,12 @@
 		function scroll(done, fade) {
 			if (current) current.alpha = 1 - fade * (1 - options.pastOpacity);
 			var offset = scrolled(done);
+			// Don't let a thirteenth wall or a sliver of the next islet
+			// count as another step before the picture begins to scroll.
+			if (incoming) {
+				incoming.visible = offset > firstShown;
+				incoming.alpha = offset - firstShown;
+			}
 			// Home is beyond the edge until every step left shows, and then
 			// comes in within one step.
 			var hidden = Math.min(total - shown - offset, 1);
@@ -135,8 +144,10 @@
 			/** @param {number} done */
 			place: function (done) {
 				var count = Math.min(total, Math.ceil(stageWidth / gap) + 4);
-				var start = Math.min(Math.max(scrolled(done) - 2, 0), total - count);
+				var start = Math.min(Math.max(scrolled(done) - 3, 0), total - count);
 				current = undefined;
+				incoming = undefined;
+				firstShown = scrolled(done);
 				for (var i = 0; i < count; i++) {
 					var index = i === 0 ? 0 : i === count - 1 ? total - 1 : start + i;
 					var slot = slots[i];
@@ -145,6 +156,9 @@
 						slot = slots[i] = { node: node, marker: options.drawStep(node, index) };
 					}
 					slot.node.x = options.firstX + (index + options.stepOffset) * gap;
+					slot.node.visible = index < firstShown + shown;
+					slot.node.alpha = 1;
+					if (index === firstShown + shown) incoming = slot.node;
 					slot.marker.alpha = index < done ? options.pastOpacity : 1;
 					if (index === done) current = slot.marker;
 				}

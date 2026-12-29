@@ -12,12 +12,20 @@ test('the demo plays each trip to bedtime without using episodes or changing the
 	await expect(page.getByLabel('Søga').locator('option')).toHaveText([
 		'Lundin',
 		'Lambið',
-		'Fiskarnir'
+		'Fiskarnir',
+		'Kópurin',
+		'Havhesturin',
+		'Haran',
+		'Seyðahundurin'
 	]);
 	for (const [name, caption] of [
 		['Lundin', 'Lundin svevur. Sov væl!'],
 		['Lambið', 'Lambið er komið heim og svevur.'],
-		['Fiskarnir', 'Lundin er mettur og svevur.']
+		['Fiskarnir', 'Lundin er mettur og svevur.'],
+		['Kópurin', 'Kópurin svevur. Sov væl!'],
+		['Havhesturin', 'Havhesturin svevur. Sov væl!'],
+		['Haran', 'Haran svevur. Sov væl!'],
+		['Seyðahundurin', 'Seyðahundurin svevur. Sov væl!']
 	] as const) {
 		await page.getByLabel('Søga').selectOption({ label: name });
 		// Arrival, three steps and bedtime at the fixture's 100× speed.
@@ -299,4 +307,55 @@ test('unavailable storage leaves demo switches usable and explains the failed sa
 	await guides.press('Enter');
 	await expect(guides).toHaveAttribute('aria-pressed', 'true');
 	await expect(page.getByText('Tað bar ikki til at goyma.')).toBeVisible();
+});
+
+test('the longest story and episode choices keep the toolbar on one line', async ({ page }) => {
+	await page.goto('/#/demo?scene=collie&total=14&time=6000');
+	for (const width of [1920, 1280, 1181, 1024, 901, 768, 390, 320, 1366]) {
+		await page.setViewportSize({ width, height: 720 });
+		await expect(page.getByLabel('Partar').locator('option:checked')).toHaveText(
+			width <= 460 ? '14' : '14 partar'
+		);
+		const controls = await page
+			.locator('.demo-bar button:visible, .demo-bar select:visible')
+			.evaluateAll((elements) =>
+				elements.map((element) => {
+					const box = element.getBoundingClientRect();
+					return { middle: box.top + box.height / 2, left: box.left, right: box.right };
+				})
+			);
+		expect(controls.length).toBeGreaterThanOrEqual(8);
+		const back = await page.getByRole('button', { name: 'Forsíða' }).boundingBox();
+		expect(back?.x).toBe(controls[0].left);
+		expect(controls[0].left).toBeLessThanOrEqual(16);
+		let edge = 0;
+		for (const control of controls) {
+			expect(control.middle, 'centre at ' + width).toBeCloseTo(controls[0].middle, 0);
+			expect(control.left).toBeGreaterThanOrEqual(edge);
+			edge = control.right;
+		}
+		expect(edge).toBeLessThanOrEqual(width);
+	}
+});
+
+test('Meira opens the secondary controls without resizing the scene and returns focus on Escape', async ({
+	page
+}) => {
+	await page.setViewportSize({ width: 800, height: 450 });
+	await page.goto('/#/demo?scene=collie&time=6000');
+	const more = page.getByRole('button', { name: 'Meira' });
+	const picture = await scene(page).boundingBox();
+	const moment = page.getByLabel('Vel løtu');
+	await expect(moment).toBeHidden();
+	await more.press('Enter');
+	await page.keyboard.press('Tab');
+	await expect(moment).toBeFocused();
+	await page.getByLabel('Ferð', { exact: true }).selectOption('0.25');
+	await page.getByRole('button', { name: 'Ljóð', exact: true }).press('Enter');
+	await expect(page.getByLabel('Umhvørvi')).toBeVisible();
+	expect(await scene(page).boundingBox()).toEqual(picture);
+	await page.keyboard.press('Escape');
+	await page.keyboard.press('Escape');
+	await expect(moment).toBeHidden();
+	await expect(more).toBeFocused();
 });

@@ -28,17 +28,17 @@
 /* One row: what is showing, where in it, and the tools for looking closer. */
 .demo-bar {
 	display: flex;
-	flex-wrap: wrap;
 	align-items: center;
 	justify-content: space-between;
 }
 .demo-group {
 	display: flex;
-	flex-wrap: wrap;
 	align-items: center;
 	justify-content: center;
 }
-.demo-group > * {
+.demo-group > .button,
+.demo-group > .select,
+.demo-time {
 	margin: 0.25rem;
 }
 .demo-dock .button,
@@ -89,6 +89,13 @@
 .demo-dock .demo-previous {
 	transform: rotate(180deg);
 }
+/* Once the dock stops growing, keep Back at the screen's left inset. */
+@media screen and (min-width: 80rem) {
+	.demo-story > .button {
+		position: relative;
+		left: calc(40rem - 50vw);
+	}
+}
 .demo-time {
 	font-size: 0.88rem;
 	font-family: monospace;
@@ -104,9 +111,8 @@
 .demo-dock .demo-speed {
 	width: 4.6rem;
 }
-/* Wide enough for both of its texts, so muting never moves the row. */
-.demo-dock .demo-sound {
-	min-width: 6.4rem;
+.demo-more {
+	display: none;
 }
 
 /* The timeline: one wide button, marked with the steps of the trip. */
@@ -271,37 +277,30 @@
 .demo-scenery .select {
 	width: auto;
 }
-/* Too narrow for one row: the transport first, the rest under it. */
-@media screen and (max-width: 1260px) {
-	.demo-transport {
-		order: -1;
-		width: 100%;
+/* Give the clock the end of the timeline before taking space from playback. */
+@media screen and (max-width: 1180px) {
+	.demo-dock .demo-track {
+		width: calc(100% - 11rem);
+	}
+	.demo-time {
+		position: absolute;
+		top: 0.45rem;
+		right: 0.75rem;
 	}
 }
-@media screen and (max-width: 785px) and (orientation: portrait) {
-	.demo-stage {
-		flex: none;
-		height: 56.25vw;
-	}
-	/* There is room under the dock here, and little picture to cover. */
-	.demo-panel {
-		position: static;
-		max-width: none;
-		margin: 0.25rem 0 0;
-	}
-}
-@media screen and (max-width: 785px), screen and (max-height: 480px) {
+@media screen and (max-width: 1000px) {
 	.demo-dock {
 		font-size: 0.875rem;
 		padding: 0.15rem 0.4rem 0.25rem;
 	}
-	.demo-group > * {
+	.demo-group > .button,
+	.demo-group > .select {
 		margin: 0.2rem;
 	}
 	.demo-dock .button,
 	.demo-dock .select {
 		height: 2.15rem;
-		padding: 0 0.42rem;
+		padding: 0 0.32rem;
 	}
 	.demo-dock .button-icon {
 		width: 2.15rem;
@@ -310,15 +309,109 @@
 	}
 	.demo-dock .demo-track {
 		height: 1.9rem;
+		width: calc(100% - 10rem);
 		padding: 0;
 	}
 	.demo-dock .demo-beat {
-		width: 10.5rem;
+		width: 10rem;
 	}
 	.demo-dock .demo-speed {
-		width: 4rem;
+		width: 4.25rem;
 	}
 	.demo-time {
+		top: 0.1rem;
+		right: 0.4rem;
 		font-size: 0.8rem;
+	}
+}
+/* Keep the story and frame controls in place when the tools open. */
+@media screen and (max-width: 900px) {
+	.demo-more {
+		display: block;
+		margin: 0.2rem;
+	}
+	.demo-tools {
+		position: absolute;
+		right: 0.4rem;
+		bottom: 100%;
+		display: none;
+		max-width: calc(100% - 0.8rem);
+		box-sizing: border-box;
+		padding: 0.25rem;
+		background: #0e1c2b;
+		border: 1px solid #354e65;
+		border-radius: 0.8rem;
+	}
+	.demo-more[aria-expanded='true'] + .demo-tools {
+		display: flex;
+	}
+	.demo-tools .demo-panel {
+		right: 0;
+		max-width: 100%;
+		width: 100%;
+	}
+	.demo-tools .demo-scenery {
+		right: 0.4rem;
+		width: auto;
+		max-width: calc(100% - 0.8rem);
+	}
+	.demo-tools .demo-speed,
+	.demo-group > .button {
+		flex: none;
+	}
+}
+@media screen and (max-width: 900px) and (orientation: portrait) {
+	.demo-stage {
+		flex: none;
+		height: 56.25vw;
+	}
+	.demo-tools {
+		top: 100%;
+		bottom: auto;
+		flex-wrap: wrap;
+	}
+	.demo-tools .demo-panel {
+		position: static;
+		margin: 0.25rem 0 0;
+	}
+}
+@media screen and (max-width: 540px) {
+	.demo-story {
+		min-width: 0;
+	}
+	.demo-dock .button-icon {
+		flex: none;
+		width: 1.9rem;
+	}
+	.demo-story .select {
+		text-overflow: ellipsis;
+		padding: 0;
+	}
+	.demo-story .select:last-child {
+		min-width: 2.7rem;
+	}
+}
+/* Keep the step numbers legible on phones, even with fourteen episodes. */
+@media screen and (max-width: 460px) {
+	.demo-time {
+		font-size: 0;
+	}
+	.demo-time-current {
+		font-size: 0.8rem;
+	}
+	.demo-dock .demo-track {
+		width: calc(100% - 4.75rem);
+	}
+	.demo-story .select {
+		font-size: 0.8rem;
+	}
+	.demo-group > .button,
+	.demo-group > .select,
+	.demo-more {
+		margin: 0.1rem;
+	}
+	.demo-story .select:last-child {
+		flex: none;
+		width: 2.7rem;
 	}
 }

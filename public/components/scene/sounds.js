@@ -3,7 +3,7 @@
  * Cues use milliseconds from the movement, independent of any hold before
  * it. The reaction belongs to the same step. Arrival and bedtime each have
  * their own local clock.
- * @typedef {'hoof'|'wool'|'spring'|'land'|'baa'|'flap'|'skid'|'foot'|'peep'|'drop'|'toss'|'catch'|'gulp'|'pat'|'sigh'|'hum'|'yawn'|'tuck'|'heart'} SceneEffect
+ * @typedef {'sniff'|'nibble'|'seeds'|'dive'|'burst'|'glide'|'hoof'|'wool'|'spring'|'land'|'baa'|'flap'|'skid'|'foot'|'peep'|'drop'|'toss'|'catch'|'gulp'|'pat'|'sigh'|'hum'|'yawn'|'tuck'|'heart'} SceneEffect
  * @typedef {{time:number, name:SceneEffect, volume:number, pitch:number}} SceneCue
  * @typedef {(ms:number, name:SceneEffect, volume?:number, pitch?:number)=>void} SceneAddCue
  * @typedef {{arrive:(add:SceneAddCue, duration:number)=>void,step:(add:SceneAddCue,done:number)=>void,settle:(add:SceneAddCue, duration:number)=>void}} SceneCues
@@ -124,6 +124,20 @@
 				sample('wool', 0.041, 1);
 				air(0, 0.19, 0.033, 1430, 510, 0.056);
 				break;
+			case 'nibble':
+				sample('grass', 0.054, 1.55);
+				sample('grass', 0.031, 1.22, 0.14);
+				air(0, 0.12, 0.038, 1650, 970, 0.012);
+				break;
+			case 'sniff':
+				air(0, 0.129, 0.088, 740, 2060, 0.082);
+				air(0.17, 0.16, 0.063, 690, 1720, 0.09);
+				break;
+			case 'seeds':
+				sample('wool', 0.048, 1.52);
+				air(0, 0.25, 0.079, 2150, 860, 0.03);
+				air(0.04, 0.86, 0.041, 760, 2500, 0.19);
+				break;
 			case 'spring':
 				sample('grass', 0.052, 0.94);
 				curve(0, 0.23, 0.031, 183, 304, 566, 0.09);
@@ -142,6 +156,10 @@
 				sample('wing', 0.079, 1.24);
 				air(0, 0.27, 0.069, 1100, 340, 0.067);
 				break;
+			case 'glide':
+				air(0, 1.04, 0.082, 1250, 425, 0.18);
+				sample('wing', 0.046, 0.73);
+				break;
 			case 'skid':
 				sample('grass', 0.041, 1.01);
 				air(0, 0.225, 0.058, 1470, 420, 0.032);
@@ -155,6 +173,20 @@
 				curve(0, 0.158, 0.016, 1180, 1680, 1280, 0.071);
 				curve(0.009, 0.122, 0.0027, 2420, 3360, 2610, 0.062);
 				air(0, 0.137, 0.022, 2380, 1790, 0.046);
+				break;
+			case 'dive':
+				air(0, 0.64, 0.14, 1290, 210, 0.065);
+				sample('pop', 0.033, 0.63, 0.09);
+				curve(0.18, 0.138, 0.031, 260, 396, 473, 0.027);
+				curve(0.36, 0.18, 0.026, 162, 239, 340, 0.029);
+				break;
+			case 'burst':
+				sample('pop', 0.076, 1.13);
+				curve(0, 0.134, 0.044, 326, 615, 824, 0.024);
+				air(0, 0.35, 0.084, 2470, 860, 0.032);
+				// Two smaller droplets settle after the splash.
+				curve(0.41, 0.1, 0.016, 472, 681, 851, 0.015);
+				curve(0.57, 0.091, 0.011, 521, 763, 930, 0.014);
 				break;
 			case 'drop':
 				sample('pop', 0.071, 0.83);
@@ -227,7 +259,12 @@
 					ready = true;
 					var files = ['wool.wav', 'birds.wav'];
 					if (night !== 'ripples') files.push('grass.wav');
-					if (night === 'wind') files.push('lamb.wav');
+					if (
+						cues.some(function (cue) {
+							return cue.name === 'baa';
+						})
+					)
+						files.push('lamb.wav');
 					if (night === 'waves') files.push('wing.wav');
 					if (night === 'ripples') files.push('pop.wav');
 					files.push(night === 'wind' ? 'stream.mp3' : 'sea.mp3', 'breeze.mp3');

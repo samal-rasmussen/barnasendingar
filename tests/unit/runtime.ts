@@ -28,6 +28,13 @@ export function plain<T>(value: T): T {
 	return JSON.parse(JSON.stringify(value));
 }
 
-export const storyScripts = ['motion', 'flying', 'jumping', 'eating'].map(
-	(name) => 'components/scene/' + name + '.js'
-);
+export const storyScripts = [
+	'motion',
+	'flying',
+	'jumping',
+	'eating',
+	'seal',
+	'fulmar',
+	'hare',
+	'collie'
+].map((name) => 'components/scene/' + name + '.js');

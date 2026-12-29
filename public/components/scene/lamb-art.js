@@ -8,6 +8,59 @@
 	var ink = '#582f39';
 	var cocoa = '#824139';
 
+	// Both the scarfed lamb and the flock have the same short fleece
+	// running from brow to chin. The eye and ear move independently.
+	/** @param {Paint} paint @param {number} colour */
+	BS.scene.sheepHead = function (paint, colour) {
+		var brown = colour === 1,
+			silver = colour === 2;
+		var dark = brown ? '#85402f' : silver ? '#515063' : '#614149';
+		var mid = brown ? '#bd673e' : silver ? '#868293' : '#936458';
+		var light = brown ? '#ffdfa0' : silver ? '#fffdf2' : '#fff8de';
+		var wool = brown ? '#f0a45d' : silver ? '#e0d9d3' : '#ffe7c3';
+		var shade = brown ? '#c67548' : silver ? '#aaa4ae' : '#dfaa7d';
+		var head = paint(123, 108, 57, 61, function (b) {
+			// Short nap on a tapered bridge. The longer locks belong
+			// behind the jaw, clear of the eyes and the little nostrils.
+			var p = b.path;
+			p('M-2-27Q17-48 42-43Q37-27 14-24Z', dark, ink, 3);
+			p('M9-29Q20-39 35-39Q28-31 14-28', mid);
+			var profile =
+				'M-34-14Q-33-35-15-38L-19-41Q-9-41-5-39Q2-42 9-39L8-41Q23-38 30-26Q36-17 48-8Q59-2 59 8Q60 20 51 24Q43 28 31 25L3 20Q-14 20-22 12Q-36 8-34-14Z';
+			p(profile, b.wash(-35, 27, [light, light, wool, shade]));
+			p(
+				'M-32-9Q-32-29-15-34Q-3-32 6-25Q16-22 15-11Q13-3 22 5Q11 3 8 9Q1 16-14 14Q-24 8-32-9Z',
+				b.wash(-31, 15, [mid, dark, dark, mid])
+			);
+			p('M-24-27Q-11-35 1-25Q-16-28-27-16L-24-22L-28-20Z', mid);
+			p('M-23-32Q-15-38-5-35L-10-33Q-1-35 9-31L5-30Q13-30 18-25', null, light, 2.8);
+			p('M-5-35q4-3 8 0m3 2q4-2 7 2m-10 2l5 2', null, wool, 1.9);
+			p('M12-27Q19-26 27-16Q30-10 43-3Q32-4 25-2Q17-9 19-15Z', light);
+			p(
+				'M16 8Q23-2 34-3Q50-6 55 3Q61 14 48 21Q38 25 16 17L9 14Z',
+				b.wash(0, 23, [light, light, wool])
+			);
+			p(
+				'M-28 1L-32 8L-28 8L-32 15Q-25 15-20 11Q-10 19 3 19L-1 16Q5 16 13 11L9 17L23 21L3 22Q-17 23-29 14Z',
+				shade
+			);
+			p('M-29-2L-24 4M-22 3L-17 7M-19 0L-14 4', null, mid, 1.9);
+			p(profile, null, ink, 3.3);
+			p('M-9-22Q-4-28 5-26', null, light, 2.6);
+			b.dot(-8, 6, 7, 3.4, '#cf7965', 0.14);
+			p('M39 0Q48-5 56 0Q58 6 51 10L45 9Q40 6 39 0Z', brown ? '#754035' : '#dc8e84');
+			p('M44 2Q47 2 49 6M55 3L53 6', null, ink, 2.9);
+			p('M51 9L50 12Q42 19 33 12', null, ink, 2.7);
+			b.dot(46, -0.4, 2.1, 1.1, '#ffe0c3');
+		});
+		var ear = paint(57, 42, 49, 19, function (b) {
+			b.path('M5-5Q-14-18-46-10Q-27 12-12 10Q-3 10 4 4', dark, ink, 3.1);
+			b.path('M-5-2Q-17-10-37-8Q-21 6-11 5Z', '#e99982');
+			b.path('M-8-8Q-17-13-34-10', null, mid, 2.3);
+		});
+		return { head: head, ear: ear };
+	};
+
 	/** @param {Paint} paint */
 	BS.scene.lambPieces = function (paint) {
 		var shadow = paint(168, 24, 84, 12, function (b) {
@@ -57,46 +110,10 @@
 				3.2
 			);
 		});
-		var head = paint(123, 118, 57, 70, function (b) {
-			var p = b.path;
-			p('M4-32Q31-62 52-51Q57-33 25-20Z', '#59404a', ink, 3.2);
-			// A dark wool hood around a cream blaze. Keep the far cheek,
-			// chin and jaw together as the lamb raises its nose.
-			p(
-				'M-36-19Q-39-42-12-47Q28-57 38-21Q40-12 52-6Q67 5 55 23Q46 40 19 38Q9 44-1 38Q-14 42-19 31Q-35 32-34 18Q-46 13-38 1Q-45-10-36-19Z',
-				b.wash(-29, 38, ['#fffbec', '#fff3d5', '#ebc198']),
-				ink,
-				3.8
-			);
-			p(
-				'M-34-20L14-35Q8-29 11-23Q-4-26-8-18Q-16-17-14-8Q-9 0-17 5Q-25 11-20 18Q-27 19-27 24Q-34 21-31 16Q-42 12-35 1Q-42-7-34-20Z',
-				'#63444a'
-			);
-			p('M29-28Q35-25 37-15L43-10Q33-9 30-15Q26-23 20-24Z', '#79534e');
-			p(
-				'M-16 20Q-11 25-7 21Q-2 30 6 27Q10 36 24 36Q10 42 0 35Q-9 38-14 30Q-19 28-16 20Z',
-				'#ffe9c5'
-			);
-			p('M21-11Q30-5 38-5Q55-4 55 11Q53 29 31 31Q14 32 7 22Q4 14 12 7Z', '#fff9e8');
-			p('M-1 21Q2 26 8 24M-16 25Q-14 30-8 30M-29 9Q-33 4-27 1', null, '#d3a586', 2.1);
-			b.dot(-8, 11, 10.5, 6.1, '#ff9b83');
-			p('M-15 12l2-4m4 5l2-4m4 4l2-3', null, '#ffdbb4', 1.8);
-			p('M41 2Q45-3 54 0Q60 6 50 11Q42 11 41 2Z', ink);
-			b.dot(46, 2.8, 2.6, 1.5, '#bb7771');
-			p('M49 10Q41 24 30 15', null, ink, 3.3);
-			p('M-9-24Q-4-29 5-27', null, ink, 3);
-			var forelock =
-				'M-36-20Q-51-32-36-41Q-34-55-17-53Q-7-66 7-58Q24-66 31-54Q47-52 42-37Q48-26 33-26Q25-17 15-25Q4-18-4-25Q-12-16-23-22Q-31-14-36-20Z';
-			p(forelock, b.wash(-56, -16, ['#fffdeb', '#fff1cf', '#f5c78d']));
-			p('M-36-20Q-51-32-36-41Q-34-55-17-53Q-22-47-20-40Q-12-36-17-29Q-22-22-30-25Z', '#79514b');
-			p(forelock, null, cocoa, 3.4);
-			p('M-31-39Q-27-47-22-46', null, '#ad7960', 2.8);
-			p('M-11-39Q-11-49 0-49Q9-45 4-39M18-31Q27-27 31-37', null, '#e6b48a', 2.7);
-			p('M10-52Q16-57 22-53', null, '#ffffff', 3.9);
-		});
+		var face = BS.scene.sheepHead(paint, 0);
 		var eye = paint(31, 34, 15, 17, function (b) {
-			b.dot(0, 0, 13.8, 15, ink);
-			b.dot(0, 0.5, 12.1, 12.9, '#fffdeb');
+			b.dot(0, 0, 13, 14, ink);
+			b.dot(0, 0.5, 11.3, 12.0, '#fffdeb');
 		});
 		var pupil = paint(24, 28, 12, 14, function (b) {
 			b.dot(0, 0, 10, 12, '#2b2435');
@@ -105,16 +122,12 @@
 			b.dot(-4, 3, 1.9, 1.9, '#fff8ce');
 		});
 		var happy = paint(32, 19, 16, 10, function (b) {
-			b.path('M-11 4Q0-12 11 4', null, ink, 5);
+			b.path('M-11 4Q0-12 11 4', null, '#351e2c', 6);
+			b.path('M-10 4Q0-10 10 4', null, '#ffc991', 2.6);
 		});
 		var mouth = paint(28, 22, 14, 6, function (b) {
 			b.path('M-11-3Q-2 3 10-3Q6 15-5 11Q-10 9-11-3Z', ink);
 			b.path('M-7 7Q-4 3 3 7Q-1 13-7 7', '#ff8378');
-		});
-		var ear = paint(57, 42, 49, 19, function (b) {
-			b.path('M4-6Q-21-26-46-5Q-40 11-20 15Q-10 16 3 5', '#65434a', ink, 3.4);
-			b.path('M-7-1Q-24-14-39-4Q-28 13-12 9Z', '#f78c73');
-			b.path('M-8-9Q-23-17-33-10', null, '#ae795f', 2.5);
 		});
 		// The ends are tucked inside the neck warmer. The cream stars
 		// are knit in short rows that turn with the curve of the band.
@@ -170,7 +183,7 @@
 		function limb(near) {
 			return paint(30, 42, 15, 13, function (b) {
 				b.path(
-					'M-10 2Q-12-9-1-10Q10-11 10-1Q15 5 10 9Q12 15 8 17L7 22Q0 27-8 21L-8 18Q-14 16-11 10Q-16 5-10 2Z',
+					'M-10 2Q-12-9-1-10Q10-11 10-1Q12 7 9 13L7 22Q0 25-7 21L-8 16Q-11 11-10 2Z',
 					b.wash(
 						-4,
 						22,
@@ -197,12 +210,12 @@
 			shadow: shadow,
 			coat: coat,
 			tail: tail,
-			head: head,
+			head: face.head,
 			eye: eye,
 			pupil: pupil,
 			happy: happy,
 			mouth: mouth,
-			ear: ear,
+			ear: face.ear,
 			scarf: scarf,
 			bell: bell,
 			legs: legs,

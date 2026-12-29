@@ -63,7 +63,7 @@ A framework-free single-page app. [`docs/component-model.md`](docs/component-mod
 | Sæð                             | "Watched": the marker on the tile of an episode that has played to its end.                                                                             |
 | Limit                           | How much may play in one sitting, in episodes or minutes. Parents set it.                                                                               |
 | Trip                            | One sitting under a limit, from its first episode until the limit is reached. Two hours without playing ends it, and the next episode starts a new one. |
-| Scene                           | The picture of an animal on its way home, shown over the video between episodes, one step per episode. Each trip gets one of three.                     |
+| Scene                           | The picture of an animal on its way home, shown over the video between episodes, one step per episode. Each trip gets one of seven.                     |
 | Asleep                          | The state after a trip has reached its limit, or the parents have ended it. The sleep page then shows in place of every page except the parents page.   |
 | Start screen                    | Asks for a limit before the first episode of a trip, when the parents have turned that on.                                                              |
 | Parents page, lock              | The settings for the limit, behind a 4-digit code, or digits spelled out in words until a code is chosen.                                               |
@@ -198,6 +198,7 @@ Project docs live in [`docs/`](docs/), one subject per file. Add new ones there 
 | [`docs/component-model.md`](docs/component-model.md)                       | How components and pages are built, loaded and put together.                      |
 | [`docs/testing.md`](docs/testing.md)                                       | How to choose a test tier, use the fixtures and catch regressions.                |
 | [`docs/scene-animation.md`](docs/scene-animation.md)                       | How to draw, animate and review the interludes in the scene demo.                 |
+| [`docs/interlude-stories.md`](docs/interlude-stories.md)                   | Research, concept art and scripts for four animal interludes.                     |
 | [`docs/tvs.md`](docs/tvs.md)                                               | The two TVs: what is known about each, and what is untested.                      |
 | [`docs/error-reports.md`](docs/error-reports.md)                           | What the app reports when something goes wrong, and how to read the reports.      |
 | [`docs/tv-time-limit-plan.md`](docs/tv-time-limit-plan.md)                 | Implemented plan for the limit. Holds its rules and the approved Faroese wording. |

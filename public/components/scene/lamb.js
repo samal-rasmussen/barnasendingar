@@ -92,7 +92,7 @@
 		var ear = sprite(head, art.ear, -25, -15);
 		var eye = group(head, 2, -8);
 		var expression = group(eye);
-		// Turn the same dark stroke upside down for the sleeping lid.
+		// Turn the same smile upside down for the sleeping lid.
 		var lids = stage.frames(expression, [art.eye, art.happy, art.happy]);
 		lids.name = 'eyelids';
 		var pupil = sprite(expression, art.pupil, 0, 0, 0.88);
@@ -102,7 +102,7 @@
 		var tailAngle = 0,
 			earAngle = 0,
 			bellAngle = 0;
-		var jaw = group(head, 39, 18);
+		var jaw = group(head, 42, 15);
 		sprite(jaw, art.mouth);
 		var nose = new window.PIXI.Point(51, -1);
 		var perch = new window.PIXI.Point(),
@@ -156,7 +156,7 @@
 				tailAngle = rad * (14 + (p.wag || 0) - 32 * tuck + 9 * lift);
 				scarf.rotation = rad * (0.1 * (p.scarf || 0) + 9 * tuck);
 				bellAngle = rad * (-pitch * 1.12 + 13 * compress + 12 * fold);
-				earAngle = rad * ((p.ears || 0) - 28 * tuck + 8 * call);
+				earAngle = rad * ((p.ears || 0) - 9 - 19 * tuck + 8 * call);
 				resting = tuck;
 				// Look down to judge the wall, then toward the landing as the body tips.
 				glance = 1.9 * Math.sin(rad * ((p.nod || 0) * 3 + pitch * 2));
