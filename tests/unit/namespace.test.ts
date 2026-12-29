@@ -29,12 +29,20 @@ for (const [project, extension] of [
 			${component}
 			var tile = component.components.tile({title:'A', image:'a.png', onActivate:function() {}});
 			tile.setWatched(true);
+			var view = component.templates.clone('tile');
+			view.element.disabled = true;
+			view.refs.image.src = 'a.png';
 			window.BS.data.getShow('A');
 			tile.setWatched('yes');
 			component.components.tile({title:'A', image:'a.png'});
 			window.BS.data.getShow('A').episodes;
 			component.data.getShows();
 			component.components.tile = function () { return { element: document.createElement('button') }; };
+			component.templates.clone('unknown-template');
+			view.refs.imgae;
+			view.refs.title.src = 'a.png';
+			window.BS.templates.clone('grid-item').refs.items;
+			window.BS.templates.clone('home-page').element.disabled = true;
 		`
 		);
 		writeFileSync(
@@ -57,11 +65,16 @@ for (const [project, extension] of [
 		);
 		assert.ifError(result.error);
 		const diagnostics = result.stdout.split('\n').filter((line) => line.includes('error TS'));
-		assert.equal(diagnostics.length, 5, result.stdout + result.stderr);
+		assert.equal(diagnostics.length, 10, result.stdout + result.stderr);
 		assert.match(diagnostics[0], /boolean/);
 		assert.match(diagnostics[1], /onActivate/);
 		assert.match(diagnostics[2], /possibly 'undefined'/);
 		assert.match(diagnostics[3], /'data'.*ComponentBS/);
 		assert.match(diagnostics[4], /TileFactory/);
+		assert.match(diagnostics[5], /unknown-template/);
+		assert.match(diagnostics[6], /imgae/);
+		assert.match(diagnostics[7], /'src'.*HTMLSpanElement/);
+		assert.match(diagnostics[8], /'items'/);
+		assert.match(diagnostics[9], /'disabled'.*HTMLHeadingElement/);
 	});
 }

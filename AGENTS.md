@@ -97,7 +97,8 @@ Run package scripts with `node --run <script>`, not `npm run`. Setup is `npm ins
 | Script                                            | What it does                                                                |
 | ------------------------------------------------- | --------------------------------------------------------------------------- |
 | `serve`                                           | Serves `public/` on http://localhost:4387. Reload the page to see a change. |
-| `check`                                           | Type-checks runtime JS (through JSDoc), the tests and `scripts/`.           |
+| `check`                                           | Checks the template catalogue and type-checks runtime JS, tests and tools.  |
+| `check:templates`                                 | Compares template types with HTML and prints entries to paste.              |
 | `lint`                                            | Prettier and ESLint.                                                        |
 | `test`, `test:unit`, `test:component`, `test:e2e` | All tests, or one tier.                                                     |
 | `scrape`                                          | Refreshes the catalogue from kvf.fo.                                        |

@@ -2,6 +2,7 @@
 // Both tsc projects read this file. Nothing here is loaded by the browser.
 import type * as Pixi from 'pixi.js';
 import type * as Catalogue from '../shared-types.js';
+import type { TemplateViews } from './templates.js';
 
 declare global {
 	type Show = Catalogue.Show;
@@ -26,11 +27,8 @@ declare global {
 	>;
 	type SceneBS = ComponentBS & Pick<App, 'scene' | 'audio' | 'sleepSound'>;
 
-	type TemplateView<Id extends string> = {
-		fragment: DocumentFragment;
-		element: Id extends keyof Roots ? Roots[Id] : HTMLElement;
-		refs: string extends Id ? Record<string, Element> : Id extends keyof Refs ? Refs[Id] : HTMLRefs;
-	};
+	type TemplateId = keyof TemplateViews;
+	type TemplateView<Id extends TemplateId> = TemplateViews[Id];
 }
 
 type Loaded = (error: Error | null) => void;
@@ -122,7 +120,7 @@ interface App {
 	templates: {
 		loadTimeoutMs: number;
 		load: (callback: Loaded) => void;
-		clone: <Id extends string>(id: Id) => TemplateView<Id>;
+		clone: <Id extends TemplateId>(id: Id) => TemplateView<Id>;
 	};
 	createRouter: (options: RouterOptions) => Router;
 	router: Router;
@@ -237,24 +235,4 @@ interface Scene {
 	paint: (scale: number, textures: PIXI.Texture[]) => Paint;
 	coastalPieces: (paint: Paint, land: boolean) => { shore: CoastPieces; meadow?: MeadowPieces };
 	lambPieces: (paint: Paint) => LambPieces;
-}
-
-// Templates use HTML elements by default. Name the exceptions where the
-// caller needs a more specific element for a template ref.
-type HTMLRefs = Record<string, HTMLElement>;
-interface Roots {
-	tile: HTMLButtonElement;
-	'limit-select-option': HTMLButtonElement;
-	'demo-moment': HTMLOptionElement;
-}
-interface Refs {
-	scene: { canvas: HTMLCanvasElement; error: HTMLElement };
-	'start-episode': HTMLRefs & { image: HTMLImageElement };
-	tile: HTMLRefs & { image: HTMLImageElement };
-	player: HTMLRefs & { video: HTMLVideoElement };
-	'quality-select': HTMLRefs & { select: HTMLSelectElement };
-	'limit-select': HTMLRefs & { none: HTMLButtonElement };
-	'parents-settings': HTMLRefs & Record<'reset' | 'oneMore' | 'sleep', HTMLButtonElement>;
-	'demo-page': HTMLRefs &
-		Record<'scene' | 'total' | 'beat' | 'speed' | 'animal' | 'landscape', HTMLSelectElement>;
 }

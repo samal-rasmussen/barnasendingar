@@ -4,7 +4,8 @@
 	"type": "module",
 	"scripts": {
 		"serve": "sirv public --dev --single --port 4387",
-		"check": "tsc --noEmit && tsc --noEmit -p tests && tsc --noEmit -p scripts",
+		"check:templates": "node scripts/check-templates.ts",
+		"check": "node --run check:templates && tsc --noEmit && tsc --noEmit -p tests && tsc --noEmit -p scripts",
 		"test": "node --run test:unit && playwright test",
 		"test:unit": "node --test \"tests/unit/**/*.test.ts\"",
 		"test:component": "playwright test --project=component",

@@ -151,7 +151,7 @@
 	 * - element: the first element in the template, for single-root templates.
 	 * - refs: every element with a data-ref attribute, keyed by its value.
 	 *
-	 * @template {string} Id
+	 * @template {TemplateId} Id
 	 * @param {Id} id
 	 * @returns {TemplateView<Id>}
 	 */

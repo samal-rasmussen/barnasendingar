@@ -3,6 +3,8 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync, readdirSync } from 'node:fs';
 import { JSDOM } from 'jsdom';
+import { checkTemplates } from '../../scripts/check-templates.ts';
+import { files, folders } from '../../scripts/component-files.ts';
 import { loadRuntime } from './runtime.ts';
 
 const root = new URL('../../public/', import.meta.url);
@@ -11,11 +13,6 @@ const sceneFiles = readdirSync(new URL('components/scene/', root));
 const sceneScripts = sceneFiles
 	.filter((file) => file.endsWith('.js'))
 	.map((file) => 'components/scene/' + file);
-const folders = ['components', 'pages'].flatMap((layer) =>
-	readdirSync(new URL(layer + '/', root), { withFileTypes: true })
-		.filter((entry) => entry.isDirectory())
-		.map(({ name }) => ({ name, path: `${layer}/${name}/${name}` }))
-);
 
 test('index loads every script once, in layer order, before startup', () => {
 	const index = new JSDOM(read('index.html')).window.document;
@@ -71,15 +68,9 @@ test('each component and page registers its own HTML when the script runs', () =
 	}
 });
 
-const files = folders.map(({ path }) => ({ path, html: JSDOM.fragment(read(path + '.html')) }));
-test('template IDs are globally unique', () => {
-	const owners = new Map<string, string>();
-	for (const { path, html } of files) {
-		for (const { id } of html.querySelectorAll('template')) {
-			assert.ok(!owners.has(id), `Template "${id}" is in both ${owners.get(id)} and ${path}`);
-			owners.set(id, path);
-		}
-	}
+test('template IDs are globally unique and the typed catalogue matches the HTML', async () => {
+	const problems = await checkTemplates();
+	assert.equal(problems.length, 0, problems.join('\n'));
 });
 
 test('icon references resolve to symbols in the sprite', () => {

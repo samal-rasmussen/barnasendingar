@@ -190,9 +190,13 @@ Rules:
 
 ## Templates
 
-- `BS.templates.clone(id)` returns `{ fragment, element, refs }`. `element` is the first element, for single-root templates. `refs` maps each `data-ref` value to its element.
+- `BS.templates.clone(id)` returns `{ fragment, element, refs }`. `element` is the first element. Append `fragment` to include all roots. `refs` maps each `data-ref` value to its element across the whole fragment.
 - Template ids are global, so prefix them with the component or page name (`tile`, `show-page`, `player`).
 - Keep structure and static text in the template. Show and hide parts with `hidden` or by removing them, not by building markup in JS.
+
+The [template catalogue](../scripts/types/templates.ts) gives each ID, root and ref its DOM type in runtime JS and Playwright. For example, cloning `tile` gives you a button with `refs.image` typed as `HTMLImageElement`. A template with no refs has `refs: {}`. SVG tags use the `svg:` prefix to distinguish them from HTML tags with the same name.
+
+After adding, renaming or removing a template, changing its first tag or editing a ref, run `node --run check:templates`. Paste the suggested entries into the catalogue and remove any entries it flags as obsolete. Then run `node --run check` to catch callers that need updating. Both commands leave the source files untouched.
 
 ## Pages
 
