@@ -13,6 +13,9 @@
 		through = 3060,
 		finish = 4000,
 		ground = 460;
+	var greeting = 525,
+		pantAt = 460,
+		reply = 635;
 
 	/** @param {PixiStage} stage @param {PIXI.Container} parent */
 	function collieHead(stage, parent) {
@@ -82,7 +85,7 @@
 		s(nearCheek, cheekArt);
 		s(farCheek, cheekArt).scale.x *= -1;
 		var muzzle = g(head, 0, 0, 'muzzle');
-		var jaw = g(muzzle, 0, 16);
+		var jaw = g(muzzle, 0, 16, 'jaw');
 		s(
 			jaw,
 			paint(54, 30, 27, 5, function (b) {
@@ -138,8 +141,19 @@
 		var tilt = 0;
 		var breathing = 0;
 		stage.root.on('pose', function (/** @type {SceneMoment} */ a) {
-			head.rotation = tilt - 0.13 * a.peek;
-			tongue.scale.y = 1 + breathing * 0.18 * Math.sin(10 * a.seconds);
+			// One little greeting on arrival. Draw the tongue in first,
+			// lift the muzzle and open the jaw on the short voiced puff.
+			var f = a.frame;
+			var t = f.action === 'rest' && f.done === 0 ? f.time - greeting : -1000;
+			var pant = t - pantAt;
+			var puff =
+				pulse(pant, 0, 115, 290) + pulse(pant, 295, 452, 595) + pulse(pant, 605, 809, 1040);
+			var ready = pulse(t, -230, -35, 65);
+			var woof = pulse(t, -35, 92, 295);
+			head.rotation = tilt - 0.13 * a.peek + 0.08 * ready - 0.23 * woof + 0.037 * puff;
+			jaw.scale.y = breathing * (1 - 0.78 * ready + 0.48 * woof + 0.18 * puff);
+			tongue.scale.y =
+				(1 + breathing * 0.18 * Math.sin(10 * a.seconds)) * (1 - 0.85 * pulse(t, -202, 28, 375));
 			tongue.rotation = 0.18 * breathing * Math.sin(a.seconds * 5);
 		});
 		return {
@@ -167,7 +181,7 @@
 				farLip.scale.x = 0.8 + 0.52 * Math.max(0, -turn) - 0.8 * Math.max(0, turn);
 				var pant = (1 - ease(between(tuck, 0, 0.44))) * (0.68 + 0.23 * listen);
 				jaw.position.set(-16 * turn, 15);
-				jaw.scale.set(0.91 - 0.2 * side, pant);
+				jaw.scale.x = 0.91 - 0.2 * side;
 				breathing = pant;
 				near.look(turn, 0.49);
 				far.look(turn, 0.49);
@@ -369,19 +383,30 @@
 				return ground;
 			},
 			cues: {
-				arrive: function (add) {
-					add(1150, 'foot', 0.79);
-					add(1510, 'foot', 0.68);
-					add(1840, 'foot', 0.75);
+				arrive: function (add, duration) {
+					add(1150, 'paw', 0.79);
+					add(1510, 'paw', 0.68);
+					add(1840, 'paw', 0.75);
+					add(duration + greeting, 'woof');
+					add(duration + greeting + pantAt, 'pant', 0.8);
 				},
 				step: function (add, done) {
-					add(pawDown, 'foot', 0.76);
-					if (total - done === 2) add(910, 'nibble', 0.8);
-					if (total - done === 1) add(750, 'sniff', 0.63, 0.67);
-					add(total - done === 2 ? 1990 : 1510, 'hoof', 0.67);
+					var left = total - done;
+					add(pawDown, 'paw', 0.89);
+					if (left === 2) add(910, 'nibble', 0.8);
+					if (left === 1) add(reply, 'ewe');
+					add(left === 2 ? 1990 : left === 1 ? 1710 : 1510, 'hoof', 0.67);
 					add(2520, 'hoof', 0.8, 1.13);
 					add(through, 'wool', 0.56);
-					if (total - done > 1) add(3590, 'foot', 0.65);
+					if (left > 1) {
+						add(through + 180, 'rustle', 0.55, 0.91);
+						add(through + 342, 'hoof', 0.49, 1.19);
+						if (left <= 6) add(3590, 'paw', 0.65);
+						add(through + 616, 'hoof', 0.38, 0.95);
+					} else {
+						add(3230, 'paw', 0.63);
+						add(3650, 'paw', 0.53, 1.09);
+					}
 				},
 				settle: function (add) {
 					add(560, 'sigh', 0.64, 0.77);
@@ -406,7 +431,7 @@
 				var left = total - done,
 					last = left === 1;
 				var nibble = left === 2 ? pulse(t, 70, 922, 1720) : 0;
-				var look = last ? pulse(t, 80, 650, 1450) : 0;
+				var look = last ? pulse(t, 80, 720, 1520) : 0;
 				var walking = between(t, last ? 1430 : left === 2 ? 1680 : 830, through);
 				var cross = walking * 0.65 + ease(walking) * 0.35;
 				var closing = between(t, last ? 2370 : through, finish);
@@ -417,7 +442,9 @@
 				var x = flock.position(left) + advance * follow;
 				var stride = Math.sin(follow * Math.PI);
 				var arc = left === 2 ? 0 : pulse(t, pawDown, 1260, through);
-				flock.move(left, cross, follow, nibble, look);
+				// The ewe starts with a closed-mouth murmur before the vowel.
+				var answer = last ? BS.scene.bleat(t - reply - 100, 0.91) : 0;
+				flock.move(left, cross, follow, nibble, look, answer);
 				collie.pose(
 					x + 9 * flock.scale * arc,
 					follow * (last ? 4 : 2) * Math.PI,

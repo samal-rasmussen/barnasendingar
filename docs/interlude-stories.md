@@ -21,14 +21,14 @@ The early painting uses mist. In the animation the fulmar skims one wave per epi
 
 **Where will the nose come up?** A young grey seal plays its way home along the edge of a skerry off Mykineshólmur. A still spell in late summer. Look across the surface from just above the water. There is enough clear teal water to see a dark shape swimming under the bubbles. The dry top of the rock slopes gently down to meet the last one.
 
-**Before the first episode.** The bubbles are already there. A nose appears on the left, then two nostrils, then a whole wet face. The seal rises a little too far and sinks back until its whiskers just touch the water. Its eyes pick out the nearest bubble.
+**Before the first episode.** The bubbles are already there. A nose appears on the left, then two nostrils, then a whole wet face. The seal rises a little too far, gives a soft call and sinks back until its whiskers just touch the water. Its eyes pick out the nearest bubble.
 
 **One bubble per episode.** Allow 3.8 seconds for the movement.
 
 - **0–0.7 s** · The seal tips its chin up for air and rolls forward. Its spotted back slips under last.
 - **0.7–2.1 s** · The shadow travels to the first bubble and stops underneath. Leave a beat for a child to point.
 - **2.1–2.6 s** · The black nose pushes a little dent into the underside of the bubble. **Pop.** The outline disappears in one go. One soft, wet plip.
-- **2.6–3.8 s** · The face comes up in the empty space. Water runs off the whiskers. Between episodes, the seal watches the next bubble with both eyes open.
+- **2.6–3.8 s** · The face comes up in the empty space. A wet puff of breath shakes the whiskers. Between episodes, the seal watches the next bubble with both eyes open.
 
 **For three episodes.** After the first pop, a drop hangs from a whisker until the seal goes cross-eyed looking at it. After the second, the seal turns its head sideways to inspect the one bubble left. After the third, its chin comes down on the lip of the rock. There is no next dive.
 
@@ -86,7 +86,7 @@ Compare [the Faroese summer and winter coats](https://www.visittorshavn.fo/hare-
 
 **Meet the flock.** Look at the [ewes at Signabøur](https://www.nordgen.org/our-work/farm-animals/nordic-native-breeds/the-faroese-sheep/). Compare the profiles at [Sumba](https://commons.wikimedia.org/wiki/File:Faroese_sheep_Sumba_1.jpg) and [Porkeri](https://commons.wikimedia.org/wiki/File:Sheep_near_Porkeri,_Faroe_Islands.jpg). Keep the coat short over a tapering face, with the ears out to the sides. Start the longer locks behind the jaw and keep the lower legs slim. Let the fleece swing a fraction after each footfall. Leave a strip of green between neighbouring coats. Keep each ewe's markings from one episode to the next so a child can pick a favourite and watch for her turn.
 
-**Before the first episode.** The dog trots in from the left and stops. It looks from the sheep to the opening, lowers its shoulders and lifts one white paw. The nearest sheep raises its head. Nobody has crossed yet.
+**Before the first episode.** The dog trots in from the left and stops. It looks from the sheep to the opening, lowers its shoulders and lifts one white paw. One little woof, then three happy pants. Nobody has crossed yet.
 
 **One sheep per episode.** Allow 4 seconds for the movement.
 
@@ -95,11 +95,11 @@ Compare [the Faroese summer and winter coats](https://www.visittorshavn.fo/hare-
 - **2.5–3.1 s** · A soft scuff of hooves. **The last tuft of wool disappears behind the wall.** No heads pop back over it.
 - **3.1–4 s** · The waiting sheep close up by one place. The dog follows at a walk and lifts its paw again. Stop the line before another sheep reaches the opening.
 
-**For three episodes.** The silver-grey ewe by the gap walks straight through. The chestnut one pauses for one last mouthful. The dog freezes mid-stride and waits. Only the black-and-white ewe is left. She turns a dark ear back towards the dog. The dog tilts its head. The ear turns forward and off she goes.
+**For three episodes.** The silver-grey ewe by the gap walks straight through. The chestnut one pauses for one last mouthful. The dog freezes mid-stride and waits. Only the black-and-white ewe is left. She turns a dark ear back towards the dog and gives a low bleat. The dog tilts its head. The ear turns forward and off she goes.
 
 **Goodnight.** The dog looks back across the whole empty slope. Hold the wide shot for that look. The raised paw comes down, the ears soften and the dog folds onto the grass by the wall. Its white tail tip sweeps round to meet its nose. Chin on paws. _Seyðahundurin svevur. Sov væl!_
 
-**From life.** [Visit Runavík](https://visitrunavik.fo/en/see-do/activities/village-strolls/the-atlantic-sheepdog) identifies the Border Collie as the most common local sheepdog and shows the low working stance. Compare [the flock seen from the dog's side](https://heimablidni.fo/wp-content/uploads/2021/04/NORDES_IngridHofstra.pdf#page=2) with [the guide walls at Múli](https://open.journals.ed.ac.uk/ScottishStudies/article/download/635/661/690#page=7). Borrow the shape of the walls for a safe grassy slope. The orderly queue is our invention. Keep the sheep walking calmly and the dog quiet.
+**From life.** [Visit Runavík](https://visitrunavik.fo/en/see-do/activities/village-strolls/the-atlantic-sheepdog) identifies the Border Collie as the most common local sheepdog and shows the low working stance. Compare [the flock seen from the dog's side](https://heimablidni.fo/wp-content/uploads/2021/04/NORDES_IngridHofstra.pdf#page=2) with [the guide walls at Múli](https://open.journals.ed.ac.uk/ScottishStudies/article/download/635/661/690#page=7). Borrow the shape of the walls for a safe grassy slope. The orderly queue is our invention. Once the sheep start walking, the dog works quietly.
 
 ## How the four scripts fit a trip
 

@@ -18,6 +18,8 @@
 
 	// Hold the fish in the open bill for an instant before swallowing.
 	var meal = { toss: 500, catchFish: 1820, bite: 1980, swallow: 2380, gulp: 2530, finish: 3550 };
+	var restMs = 3450;
+	var callAt = 405;
 
 	/**
 	 * A puffin eats a row of fish, one per step, and its belly grows. With
@@ -117,6 +119,7 @@
 							0.89 + 0.061 * (j % 5)
 						);
 					}
+					add(duration + callAt, 'purr', 0.85, 1.06);
 				},
 				step: function (add, done) {
 					var pitch = 1 + ((done % 4) - 1.5) * 0.039;
@@ -124,7 +127,7 @@
 					add(meal.catchFish, 'catch', 0.94, 1.1 * pitch);
 					add(meal.gulp - 57, 'gulp', 1, 1.08 - (0.22 * done) / total);
 					if (done + 1 === total) add(meal.finish + 243, 'sigh', 0.83, 1.13 * pitch);
-					else if (done % 2 === 0) add(meal.finish + 407, 'hum', 0.76, pitch);
+					else if (done % 2 === 0) add(meal.finish + callAt, 'purr', 0.76, pitch);
 					else {
 						add(meal.finish + 1630, 'pat', 0.7, 1.09);
 						add(meal.finish + 1932, 'pat', 0.88, 0.92);
@@ -275,6 +278,8 @@
 
 			rest: function (done, progress) {
 				var content = pulse(progress, 0.03, 0.32, 0.72);
+				var calling = done < total && (done === 0 || done % 2 === 1);
+				var trill = calling ? pulse(progress * restMs - callAt, -65, 190, 565) : 0;
 				// Pull the wing in for a little pat as the belly fills.
 				var pat =
 					done > 0 && done % 2 === 0 && done < total
@@ -286,7 +291,8 @@
 					y: puffinY,
 					expression: done > 0 && content > 0.56 ? 'happy' : 'open',
 					full: done / total,
-					nod: (done ? -14 : 17) * content + 9 * pat,
+					gape: 0.29 * trill,
+					nod: (done ? -14 : 17) * content + 9 * pat - 7 * trill,
 					wing: -27 * content - 55 * pat,
 					squash: 0.045 * content + 0.055 * pat
 				});
@@ -315,7 +321,7 @@
 		title: 'Fiskarnir',
 		asleepText: 'Lundin er mettur og svevur.',
 		night: 'ripples',
-		timing: { hold: 700, step: meal.finish, rest: 3450, home: 1450 },
+		timing: { hold: 700, step: meal.finish, rest: restMs, home: 1450 },
 		beats: [
 			{ label: 'Fiskurin fer upp', time: meal.toss },
 			{ label: 'Í nevið', time: meal.catchFish },

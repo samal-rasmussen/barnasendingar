@@ -188,12 +188,13 @@
 					add(duration * 0.74, 'flap', 0.97, 1.2);
 					add(duration * 0.81, 'foot');
 					add(duration * 0.81 + 91, 'skid', 0.85);
-					add(duration + 343, 'wool', 0.58, 1.3);
+					add(duration + 343, 'flutter', 0.58, 1.3);
 				},
 				step: function (add, done) {
 					var pitch = 1 + 0.046 * ((done % 3) - 1);
 					add(211, 'wool', 0.6);
 					add(flight.launch - 77, 'flap', 1.17, pitch);
+					add(flight.launch + 32, 'flutter', 0.72, pitch);
 					add(flight.launch + 556, 'flap', 0.88, pitch * 1.08);
 					// Leave the glide open so the chick can answer the parent's glance.
 					if (done + 1 === total) {
@@ -205,7 +206,7 @@
 					add(flight.touchdown, 'foot', 1.14, pitch);
 					add(flight.touchdown + 76, 'skid', 0.93);
 					add(flight.finish - 441, 'wool', 0.83, 0.96);
-					if (done + 1 < total && done % 2 === 0) add(flight.finish + 1590, 'wool', 0.69, 1.35);
+					if (done + 1 < total && done % 2 === 0) add(flight.finish + 1590, 'flutter', 0.61, 1.35);
 				},
 				settle: function (add, duration) {
 					add(duration * 0.26, 'peep', 0.57, 0.83);

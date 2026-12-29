@@ -119,14 +119,17 @@ If PixiJS fails, the player reports the error and releases the stage. The episod
 
 ## Give the action a sound
 
-Time the sound to the gesture that causes it. Give each step one clear contact, leave air around it and make bedtime quieter than the journey. The chick calls into the pause between wingbeats. The lamb lands with a hoof and then a softer thump as its knees bend. The fish reaches the bill before the gulp. Reserve small reactions for steps where the picture supports them.
+A small child is counting down to bedtime. Give the one action that changes the count a clear sound. Keep the count legible with the TV muted. A second splash or pop in the background can suggest another bubble has gone. The last movement should give way to quiet breathing so the child knows the session is over.
+
+The animals can tell a little story without words. The collie greets the flock once, then works quietly. The last ewe answers as she looks back. [Fulmars are usually quiet at sea](https://blog.allaboutbirds.org/guide/Northern_Fulmar/sounds), so the rush of foam under the wing carries the excitement of the near miss. Keep the sound of the place behind the animal, even at ordinary programme volume.
+
+The demo runs the trip continuously. At home, a child hears one short stretch between programmes, often many minutes apart. Each stretch needs to make sense on its own. A distinctive bird call at the start of every stretch can become an unintended signal, even if it sounds occasional in the demo.
 
 Use the [Pixi loader](https://pixijs.download/v4.8.9/docs/PIXI.loaders.Loader.html) to request recordings as buffers. Each batch can finish after its stage goes away. Decode each file as it arrives and cache only the audio buffer. A download must never trigger playback.
 
 PixiJS 4.8.9 has no built-in sound player. The compatible [Pixi Sound 2.1.5 plugin](https://github.com/pixijs/sound/blob/v2.1.5/src/SoundLibrary.ts) opens its own [audio context](https://github.com/pixijs/sound/blob/v2.1.5/src/webaudio/WebAudioContext.ts) on initialisation and tries to unlock it until the state reads `running`. Chrome 38 has no `state` or `close()`. Use Web Audio directly so recordings, filtered noise and oscillators all go through the same output. The LG reuses the context and the Samsung needs that output disconnected before video loads.
 
-- Put the cue next to the acting in the story's `cues`. Use `add(time, name, volume, pitch)` with the same movement times as the drawing. The last two values are optional multipliers. Reaction times continue past the movement into the rest. Condition them on the same step as the visible reaction.
-- [sounds.js](../public/components/scene/sounds.js) places the cues on the trip timeline and combines short recordings with shaped noise and pitch changes. [ambience.js](../public/components/scene/ambience.js) runs the wind and water on the audio clock. [sleep-sound.js](../public/core/sleep-sound.js) follows the visible breaths. [audio.js](../public/core/audio.js) owns the shared output, buffer cache and older browser fallbacks.
+- The story's `cues` and the drawing share movement times. [sounds.js](../public/components/scene/sounds.js) schedules the animal and [ambience.js](../public/components/scene/ambience.js) runs the landscape. [sleep-sound.js](../public/core/sleep-sound.js) follows the visible breaths. [audio.js](../public/core/audio.js) owns the shared output, buffer cache and older browser fallbacks.
 - Keep the drawing silent. Seeking, stepping through frames and restoring a pose must never trigger a cue. A slow frame must neither duplicate a cue nor play a backlog. A missing recording or blocked audio must leave the animation and episode callbacks working.
 - On the episode page, the scene fades and disconnects its output before calling `onQuiet` to load the video. Keep the landscape audible through the reaction. The fade takes the penultimate second and the last second is quiet for buffering. Check late cues against the fade. The final step has no waiting episode and can keep its output into bedtime. See [the Samsung playback issue](tvs.md#the-samsung).
 
@@ -146,6 +149,17 @@ These [CC0](https://creativecommons.org/publicdomain/zero/1.0/) recordings from 
 | `sea.mp3`               | [Gentle small waves lapping on shore](https://freesound.org/people/Alex_hears_things/sounds/352356/) by Alex_hears_things          |
 | `stream.mp3`            | [Small stream in Hvalvík](https://freesound.org/people/davidkrilamhauge/sounds/826152/) by davidkrilamhauge                        |
 | `breeze.mp3`            | [Light breeze through grass](https://freesound.org/people/kyles/sounds/454359/) by kyles                                           |
+
+The following effects were generated with OpenAI Sound for these scenes. The animal calls are character performances. Use field recordings for species identification.
+
+| Layer             | Files                                                                                         |
+| ----------------- | --------------------------------------------------------------------------------------------- |
+| Voices and breath | `woof.wav`, `pant.wav`, `ewe.wav`, `coo.wav`, `huff.wav`, `sniff.wav`, `purr.wav`, `peep.wav` |
+| Movement          | `chime.wav`, `paw.wav`, `rustle.wav`, `flutter.wav`, `nest.wav`                               |
+| Water and food    | `splash.wav`, `bubbles.wav`, `breaker.wav`, `gulp.wav`                                        |
+| Landscape         | `pasture.mp3`, `inlet.mp3`, `swells.mp3`, `gulls.wav`                                         |
+
+The repository contains the edited clips. Record the source and licence of new recordings here, or note which sounds were generated. The origin of a sound can be surprising. For example, the puffin’s wingbeat started as a towel.
 
 ## Review, adjust, replay
 

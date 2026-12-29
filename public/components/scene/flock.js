@@ -2,7 +2,7 @@
 /**
  * @typedef {{coat:Piece,ruff:Piece,face:Piece,eye:Piece,pupil:Piece,ear:Piece,leg:Piece}} EwePieces
  * @typedef {(stage:PixiStage,total:number)=>{scale:number,position:(left:number)=>number,
- *    move:(left:number,cross:number,follow:number,graze:number,look:number)=>void}} DrawFlock
+ *    move:(left:number,cross:number,follow:number,graze:number,look:number,call?:number)=>void}} DrawFlock
  */
 (function (window) {
 	'use strict';
@@ -98,8 +98,8 @@
 		};
 	}
 
-	/** @param {PixiStage} stage @param {PIXI.Container} row @param {EwePieces} art @param {Piece} shadow */
-	function ewe(stage, row, art, shadow) {
+	/** @param {PixiStage} stage @param {PIXI.Container} row @param {EwePieces} art @param {Piece} shadow @param {SheepMouth} mouths */
+	function ewe(stage, row, art, shadow, mouths) {
 		var root = stage.group(row, 0, 0, 'ewe');
 		stage.sprite(root, shadow);
 
@@ -117,13 +117,14 @@
 		var head = stage.group(neck, 0, 0, 'ewe-head');
 		head.scale.set(0.62);
 		stage.sprite(head, art.face);
+		var mouth = mouths(head);
 		var ear = stage.group(head, -25, -15);
 		stage.sprite(ear, art.ear);
 		var eye = stage.group(head, 2, -8);
 		stage.sprite(eye, art.eye);
 		var pupil = stage.sprite(eye, art.pupil);
-		/** @param {number} x @param {number} y @param {number} scale @param {number} walk @param {number} distance @param {number} graze @param {number} glance */
-		return function (x, y, scale, walk, distance, graze, glance) {
+		/** @param {number} x @param {number} y @param {number} scale @param {number} walk @param {number} distance @param {number} graze @param {number} glance @param {number} call */
+		return function (x, y, scale, walk, distance, graze, glance, call) {
 			root.position.set(x, y);
 			root.scale.set(scale);
 			root.visible = scale > 0;
@@ -145,7 +146,9 @@
 			neck.position.set(40 - 5 * glance + 8 * graze, -23 + 24 * graze);
 			// The last ewe hears the dog, flicks her ear and glances back.
 			// Keep her nose and jaw on the same arc as the head.
-			head.rotation = 0.26 + 0.08 * motion * Math.sin(phase - 0.28) + 0.66 * graze - 0.25 * glance;
+			head.rotation =
+				0.26 + 0.08 * motion * Math.sin(phase - 0.28) + 0.66 * graze - 0.25 * glance - 0.17 * call;
+			mouth(call);
 			ear.rotation = -0.19 + 0.26 * motion * Math.cos(phase) + 0.84 * glance - 0.37 * graze;
 			pupil.position.set(1.6 - 4.4 * glance, graze * 1.8);
 			eye.scale.y = 1 - 0.24 * graze;
@@ -235,6 +238,7 @@
 		var rows = [stage.group(stage.front), stage.group(stage.front)];
 		fold(stage);
 		var coats = [wool(stage.detail, 0), wool(stage.detail, 1), wool(stage.detail, 2)];
+		var mouths = BS.scene.sheepMouth(stage);
 		var shade = stage.paint(124, 21, 62, 10, function (b) {
 			b.dot(0, 0, 61, 9, 'rgba(38,54,43,.34)');
 		});
@@ -247,7 +251,7 @@
 		/** @type {ReturnType<typeof ewe>[]} */
 		var sheep = [];
 		for (var i = 0; i < Math.min(total, 13); i++)
-			sheep.push(ewe(stage, rows[i < 6 ? 1 : 0], coats[i % 3], shade));
+			sheep.push(ewe(stage, rows[i < 6 ? 1 : 0], coats[i % 3], shade, mouths));
 		// Count from the tail of the queue. Thus the piebald ewe nearest
 		// the collie stays the very same animal until the last episode.
 		/** @param {number} left */
@@ -257,7 +261,7 @@
 		return {
 			scale: size,
 			position: position,
-			move: function (left, cross, follow, graze, look) {
+			move: function (left, cross, follow, graze, look, call) {
 				for (var j = 0; j < sheep.length; j++) {
 					var rear = j >= 6;
 					// A seventh slot feeds the far row on longer trips. Move each
@@ -283,7 +287,8 @@
 						active ? departing : shift,
 						distance / scale,
 						active ? graze : 0,
-						active ? look : 0
+						active ? look : 0,
+						active ? call || 0 : 0
 					);
 				}
 			}

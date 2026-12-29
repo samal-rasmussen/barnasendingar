@@ -12,6 +12,8 @@
 		rise = 2070,
 		finish = 3800;
 	var water = 412;
+	var greeting = 0.646;
+	var surfaceBreath = pop + 580;
 
 	/** @param {PixiStage} stage @param {PIXI.Container} layer */
 	function skerry(stage, layer) {
@@ -267,9 +269,12 @@
 		var sleeping = 0,
 			tilt = 0;
 		stage.root.on('pose', function (/** @type {SceneMoment} */ a) {
-			cast.chest.scale.y = 1 + 0.052 * a.breath;
-			cast.head.rotation = tilt - 0.11 * a.peek;
-			cast.whiskers.rotation = 0.04 * Math.sin(a.seconds * 4) * (1 - sleeping) + 0.32 * sleeping;
+			var f = a.frame;
+			var puff = f.action === 'step' ? pulse(f.time - surfaceBreath, -70, 135, 480) : 0;
+			cast.chest.scale.y = 1 + 0.052 * a.breath - 0.044 * puff;
+			cast.head.rotation = tilt - 0.11 * a.peek + 0.108 * puff;
+			cast.whiskers.rotation =
+				0.04 * Math.sin(a.seconds * 4) * (1 - sleeping) + 0.32 * sleeping - 0.24 * puff;
 		});
 		/** @param {number} x @param {number} depth @param {number} pitch @param {number} ashore @param {number} tuck */
 		function pose(x, depth, pitch, ashore, tuck) {
@@ -323,14 +328,18 @@
 			anchors: cast.anchors,
 			place: place,
 			cues: {
-				arrive: function (add) {
-					add(1300, 'drop', 0.48, 0.82);
+				arrive: function (add, duration) {
+					add(1300, 'splash', 0.78, 0.86);
+					add(duration * greeting, 'coo');
 				},
 				step: function (add, done) {
-					add(dive, 'dive', 0.85);
+					add(dive, 'dive', 0.85, 1 + 0.04 * (done % 3));
 					add(pop, 'burst', 0.95, 1 + 0.09 * (done % 3));
-					if (done + 1 === total) add(finish + 980, 'pat', 0.66);
-					else if (done % 2 === 0) add(finish + 1790, 'drop', 0.33, 1.54);
+					add(surfaceBreath, 'huff', 0.89, 1 - 0.046 * (done % 3));
+					if (done + 1 === total) {
+						add(finish + 520, 'splash', 0.43, 0.71);
+						add(finish + 980, 'pat', 0.66);
+					} else if (done % 2 === 0) add(finish + 1790, 'drop', 0.33, 1.54);
 				},
 				settle: function (add) {
 					add(830, 'sigh', 0.64);
@@ -341,7 +350,9 @@
 				pose(
 					trail.x(0) - 50 * scale - 108 * (1 - ease(between(p, 0, 0.64))),
 					scale * (132 * (1 - ease(between(p, 0.06, 0.78))) - 17 * pulse(p, 0.51, 0.73, 1)),
-					-0.08 - 0.91 * (1 - ease(between(p, 0.44, 0.88))),
+					-0.08 -
+						0.91 * (1 - ease(between(p, 0.44, 0.88))) -
+						0.23 * pulse(p, greeting - 0.02, greeting + 0.13, greeting + 0.33),
 					0,
 					0
 				);

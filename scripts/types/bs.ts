@@ -417,15 +417,12 @@ interface Scene {
 		from: number,
 		to: number
 	) => SceneCue[];
-	track: (
-		audio: SceneAudio,
-		cues: SceneCue[],
-		night: string,
-		speed: number
-	) => (time: number) => void;
+	track: (audio: SceneAudio, cues: SceneCue[], speed: number) => (time: number) => void;
 	ambience: (audio: SceneAudio, night: string, duration: number) => (time: number) => void;
 	paint: (scale: number, textures: PIXI.Texture[]) => Paint;
 	coastalPieces: (paint: Paint, land: boolean) => { shore: CoastPieces; meadow?: MeadowPieces };
 	sheepHead: (paint: Paint, colour: number) => { head: Piece; ear: Piece };
+	sheepMouth: (stage: PixiStage) => SheepMouth;
+	bleat: (ms: number, pitch: number) => number;
 	lambPieces: (paint: Paint) => LambPieces;
 }

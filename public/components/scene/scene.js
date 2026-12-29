@@ -349,7 +349,7 @@
 
 			var session = listen();
 			var cues = BS.scene.score(story, timeline, total, from, to);
-			var playSounds = BS.scene.track(session, cues, definition.night, speed);
+			var playSounds = BS.scene.track(session, cues, speed);
 			// Samsung stalls if sound overlaps the waiting video. Use the
 			// reaction after landing to fade, disconnect, then load. A skipped
 			// frame or a blocked audio clock must never hold up the player.

@@ -29,6 +29,13 @@
 		recover: 2812,
 		finish: 3800
 	};
+	var restMs = 3000;
+	var bleatAt = 440;
+
+	/** @param {number} done */
+	function bleatPitch(done) {
+		return done === 0 ? 1.04 : 1;
+	}
 
 	/**
 	 * A lamb jumps over stone walls to the house with the turf roof.
@@ -161,7 +168,8 @@
 						add(foot, 'hoof', 0.34 + i * 0.1, 1.15 - i * 0.04);
 						add(foot + 86, 'hoof', 0.43, 1.16);
 					}
-					add(duration + 440, 'baa', 0.83, 1.04);
+					add(duration * 0.7, 'bell', 0.58, 1.09);
+					add(duration + bleatAt, 'baa', 0.83, bleatPitch(0));
 				},
 				step: function (add, done) {
 					var room = way.gap / 2 - Math.min(way.gap / 2, 132 * lambScale) > 26;
@@ -174,12 +182,13 @@
 					add(leap.launch, 'spring', 1, pitch);
 					add(leap.touchdown, 'hoof', 1.06, pitch);
 					add(leap.hind, 'land', 0.86, 0.96 * pitch);
+					add(leap.hind + 62, 'bell', 0.83, pitch);
 					if (room) {
 						add(leap.recover + 431, 'hoof', 0.74, 1.08);
 						add(leap.finish - 74, 'hoof', 0.66, 0.96);
 					} else add(leap.recover + 184, 'wool', 0.54, 1.38);
 					if (done + 1 === total) add(leap.finish + 180, 'sigh', 0.88, 0.94);
-					else if (done % 3 === 1) add(leap.finish + 424, 'baa', 0.79, pitch);
+					else if (done % 3 === 1) add(leap.finish + bleatAt, 'baa', 0.79, bleatPitch(done + 1));
 					else add(leap.finish + 1030, 'wool', 0.49, 1.5);
 				},
 				settle: function (add, duration) {
@@ -295,7 +304,9 @@
 				// A second ear flick follows the nod once the hooves are planted.
 				var listen = done < total && done % 2 === 1 ? pulse(progress, 0.46, 0.58, 0.81) : 0;
 				var call =
-					done < total && (done === 0 || done % 3 === 2) ? pulse(progress, 0.13, 0.22, 0.43) : 0;
+					done < total && (done === 0 || done % 3 === 2)
+						? BS.scene.bleat(progress * restMs - bleatAt, bleatPitch(done))
+						: 0;
 
 				lamb.pose({
 					x: way.toStage(way.spotX(done)),
@@ -334,7 +345,7 @@
 		title: 'Lambið',
 		asleepText: 'Lambið er komið heim og svevur.',
 		night: 'wind',
-		timing: { hold: 900, step: leap.finish, rest: 3000, home: 1000 },
+		timing: { hold: 900, step: leap.finish, rest: restMs, home: 1000 },
 		beats: [
 			{ label: 'Setur av', time: leap.launch },
 			{ label: 'Yvir garðinum', time: leap.apex },

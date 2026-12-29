@@ -1,5 +1,6 @@
 // @ts-check
-/** @typedef {{shadow:Piece, coat:Piece, tail:Piece, head:Piece, eye:Piece, pupil:Piece, happy:Piece, mouth:Piece, ear:Piece, scarf:Piece, bell:Piece, legs:Piece[], hoof:Piece}} LambPieces */
+/** @typedef {(head:PIXI.Container)=>(opening:number)=>void} SheepMouth */
+/** @typedef {{shadow:Piece, coat:Piece, tail:Piece, head:Piece, eye:Piece, pupil:Piece, happy:Piece, ear:Piece, scarf:Piece, bell:Piece, legs:Piece[], hoof:Piece}} LambPieces */
 (function (window) {
 	'use strict';
 
@@ -50,7 +51,7 @@
 			b.dot(-8, 6, 7, 3.4, '#cf7965', 0.14);
 			p('M39 0Q48-5 56 0Q58 6 51 10L45 9Q40 6 39 0Z', brown ? '#754035' : '#dc8e84');
 			p('M44 2Q47 2 49 6M55 3L53 6', null, ink, 2.9);
-			p('M51 9L50 12Q42 19 33 12', null, ink, 2.7);
+			p('M51 9L50 12', null, ink, 2.7);
 			b.dot(46, -0.4, 2.1, 1.1, '#ffe0c3');
 		});
 		var ear = paint(57, 42, 49, 19, function (b) {
@@ -59,6 +60,39 @@
 			b.path('M-8-8Q-17-13-34-10', null, mid, 2.3);
 		});
 		return { head: head, ear: ear };
+	};
+
+	// Pin both corners of the smile to the muzzle. Only the lower lip
+	// drops, leaving a strip of pale chin even at the top of the bleat.
+	BS.scene.sheepMouth = function (stage) {
+		var shapes = [0, 1, 2, 3, 4, 5, 6, 7, 8].map(function (opening) {
+			return stage.detail(25, 18, 4, 4, function (b) {
+				var lip = 7 + 1.6 * opening;
+				b.path('M0 0Q9 7 17 0Q10 ' + lip + ' 0 0Z', ink, ink, 2.7);
+				if (opening > 3) b.dot(8.6, lip * 0.5 - 1.6, 3.7, 0.24 * (opening - 3), '#ff9482');
+			});
+		});
+		// All the ewes in a flock share these textures.
+		return function (head) {
+			var jaw = stage.frames(head, shapes);
+			jaw.name = 'mouth';
+			jaw.position.set(33, 12);
+			return function (opening) {
+				jaw.gotoAndStop(Math.round(opening * (shapes.length - 1)));
+			};
+		};
+	};
+
+	// The recording starts straight on the vowel. Open just ahead of it,
+	// soften in the middle, then close with the tail of the sound.
+	BS.scene.bleat = function (ms, pitch) {
+		var t = ms * pitch;
+		var m = BS.scene.motion;
+		return (
+			m.ease(m.between(t, -80, 90)) *
+			(1 - 0.24 * m.pulse(t, 135, 285, 435)) *
+			(1 - m.ease(m.between(t, 465, 705)))
+		);
 	};
 
 	/** @param {Paint} paint */
@@ -124,10 +158,6 @@
 		var happy = paint(32, 19, 16, 10, function (b) {
 			b.path('M-11 4Q0-12 11 4', null, '#351e2c', 6);
 			b.path('M-10 4Q0-10 10 4', null, '#ffc991', 2.6);
-		});
-		var mouth = paint(28, 22, 14, 6, function (b) {
-			b.path('M-11-3Q-2 3 10-3Q6 15-5 11Q-10 9-11-3Z', ink);
-			b.path('M-7 7Q-4 3 3 7Q-1 13-7 7', '#ff8378');
 		});
 		// The ends are tucked inside the neck warmer. The cream stars
 		// are knit in short rows that turn with the curve of the band.
@@ -214,7 +244,6 @@
 			eye: eye,
 			pupil: pupil,
 			happy: happy,
-			mouth: mouth,
 			ear: face.ear,
 			scarf: scarf,
 			bell: bell,

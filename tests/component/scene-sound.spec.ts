@@ -84,17 +84,43 @@ test('each trip loads playable recordings and reuses them on replay', async ({ p
 			);
 		};
 	});
-	const expected = ['wool.wav', 'birds.wav', 'grass.wav', 'breeze.mp3'];
-	for (const name of ['puffin', 'fulmar', 'hare', 'collie', 'lamb', 'fish', 'seal', 'lamb']) {
-		await page.evaluate((scene) => {
-			window.testScene = window.BS.components.scene({ scene, done: 0, total: 3 });
-			window.testScene.arrive();
-		}, name);
+	// Only the clips new to this stretch should be fetched. In particular the
+	// first arrival needs neither the chick's call nor the bedtime rustle.
+	const expected: string[] = [];
+	for (const [name, stretch, ...newFiles] of [
+		[
+			'puffin',
+			'arrive',
+			'wing.wav',
+			'paw.wav',
+			'grass.wav',
+			'flutter.wav',
+			'swells.mp3',
+			'sea.mp3',
+			'breeze.mp3',
+			'gulls.wav'
+		],
+		['puffin', 'trip', 'wool.wav', 'peep.wav'],
+		['puffin', 'bed', 'nest.wav'],
+		['fulmar', 'trip', 'breaker.wav'],
+		['hare', 'trip', 'birds.wav', 'pasture.mp3', 'stream.mp3', 'rustle.wav', 'sniff.wav'],
+		['collie', 'arrive', 'woof.wav', 'pant.wav'],
+		['collie', 'trip', 'ewe.wav'],
+		['lamb', 'trip', 'lamb.wav', 'chime.wav'],
+		['fish', 'trip', 'pop.wav', 'gulp.wav', 'purr.wav', 'inlet.mp3'],
+		['seal', 'trip', 'splash.wav', 'coo.wav', 'bubbles.wav', 'huff.wav'],
+		['lamb', 'trip']
+	]) {
+		await page.evaluate(
+			({ scene, stretch }) => {
+				const trip = (window.testScene = window.BS.components.scene({ scene, done: 0, total: 3 }));
+				if (stretch === 'arrive') trip.arrive();
+				else trip.playFrom(stretch === 'bed' ? trip.timeline.bedtime : 0, 1, () => {});
+			},
+			{ scene: name, stretch }
+		);
 		await page.clock.runFor(500);
-		if (name === 'puffin') expected.push('sea.mp3', 'wing.wav');
-		if (name === 'hare') expected.push('stream.mp3');
-		if (name === 'lamb' && !expected.includes('lamb.wav')) expected.push('lamb.wav');
-		if (name === 'fish') expected.push('pop.wav');
+		expected.push(...newFiles);
 		await expect
 			.poll(() => page.evaluate(() => window.testDecoded))
 			.toEqual(Array(expected.length).fill(true));

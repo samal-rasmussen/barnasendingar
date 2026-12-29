@@ -566,6 +566,56 @@ test('the red admiral perches on the moving nose in daylight only', async ({ pag
 	]);
 });
 
+test('the lamb and the last ewe open one anchored smile on each bleat, including on replay', async ({
+	page
+}) => {
+	for (const [name, voice, count] of [
+		['lamb', 'baa', 2],
+		['collie', 'ewe', 1]
+	] as const) {
+		await mount(page, name, 3);
+		const calls = await page.evaluate((voice) => {
+			const trip = window.testScene;
+			const cues = window.BS.scene.score(
+				window.testStory,
+				trip.timeline,
+				3,
+				0,
+				trip.timeline.duration
+			);
+			return cues
+				.filter((cue) => cue.name === voice)
+				.map((cue) => {
+					return [-140, 240, 490, 1000, 240].map((offset) => {
+						trip.seek(cue.time + offset);
+						const mouths = window.testParts('mouth').filter((part) => part.worldVisible);
+						const jaw = mouths[0];
+						if (!(jaw instanceof PIXI.extras.AnimatedSprite)) throw new Error('Missing mouth');
+						return {
+							count: mouths.length,
+							opening: jaw.currentFrame,
+							x: jaw.x,
+							y: jaw.y,
+							height: jaw.height
+						};
+					});
+				});
+		}, voice);
+		expect(calls).toHaveLength(count);
+		for (const [before, open, held, after, replay] of calls) {
+			expect(before.opening).toBe(0);
+			expect(open.opening).toBeGreaterThan(0);
+			expect(held.opening).toBeGreaterThan(0);
+			expect(after.opening).toBe(0);
+			expect(replay).toEqual(open);
+			for (const pose of [before, open, held, after]) {
+				expect(pose.count).toBe(1);
+				expect([pose.x, pose.y, pose.height]).toEqual([before.x, before.y, before.height]);
+			}
+		}
+	}
+});
+
 test('the bell swings about the loop through the jump and bedtime', async ({ page }) => {
 	await mount(page, 'lamb', 3);
 	const poses = await page.evaluate(() => {

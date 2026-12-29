@@ -10,6 +10,7 @@
 	var ground = 452,
 		launch = 372,
 		land = 1230,
+		sniffAt = 1540,
 		brush = 2050,
 		finish = 3600;
 	var outline = '#403747';
@@ -426,13 +427,14 @@
 					add(1000, 'land', 0.48, 1.24);
 					add(1300, 'spring', 0.44, 1.32);
 					add(2020, 'land', 0.56, 1.18);
+					add(2400, 'sniff', 0.63, 1.1);
 					add(2670, 'wool', 0.36, 1.36);
 				},
 				step: function (add, done) {
 					add(launch, 'spring', 0.65, 1.12);
 					add(land, 'land', 0.61, 1.26);
-					add(1540, 'sniff', 0.65, 1.22);
-					add(brush, 'seeds', 0.91);
+					add(sniffAt, 'sniff', 0.87, 1.1 + 0.06 * (done % 3));
+					add(brush, 'seeds', 0.91, 1 + 0.07 * (done % 3));
 					if (done % 2 === 1 && done + 1 < total) add(2950, 'wool', 0.41, 1.42);
 				},
 				settle: function (add) {
@@ -467,7 +469,11 @@
 				var across = jump * 0.84 + ease(jump) * 0.16;
 				var slot = trail.place(done, across);
 				var x = position(done) + (position(done + 1) - position(done)) * across;
-				var sniff = pulse(t, 1350, brush, 2520) + 0.14 * pulse(t, 1490, 1630, 1750);
+				var twitch = t - sniffAt;
+				var sniff =
+					pulse(t, 1350, brush, 2520) +
+					0.14 * pulse(twitch, -50, 90, 190) +
+					0.1 * pulse(twitch, 178, 285, 415);
 				var squash = pulse(t, 0, 290, launch) + pulse(t, land - 40, land + 100, 1510);
 				flight = between(t, brush, finish);
 				catchSeed = done % 2 === 1 && done + 1 < total;

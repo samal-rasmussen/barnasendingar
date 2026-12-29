@@ -551,15 +551,19 @@
 			place: place,
 			cues: {
 				arrive: function (add) {
-					add(890, 'flap', 0.63, 0.82);
+					add(890, 'glide', 0.72, 0.82);
 				},
 				step: function (add, done) {
-					add(1190, 'glide', 0.61, 0.94);
-					add(skim, 'surf', 0.83, 0.94);
+					// The swell builds for 800 ms before its loudest wash.
+					// Keep that peak under the wing even when the pitch changes.
+					var rate = 1 + 0.064 * ((done % 3) - 1);
+					add(skim - 800 / rate, 'breaker', 0.88, rate);
+					add(1190, 'glide', 0.54, 0.94);
+					add(skim, 'surf', 0.68, 0.94);
 					if (done + 1 === total) {
-						add(3370, 'flap', 0.65, 0.82);
+						add(2920, 'glide', 0.69, 1.1);
 						add(finish, 'foot', 0.65);
-						add(finish + 430, 'flap', 0.45, 0.72);
+						add(finish + 430, 'flutter', 0.56, 0.72);
 					}
 				},
 				settle: function (add) {

@@ -102,8 +102,7 @@
 		var tailAngle = 0,
 			earAngle = 0,
 			bellAngle = 0;
-		var jaw = group(head, 42, 15);
-		sprite(jaw, art.mouth);
+		var mouth = BS.scene.sheepMouth(stage)(head);
 		var nose = new window.PIXI.Point(51, -1);
 		var perch = new window.PIXI.Point(),
 			gaze = new window.PIXI.Point();
@@ -161,8 +160,7 @@
 				// Look down to judge the wall, then toward the landing as the body tips.
 				glance = 1.9 * Math.sin(rad * ((p.nod || 0) * 3 + pitch * 2));
 				smiling = p.expression === 'happy' || call > 0.3 || compress > 0.74;
-				jaw.visible = call > 0;
-				jaw.scale.set(1, call);
+				mouth(call);
 			},
 			idle: function (a, tickle) {
 				var t = a.seconds;
