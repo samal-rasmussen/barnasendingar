@@ -1,50 +1,42 @@
-# Error Reports
+# Investigating a TV run
 
-What the app reports when something goes wrong, where the reports go, and how to read them. `public/errors/errors.js` is the code, and its comments have the details.
+Production and previews on `*.vercel.app` report to [PostHog EU project 331417](https://eu.posthog.com/project/331417). Localhost and tests send nothing.
 
-## What Is Reported
+For an on-screen diagnostic, put `?debug` **before the hash**, e.g. [local](http://localhost:4387/?debug#/) or [production](https://barnasendingar.vercel.app/?debug#/). Leave fullscreen to read the overlay. It shows the browser, screen dimensions, video support, reporting status, errors and interlude resolutions.
 
-- Uncaught errors, unhandled promise rejections, and everything passed to `BS.logError`: failed startup loads, fatal hls.js errors, `<video>` errors, stuck playback, refused fullscreen requests and so on.
-- Only from `*.vercel.app`, which is production and the preview deployments. Localhost and the tests send nothing.
-- At most a few error reports a minute, with lower rates over longer windows, so an error that repeats can't flood the project. Each report says how many were held back before it.
+## Read recent errors
 
-Reports go to PostHog's error tracking, in the EU project: https://eu.posthog.com/project/331417.
-
-## On Screen
-
-With `?debug` in the address, before the `#`, an overlay at the bottom of the screen lists errors as they happen. It also shows the user agent, the screen size, the browser's video support and whether reports are being sent.
-
-```
-https://barnasendingar.vercel.app/?debug#/
-http://localhost:4387/?debug#/
-```
-
-It works on any host, and on the TVs. It doesn't show over fullscreen video.
-
-## Reading The Reports
-
-Agents can read the reports themselves. The git-ignored `.env` in the repo root holds `POSTHOG_READ_KEY`, a personal API key that can only read. Look there before asking the user for access, and never print the key or put it in a file that is committed.
-
-Query with HogQL through PostHog's query API:
+Run from the repository root. The git-ignored `.env` holds `POSTHOG_READ_KEY`. Never print it or commit it. The public token in [the reporter](../public/errors/errors.js) can only send events.
 
 ```sh
-set -a && . ./.env && set +a
-curl -s -X POST https://eu.posthog.com/api/projects/331417/query/ \
-  -H "Authorization: Bearer $POSTHOG_READ_KEY" \
-  -H "Content-Type: application/json" \
-  -d '{"query":{"kind":"HogQLQuery","query":"select timestamp, properties from events where event = '"'"'$exception'"'"' and timestamp > now() - interval 6 hour order by timestamp desc limit 30"}}'
+node --env-file=.env --input-type=module <<'JS'
+const key = process.env.POSTHOG_READ_KEY;
+if (!key) throw new Error('Missing PostHog read key');
+const query = `
+  select timestamp, distinct_id, properties
+  from events
+  where event = '$exception' and timestamp > now() - interval 6 hour
+  order by timestamp desc limit 30`;
+const response = await fetch('https://eu.posthog.com/api/projects/331417/query/', {
+  method: 'POST',
+  headers: { Authorization: 'Bearer ' + key, 'Content-Type': 'application/json' },
+  body: JSON.stringify({ query: { kind: 'HogQLQuery', query } })
+});
+if (!response.ok) throw new Error('PostHog HTTP ' + response.status);
+console.log(JSON.stringify((await response.json()).results, null, 2));
+JS
 ```
 
-Each row is one report. The row's timestamp is UTC.
+- Match `$current_url` to the deployment, `$raw_user_agent` to the TV and `distinct_id` to the browser on that [particular host](architecture.md#what-survives-navigation). Event timestamps are UTC. Breadcrumbs use the device’s **local time**.
+- Look for the message in `$exception_values` or the submitted `$exception_list`. The last 20 breadcrumbs include page changes, playback, trip events and earlier errors. `BS.logEvent` adds context without sending a report. `BS.logError` reports errors subject to rate limits. `suppressed_before` counts reports held back since the previous one.
+- For playback failures, compare `player`, `limit`, position, buffered ranges and quality with [known TV behaviour](tvs.md). A recovery can also produce a report. A quiet log alone can’t establish successful playback.
 
 ## Interlude resolution
 
-On Vercel each completed, normal-speed arrival or step also sends one `scene_quality` event. It uses the same random install ID, browser and screen dimensions as an error report, without the URL, episode, breadcrumbs or player settings. The demo, interrupted scenes and sleep loop send none. With `?debug`, the overlay lists the starting, ending and next heights even on localhost. Leave fullscreen to read it.
-
-Use the query API above with this HogQL to check the Samsung. Remove the Tizen condition for other devices.
+For the Samsung, substitute this HogQL for the query above. Omit the Tizen filter for other browsers.
 
 ```sql
-select timestamp, properties.scene, properties.step, properties.total,
+select timestamp, distinct_id, properties.scene, properties.step, properties.total,
        properties.start_height, properties.end_height, properties.next_height,
        properties.drop_to_720_ms, properties.drop_to_540_ms, properties.measured_fps,
        properties.motion_fps, properties.p95_ms, properties.p99_ms, properties.rating,
@@ -55,27 +47,8 @@ where event = 'scene_quality' and properties.$raw_user_agent like '%Tizen%'
 order by timestamp desc limit 30
 ```
 
-Step zero is the arrival. A complete three-episode trip normally has four rows. Heights are canvas pixels, independent of the TV screen and video stream. A drop time is the number of milliseconds from the start of this interlude, or null if that drop never happened. An upgrade changes only `next_height`, the choice for the next interlude.
+A normal three-episode trip yields four rows. Step zero is arrival. Only completed normal-speed stretches in the player report. The demo, interrupted stretches and sleep loop don’t. Quality events omit the URL, episode and breadcrumbs, so correlate by device and time.
 
-`measured_fps` averages sampled intervals before video loading, excluding hidden frames and gaps over 500 ms. From renderer version 2, `motion_fps`, `p95_ms` and `p99_ms` also exclude the opening and time spent settling after interruptions or resolution changes. They cover all sampled resolutions together. The percentiles are frame intervals rounded to milliseconds. For example, `p95_ms = 40` means at least 95% of those intervals took 40 ms or less.
+Heights refer to the **animation canvas**, independently of the stream and screen. Drops happen during playback, with times in milliseconds from the start of the stretch. Upgrades affect only `next_height`.
 
-A `smooth` result earns upgrade progress where possible. A `steady` result has acceptable pacing with less headroom. An `uneven` result missed the average or tail targets or dropped resolution. `insufficient` means fewer than four complete windows since the last interruption. The remaining counters show progress and previous drops after the [quality decision](scene-animation.md#direct-a-frame).
-
-## What A Report Holds
-
-In `properties`:
-
-| Property                          | What it holds                                                                                                                                                                              |
-| --------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| `$exception_values`               | The message.                                                                                                                                                                               |
-| `$current_url`                    | The address, which says which page and which deployment.                                                                                                                                   |
-| `$raw_user_agent`                 | The browser, which says which TV.                                                                                                                                                          |
-| `$screen_width`, `$screen_height` | The screen size.                                                                                                                                                                           |
-| `distinct_id`                     | A random id per install, kept in `localStorage`. It tells devices apart.                                                                                                                   |
-| `breadcrumbs`                     | The last 20 notes from before the error: pages opened, playback events, trip events and earlier errors, including ones the rate limits held back. Their times are the device's local time. |
-| `player`                          | How video is played: `hls.js <version>`, `native HLS` or `none`.                                                                                                                           |
-| `limit`                           | The parents' limit settings.                                                                                                                                                               |
-| `native_hls`, `mse`               | The browser's video support.                                                                                                                                                               |
-| `suppressed_before`               | How many reports the rate limits held back before this one.                                                                                                                                |
-
-Reports from the player also describe the playback: position, duration, buffered ranges, ready and network state, and the quality level.
+`measured_fps` covers samples before video loading, excluding hidden frames and long gaps. From renderer version 2, `motion_fps` and the frame interval percentiles also exclude the opening and settling periods. They combine all resolutions sampled in the stretch. A high average can hide jerky motion, so check `p95_ms` and `p99_ms` too. The [quality controller](../public/core/scene-quality.js) defines ratings and retry thresholds.

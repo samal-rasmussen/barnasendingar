@@ -1,50 +1,35 @@
-# The TVs
+# The household’s TVs
 
-The two TVs the app runs on, and what is known about each. Read this before changing video, fullscreen, sound or key handling.
+The LG sets the compatibility baseline. Most observations come from the Samsung. Keep real device findings here so a future change doesn’t undo a workaround that looks unnecessary on a laptop.
 
-Only the user can try a change on a TV. `AGENTS.md` says how that goes, and [`error-reports.md`](error-reports.md) how to see what went wrong there.
+## Samsung
 
-## Interlude playback
+Tizen 5.5, Chrome 94, 1920 × 1080.
 
-The Samsung showed stutter at 1080p in the lamb comparison and smooth movement at 720p. The [interludes](scene-animation.md#change-the-right-layer) use PixiJS CanvasRenderer. They start at 720p on a new device and adjust their canvas size from local frame intervals. On the Samsung, six reports from two completed trips with renderer version 1 showed 44–50 fps at 540p. The viewer found the motion smooth, although the old controller rated three interludes uneven. Check [resolution reports](error-reports.md#interlude-resolution) for version 2 before drawing conclusions about the new thresholds on either TV. The Chrome 38 comparison ran on Browserling.
+**A waiting episode can get stuck at zero.** A tone played while video was loaded and waiting left playback frozen. The [episode page](../public/pages/episode/episode.js) unloads the old stream for the interlude. The [scene](../public/components/scene/scene.js) fades and disconnects its audio output before signalling that the next stream can load. The picture stays up for a quiet interval to allow buffering. Playback starts when the overlay leaves. The [demo](scene-animation.md#the-demo) has no video and cannot establish that this works.
 
-## The LG
+**The fullscreen element matters.** A fullscreen video hides the animal. The player container can show both and stays mounted across autoplay, when there’s no fresh user gesture. The first fullscreen request is made during the opening gesture for browsers that require one. Samsung refused it every time but accepted a second request once the stream was ready. Only the first refusal is expected. See [fullscreen handling](../public/components/player/fullscreen.js).
 
-The target: an old LG smart TV whose browser behaves like Chrome 38. [`chrome38-features.md`](chrome38-features.md) lists what that browser supports.
+| Other observations                                                                 | What depends on them                                                                                                                                             |
+| ---------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Playback failures can fire `ended`.                                                | [Stream handling](../public/components/player/stream.js) rejects failed or implausibly early endings. Otherwise a failure could skip a whole show.               |
+| Default hls.js buffers filled up (`bufferFullError`), followed by decode failures. | The player caps buffering.                                                                                                                                       |
+| Native controls remained visible after switching sources.                          | The fullscreen player manages their visibility.                                                                                                                  |
+| No number keys. With the pointer visible, OK fires a click.                        | Keep on-screen digits and click activation. A coarse pointer alone doesn’t establish touch input. The pointer remains visible unless hidden with `cursor: none`. |
 
-What the code does differently because of it:
+The original limited trips, including a long trip, sleep sounds and dimming, worked here. That test predates sound throughout the interludes. In the lamb comparison, 1080p stuttered and 720p looked smooth. Six later reports from two trips at 540p showed 44–50 fps. The viewer found them smooth even though the first controller rated three uneven. Compare [reports](error-reports.md#interlude-resolution) within a renderer version.
 
-- `play()` and the fullscreen calls return nothing there, not a promise, so a refused fullscreen request only shows as an error event (`public/components/player/`).
-- It never fires `unhandledrejection`, so failed promises that nothing handles go unreported.
-- Its own scripts often throw `Script error.`, which the error reporter keeps as a breadcrumb only.
-- It can't close an `AudioContext`, and a page can only have six, so `public/core/audio.js` disconnects the output and reuses one context.
+## LG
 
-Apart from the `Script error.` reports, these follow from the browser's age. The code is written for them, but they have not been confirmed on the TV itself.
+The built-in browser has reported opaque `Script error.` messages. These stay in breadcrumbs. Other limitations are inferred from [Chrome 38](chrome38-features.md). The Chrome 38 comparison ran on Browserling, so it did not exercise this TV’s hardware.
 
-### Untested on the LG
+- Playback and fullscreen calls may return no promise. Refusals can surface only as events. Unhandled promise rejections can go unreported.
+- A page can run out of audio contexts after six creations because this browser lacks `close()`. [The audio layer](../public/core/audio.js) can disconnect the output and reuse the context.
 
-Most testing on a real TV has been done on the Samsung. According to the status notes at the top of [`tv-time-limit-plan.md`](tv-time-limit-plan.md) and [`component-cleanup-plan.md`](component-cleanup-plan.md), these have not been tried on the LG:
+The current boot and retry screens, fullscreen player and viewing limits still lack confirmation here. In particular, container fullscreen, quality changes, remote digits, animation smoothness, automatic sound and subsequent playback with a silent context open need real-device evidence.
 
-- Everything of the time limit: fullscreen with a scene over the video, how smoothly the scenes move, the number keys on the parents page, and sound that nobody pressed a button for.
-- Whether episodes start after interlude audio disconnects, with the silent context still open.
-- The player and the boot screens as the component cleanup left them.
+## Still to verify on both
 
-Update this list and those notes when the user has tested there.
+For the current sound handoff, a **two-episode trip in fullscreen** exercises both arrival and the step between programmes. Listen for both interludes. Both episodes should advance past zero, with no sound or picture starting behind the animal and no long wait after it. At bedtime, movement gives way to breathing. After three minutes the sound fades and the picture dims. Back should reveal the same sleeper with access to **Foreldur**.
 
-## The Samsung
-
-Tizen 5.5, a browser built on Chrome 94, 1920 by 1080. It runs modern code, so it says nothing about Chrome 38 compatibility, but it has quirks of its own. The code works around each of them, and new code must not bring them back.
-
-| Quirk                                                                                                         | What follows from it                                                                                                                                                                                   |
-| ------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| A sound played while an episode is loaded and waiting leaves that episode's position stuck at 0.              | The scene fades and disconnects its audio first. Only then does the episode page load the stream during the quiet ending of the scene. See [sound timing](scene-animation.md#give-the-action-a-sound). |
-| It refuses the fullscreen request made when the episode page renders, every time.                             | The player asks again once the stream is ready, which is granted. The page marks its own request as expected to be refused, so it isn't reported (`public/pages/episode/`).                            |
-| It fires `ended` when playback fails.                                                                         | The player ignores an `ended` that comes after an error or well before the duration. Otherwise it would skip episode after episode.                                                                    |
-| It runs out of buffer space with hls.js's default buffer sizes (`bufferFullError`), and then fails to decode. | The player caps the buffer.                                                                                                                                                                            |
-| It leaves the native video controls showing after moving on to the next source.                               | In fullscreen the player hides and shows the controls itself.                                                                                                                                          |
-| Its remote has no number keys, and OK with the pointer showing is a click, not a key press.                   | Everything must be reachable with on-screen buttons, and nothing may depend on a key press alone.                                                                                                      |
-| It shows a pointer.                                                                                           | The pointer stays visible over anything that doesn't set `cursor: none`.                                                                                                                               |
-
-### Interlude sound on both TVs
-
-The original Samsung test established the conflict with a waiting video. The new order still needs checking on both TVs. Start a trip of two episodes in fullscreen. Listen during arrival and the step between episodes. Check that both videos advance past zero, that neither starts behind the scene and that the wait after the scene is acceptable. At bedtime listen for the change from movement to breathing, then check the fade after three minutes. The demo alone cannot test video playback.
+[Reports](error-reports.md) can reveal errors and uneven frame timing. Only the viewer can judge the pause before playback and the balance between the cartoons and programme volume.

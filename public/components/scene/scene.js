@@ -36,7 +36,7 @@
 
 	/**
 	 * The picture of an animal on its way home, one step per episode (see
-	 * docs/tv-time-limit-plan.md). With every step done, the animal is asleep
+	 * docs/viewing-limits.md). With every step done, the animal is asleep
 	 * at home from the start. It breathes audibly at first, and after
 	 * BS.components.scene.dimAfterMs asleep the sound fades and the picture
 	 * darkens, for good.

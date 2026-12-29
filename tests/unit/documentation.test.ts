@@ -33,7 +33,7 @@ test('the documentation index in AGENTS.md links every project document', () => 
 
 test('local documentation links point to existing files and headings', () => {
 	const broken: string[] = [];
-	for (const file of ['AGENTS.md', ...docs]) {
+	for (const file of ['README.md', 'AGENTS.md', ...docs]) {
 		const source = new URL(file, root);
 		for (const link of links(prose(source))) {
 			if (/^(?:[a-z]+:|\/\/)/i.test(link)) continue;

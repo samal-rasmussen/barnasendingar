@@ -5,14 +5,12 @@
 	var BS = window.BS;
 
 	/**
-	 * What the app remembers in this browser, and the only code that touches
-	 * localStorage for it. Each key holds one JSON object and belongs to one
-	 * module, which is the only one to read and write it (AGENTS.md lists
-	 * them). errors/errors.js keeps a key of its own, because it loads before
-	 * this file.
+	 * Shared access to localStorage. Each key holds one JSON object and has
+	 * one owner (see docs/architecture.md). The error reporter manages its
+	 * own key directly because it loads before core.
 	 *
-	 * Storage can be full, switched off or hold anything at all. Neither
-	 * function throws, and what read returns still has to be checked.
+	 * Storage can be full, switched off or hold anything at all. Reads and
+	 * writes catch failures. Callers still need to validate what they read.
 	 */
 	var storage = {};
 
