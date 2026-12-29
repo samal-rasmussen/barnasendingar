@@ -173,6 +173,7 @@ function createBSStorageSchemas() {
 			askAtStart: off,
 			code: v.optional(code),
 			lastScene: v.optional(v.string()),
+			nextScene: v.optional(v.string()),
 			trip: v.optional(trip)
 		}),
 		function (saved, report) {

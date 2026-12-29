@@ -66,10 +66,21 @@
 .start-bedtime {
 	text-align: center;
 	margin-top: 0.35rem;
+	white-space: nowrap;
+}
+.start-bedtime img {
+	height: 3.8rem;
+	margin: 0 0.3rem;
+	vertical-align: top;
 }
 .start-bedtime svg {
-	width: 5.4rem;
-	height: 3.8rem;
+	width: 2rem;
+	height: 1.55rem;
+	vertical-align: top;
+}
+.start-bedtime svg:last-child {
+	width: 0.8rem;
+	height: 1.25rem;
 }
 .start-touch .start-summary {
 	display: flex;
@@ -113,9 +124,16 @@
 		width: 4rem;
 		height: 2.25rem;
 	}
-	.start-bedtime svg {
-		width: 4rem;
+	.start-bedtime img {
 		height: 2.8rem;
+	}
+	.start-bedtime svg {
+		width: 1.5rem;
+		height: 1.15rem;
+	}
+	.start-bedtime svg:last-child {
+		width: 0.6rem;
+		height: 0.94rem;
 	}
 }
 @media (max-width: 800px) {

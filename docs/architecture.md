@@ -57,7 +57,7 @@ Each `localStorage` key has one owner. [BS.storage](../public/core/storage.js) a
 | ---------------------- | ----------------------------------------------------- | -------------------------------------------------------------------------------------------- |
 | `bs:display:theme`     | [Theme](../public/core/theme.js)                      | The style chosen in [Vel snið](design.md)                                                    |
 | `bs:viewing:watched`   | [Watch history](../public/core/watched.js)            | Completed broadcasts by show                                                                 |
-| `bs:viewing:limit`     | [Limit store](../public/core/limit.js)                | Parent settings, code, current trip and last story                                           |
+| `bs:viewing:limit`     | [Limit store](../public/core/limit.js)                | Parent settings, code, current trip, last and next story                                     |
 | `bs:scenes:quality`    | [Quality controller](../public/core/scene-quality.js) | Working canvas resolution and history of unsuccessful upgrades                               |
 | `bs:scenes:demo`       | [Demo page](../public/pages/demo/demo.js)             | Dock preferences such as speed, guides and mix                                               |
 | `bs:errors:reporterId` | [Error reporter](../public/errors/errors.js)          | Random ID for grouping reports. The reporter loads before core and handles storage directly. |

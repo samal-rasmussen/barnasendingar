@@ -74,7 +74,8 @@ declare global {
 		| 'sound'
 		| 'muted'
 		| 'more'
-		| 'sleeping-lamb';
+		| 'moon'
+		| 'zzz';
 }
 
 // Only expose properties the UI needs. In particular, HTML setters and
@@ -228,6 +229,7 @@ export interface App {
 		setSettings: (settings: LimitSettings) => boolean;
 		status: () => 'off' | 'awake' | 'asleep';
 		needsStart: () => boolean;
+		nextScene: () => string;
 		getTrip: () => TripProgress | null;
 		mayStart: (episode: Episode) => boolean;
 		choices: (usual: LimitChoice, show?: Show, episode?: Episode) => LimitChoices;

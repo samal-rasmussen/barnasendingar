@@ -28,13 +28,14 @@
  * @property {boolean} askAtStart
  * @property {string=} code
  * @property {string=} lastScene
+ * @property {string=} nextScene shown on the start screen before its trip exists
  * @property {Trip=} trip
  */
 
 /**
  * @typedef {'off'|'ready'|'watching'|'asleep'} TripPhase
  * @typedef {{type:'clock',restMs:number} | {type:'settings',settings:LimitSettings} |
- *   {type:'code',code:string} | {type:'start',queue?:EpisodeId[],choice?:LimitChoice} |
+ *   {type:'code',code:string} | {type:'nextScene',scene:string} | {type:'start',queue?:EpisodeId[],choice?:LimitChoice} |
  *   {type:'played',seconds:number} | {type:'ended',duration?:number} |
  *   {type:'left',fraction:number} | {type:'sleep'|'reset'|'oneMore'}} LimitEvent
  */
@@ -173,6 +174,7 @@
 			askAtStart: previous.askAtStart,
 			code: previous.code,
 			lastScene: previous.lastScene,
+			nextScene: previous.nextScene,
 			trip: trip
 		};
 		switch (event.type) {
@@ -202,6 +204,9 @@
 				break;
 			case 'code':
 				state.code = event.code;
+				break;
+			case 'nextScene':
+				state.nextScene = event.scene;
 				break;
 			case 'reset':
 				if (!trip) return previous;

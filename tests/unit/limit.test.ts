@@ -553,6 +553,43 @@ test('each trip gets a random scene, never the same twice in a row', () => {
 	assert.equal(limit.getTrip().scene, last);
 });
 
+test('the animal promised on the start screen is the one the next trip gets', () => {
+	const storage = fakeStorage({ ...episodes(1, true), lastScene: 'puffin' });
+	const { limit } = setup(undefined, storage);
+	// The first story is the last trip's, so the draw skips it.
+	assert.equal(limit.nextScene(), 'lamb');
+	limit.random = () => 0.999;
+	assert.equal(limit.nextScene(), 'lamb');
+
+	// A reload and another tab keep the promise.
+	const again = setup(undefined, storage).limit;
+	again.random = () => 0.5;
+	assert.equal(again.nextScene(), 'lamb');
+	assert.equal(again.getTrip(), null);
+	again.started(ep(600));
+	assert.equal(again.getTrip().scene, 'lamb');
+	assert.deepEqual(plain(again.getTrip().scenery), { background: 3, flowers: 3 });
+
+	// The trip used it up. The next promise is a new draw.
+	again.reset();
+	assert.equal(again.nextScene(), 'fulmar');
+});
+
+test('a promised animal survives a failed save, and a retired story is drawn again', () => {
+	const full = fakeStorage(episodes(1, true));
+	full.setItem = () => {
+		throw new Error('full');
+	};
+	const { limit } = setup(undefined, full);
+	limit.random = () => 0.999;
+	assert.equal(limit.nextScene(), 'collie');
+	limit.random = () => 0;
+	assert.equal(limit.nextScene(), 'collie');
+
+	const retired = setup(undefined, fakeStorage({ ...episodes(1, true), nextScene: 'whale' }));
+	assert.equal(retired.limit.nextScene(), 'puffin');
+});
+
 test('the shore and flowers are drawn separately and stay through reload and sleep', () => {
 	const storage = fakeStorage();
 	const { limit, playWhole } = setup(episodes(2), storage);

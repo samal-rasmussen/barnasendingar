@@ -283,7 +283,8 @@ test('the start screen does not ask again when the answer cannot be saved', asyn
 	await partur1(page).click();
 	await button(page, '2').click();
 	await expect(episodeTitle(page)).toHaveText('Partur 1');
-	expect(await page.evaluate(() => window.testFailedLimits[0])).toMatchObject({
+	// The promised animal was the first write to fail.
+	expect(await page.evaluate(() => window.testFailedLimits.at(-1))).toMatchObject({
 		unit: 'episodes',
 		amount: 2
 	});

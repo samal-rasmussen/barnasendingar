@@ -54,3 +54,7 @@ The episode overlay, sleep page and demo share [one player](../public/components
 - **Timing survives missed frames.** Pixi’s default delta caps long frames and can let sound get ahead. Playback uses elapsed time. Episode handoff must still happen if frames stop or drawing fails. [Tests](testing.md#which-clock-matters) can check a specific contact without freezing the creative choices around it.
 
 The [quality controller](../public/core/scene-quality.js) aims for steady motion at 30 fps. It can lower canvas resolution during playback but tries a higher one only between interludes. The demo adapts too, but only normal-speed interludes on the episode page save the result. A renderer version change lets devices retry previously unsuccessful heights while retaining the working height. That matters after a substantial rendering improvement. For evidence from a TV see [resolution reports](error-reports.md#interlude-resolution).
+
+## The animal on the start screen
+
+The [start screen](viewing-limits.md#who-chooses) shows the coming trip’s animal already asleep. Building an interlude there would hold up the remote on the LG, so each story has [a small picture](../public/assets/sleepers/) cut from its own last frame. [The picture test](../tests/component/sleepers.spec.ts) redraws that frame and fails when an animal’s sleeping pose no longer matches. Look at the difference, then regenerate with `npx playwright test sleepers --update-snapshots`. A new story needs a named actor and a picture of its own.

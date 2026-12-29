@@ -16,7 +16,8 @@ const icons: Record<IconName, string> = {
 	pause: 'Steðga',
 	play: 'Spæl',
 	replay: 'Vís stigið aftur',
-	'sleeping-lamb': 'So sovnar dýrið'
+	moon: 'Nátt',
+	zzz: 'Svevur'
 };
 
 test('every typed icon resolves to a drawing with a labelled button', async ({ page }) => {

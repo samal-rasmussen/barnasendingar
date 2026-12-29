@@ -94,6 +94,12 @@
 		var unlimited = BS.derive(function () {
 			return selected.val.unit === 'none';
 		});
+		// The animal promised here is the one that walks through the trip.
+		var sleeper = h.img({ alt: '' });
+		sleeper.onerror = function () {
+			sleeper.hidden = true;
+		};
+		sleeper.src = '/assets/sleepers/' + BS.limit.nextScene() + '.png';
 		var playButton = h.button(
 			{ className: 'button button-primary start-play', hidden: true, onclick: play },
 			h.icon('play'),
@@ -181,7 +187,9 @@
 							role: 'img',
 							'aria-label': 'So sovnar dýrið'
 						},
-						h.icon('sleeping-lamb')
+						h.icon('moon'),
+						sleeper,
+						h.icon('zzz')
 					)
 				)
 			)

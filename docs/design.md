@@ -24,7 +24,7 @@ The theme surrounds the picture. Preserve the video, the story artwork and the d
 
 ## What needs words
 
-A child can find a programme by picture, recognise a watched episode by its check mark and see the sleeping lamb at the end of a [limited preview](viewing-limits.md#who-chooses). Give these cues Faroese accessible names. Show the history reset only when there are checks to clear. Keep its wording explicit because clearing history takes one press.
+A child can find a programme by picture, recognise a watched episode by its check mark and see the trip’s own animal asleep at the end of a [limited preview](viewing-limits.md#who-chooses). Give these cues Faroese accessible names. Show the history reset only when there are checks to clear. Keep its wording explicit because clearing history takes one press.
 
 Keep text that helps someone choose between similar pictures, judge the running time or recover from a failure. The [last-episode cue](scene-animation.md#what-the-child-sees) gives the family a shared warning during playback.
 

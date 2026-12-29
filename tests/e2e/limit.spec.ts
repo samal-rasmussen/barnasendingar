@@ -329,6 +329,30 @@ test('previewing minutes or no limit with the remote starts nothing until OK', a
 	await expect(scene(page)).toHaveCount(0);
 });
 
+test('the animal asleep on the start screen is the one that walks through the trip', async ({
+	page
+}) => {
+	await withoutFullscreen(page);
+	await setScene(page, 'seal');
+	await setLimit(page, { unit: 'episodes', amount: 1, askAtStart: true });
+	await page.goto('/' + episodeHash(show, 'episode-alfa-1'));
+	const sleeper = page.getByRole('img', { name: 'So sovnar dýrið' }).locator('img');
+	await expect(sleeper).toHaveAttribute('src', '/assets/sleepers/seal.png');
+	await expect(sleeper).toHaveJSProperty('complete', true);
+	expect(await sleeper.evaluate((image: HTMLImageElement) => image.naturalHeight)).toBeGreaterThan(
+		0
+	);
+
+	// Another draw would give another animal. Back and a reload keep this one.
+	await setScene(page, 'lamb');
+	await page.reload();
+	await expect(sleeper).toHaveAttribute('src', '/assets/sleepers/seal.png');
+	await page.keyboard.press('Enter');
+	await expect(heading(page)).toHaveText('Partur 1');
+	await endVideo(page);
+	await expect(sleepText(page, 'seal')).toBeVisible();
+});
+
 test('the start preview keeps shared episodes while the middle of a long list changes', async ({
 	page
 }) => {

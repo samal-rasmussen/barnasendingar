@@ -11,6 +11,8 @@ export default defineConfig({
 	fullyParallel: true,
 	forbidOnly: !!process.env.CI,
 	reporter: 'list',
+	// The only snapshots are the pictures the start screen serves.
+	snapshotPathTemplate: 'public/assets/sleepers/{arg}{ext}',
 	use: {
 		baseURL: `http://localhost:${port}`,
 		trace: process.env.CI ? 'retain-on-failure' : 'off'

@@ -244,7 +244,7 @@
 			})
 		);
 		var splash = stage.group(stage.front);
-		var surface = stage.group(stage.front);
+		var surface = stage.group(stage.front, 0, 0, 'seal');
 		// Let the real silhouette break the surface as the seal rises.
 		var mask = stage.front.addChild(new window.PIXI.Graphics());
 		mask

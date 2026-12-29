@@ -35,6 +35,13 @@
 			var state = current();
 			return state.askAtStart && !state.trip;
 		},
+		nextScene: function () {
+			var state = current();
+			var scene = known(state.nextScene) || known(promised) || drawScene(state);
+			promised = scene;
+			if (state.nextScene !== scene) dispatch({ type: 'nextScene', scene: scene }, state);
+			return scene;
+		},
 		getTrip: function () {
 			var trip = current().trip;
 			if (!trip) return null;
@@ -170,16 +177,36 @@
 		BS.setErrorContext('limit', describe(snapshot.val));
 	});
 
-	// Only called on a fresh candidate, after the deterministic transition.
+	// The start screen shows the next animal before its trip exists. Keep
+	// that promise for this visit even when it can't be saved.
+	/** @type {string|undefined} */
+	var promised;
+
+	/** @param {string|undefined} scene @returns {string|undefined} the scene, if it is still a story */
+	function known(scene) {
+		return BS.stories().some(function (story) {
+			return story.id === scene;
+		})
+			? scene
+			: undefined;
+	}
+
 	/** @param {LimitState} state */
-	function assignScene(state) {
-		if (!state.trip || state.unit === 'none' || state.trip.scene) return;
+	function drawScene(state) {
 		var choices = BS.stories().filter(function (story) {
 			return story.id !== state.lastScene;
 		});
 		if (!choices.length) choices = BS.stories();
-		var chosen = choices[Math.floor(limit.random() * choices.length)];
-		state.lastScene = state.trip.scene = chosen.id;
+		return choices[Math.floor(limit.random() * choices.length)].id;
+	}
+
+	// Only called on a fresh candidate, after the deterministic transition.
+	/** @param {LimitState} state */
+	function assignScene(state) {
+		if (!state.trip || state.unit === 'none' || state.trip.scene) return;
+		state.lastScene = state.trip.scene =
+			known(state.nextScene) || known(promised) || drawScene(state);
+		state.nextScene = promised = undefined;
 		state.trip.scenery = {
 			background: 1 + Math.floor(limit.random() * 4),
 			flowers: 1 + Math.floor(limit.random() * 4)
