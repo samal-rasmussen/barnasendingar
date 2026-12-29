@@ -1,0 +1,130 @@
+/*
+ * The tile is 345px wide. The grid's columns in grid.css are this width
+ * plus the space between tiles, so change both together.
+ */
+.tile {
+	position: relative;
+	display: block;
+	box-sizing: border-box;
+	width: 345px;
+	margin: 0;
+	padding: 0;
+	border: 1px solid transparent;
+	border-radius: 8px;
+	font: inherit;
+	color: inherit;
+	text-align: left;
+	background: transparent;
+	cursor: pointer;
+}
+
+.tile:hover {
+	border-color: #8ea0ff;
+}
+
+.tile:focus {
+	outline: 4px auto -webkit-focus-ring-color;
+}
+
+/*
+ * The flex container is a span inside the button, because old browsers
+ * don't lay out a <button> itself as a flex container.
+ */
+.tile-body {
+	display: flex;
+	flex-direction: column;
+}
+
+.tile-title {
+	display: block;
+	margin-bottom: 8px;
+	overflow: hidden;
+	font-size: 1.5em;
+	font-weight: bold;
+	white-space: nowrap;
+	text-overflow: ellipsis;
+}
+
+.tile-image {
+	display: block;
+	width: 100%;
+}
+
+/* Keep both badges legible over light and dark thumbnails. */
+.tile-watched,
+.tile-length {
+	position: absolute;
+	bottom: 1rem;
+	padding: 0.22em 0.35em;
+	border-radius: 5px;
+	font-size: 1.4rem;
+	font-weight: 600;
+	line-height: 1;
+	color: white;
+	background: rgba(0, 0, 0, 0.75);
+}
+
+.tile-watched {
+	right: 1rem;
+}
+
+.tile-length {
+	left: 1rem;
+}
+
+@media screen and (max-width: 785px) {
+	.tile {
+		width: 100%;
+	}
+
+	.tile-body {
+		flex-direction: row;
+		justify-content: space-between;
+		align-items: center;
+	}
+
+	.tile-title {
+		flex: 1;
+		padding-right: 2em;
+		font-size: 1.3em;
+		white-space: normal;
+		text-align: center;
+	}
+
+	.tile-image {
+		width: 50%;
+	}
+
+	/* The image is the right half of the tile here. */
+	.tile-length {
+		left: 50%;
+		margin-left: 0.5rem;
+	}
+}
+
+@media screen and (max-width: 520px) {
+	.tile-length,
+	.tile-watched {
+		bottom: 0.4rem;
+		font-size: 1rem;
+		padding: 0.22em 0.3em;
+	}
+	.tile-watched {
+		right: 0.4rem;
+	}
+
+	.tile-title {
+		font-size: 1.1em;
+	}
+}
+
+@media screen and (max-width: 420px) {
+	.tile-length,
+	.tile-watched {
+		font-size: 0.9rem;
+	}
+
+	.tile-title {
+		font-size: 1em;
+	}
+}

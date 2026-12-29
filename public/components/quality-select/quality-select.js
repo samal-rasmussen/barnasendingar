@@ -9,20 +9,15 @@
  *   onChange gets the chosen level index, or -1 for automatic.
  * @returns {{element: HTMLElement, setLevels: (levels: QualityLevel[]) => void, destroy: () => void}}
  */
-(function (window, document) {
+(function (window) {
 	'use strict';
 
 	/** @type {ComponentBS} */
 	var BS = window.BS;
-
-	BS.load('quality-select.html');
+	var h = BS.html;
 
 	BS.components.qualitySelect = function (options) {
-		var view = BS.templates.clone('quality-select');
-		var select = view.refs.select;
-
-		select.id = options.id;
-		view.refs.label.setAttribute('for', options.id);
+		var select = h.select({ className: 'select', id: options.id });
 
 		select.onchange = function () {
 			var level = parseInt(select.value, 10);
@@ -32,7 +27,11 @@
 		};
 
 		var api = {
-			element: view.element,
+			element: h.div(
+				{ className: 'quality-select' },
+				h.label({ className: 'select-label', htmlFor: options.id }, 'Góðska'),
+				select
+			),
 
 			/**
 			 * Replaces the options with "Auto" plus one option per level, and
@@ -44,9 +43,9 @@
 				var i;
 
 				BS.dom.clear(select);
-				select.appendChild(createOption('-1', 'Auto'));
+				select.appendChild(h.option({ value: '-1' }, 'Auto'));
 				for (i = 0; i < levels.length; i += 1) {
-					select.appendChild(createOption(String(i), levelLabel(levels[i], i)));
+					select.appendChild(h.option({ value: String(i) }, levelLabel(levels[i], i)));
 				}
 
 				select.value = '-1';
@@ -63,17 +62,6 @@
 	};
 
 	/**
-	 * @param {string} value
-	 * @param {string} text
-	 */
-	function createOption(value, text) {
-		var option = document.createElement('option');
-		option.value = value;
-		option.text = text;
-		return option;
-	}
-
-	/**
 	 * @param {QualityLevel} level
 	 * @param {number} index
 	 * @returns {string}
@@ -87,4 +75,4 @@
 		}
 		return 'Góðska ' + (index + 1);
 	}
-})(window, document);
+})(window);

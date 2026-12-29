@@ -3,8 +3,7 @@
 	'use strict';
 
 	var BS = window.BS;
-
-	BS.load('sleep.html');
+	var h = BS.html;
 
 	/**
 	 * Shows the trip's scene, with the animal asleep, in place of every other
@@ -20,7 +19,8 @@
 	 * @returns {() => void} cleanup, called when leaving the page
 	 */
 	page.render = function (root) {
-		var view = BS.templates.clone('sleep-page');
+		var scope = BS.createScope();
+		var parents = h.iconButton('lock', 'Foreldur');
 		var trip = BS.limit.getTrip();
 		// Its steps are all done, also when a parent ended the trip early.
 		var steps = Math.max(trip ? trip.episodes : 0, 1);
@@ -32,11 +32,14 @@
 			done: steps,
 			asleepMs: trip ? trip.asleepMs : 0
 		});
-		var stopWaiting = BS.whenAwake(function () {
-			if (!leaveEpisode(true)) {
-				BS.router.refresh();
-			}
-		});
+		scope.cleanup(scene.destroy);
+		scope.cleanup(
+			BS.whenAwake(function () {
+				if (!leaveEpisode(true)) {
+					BS.router.refresh();
+				}
+			})
+		);
 
 		/**
 		 * If the address is an episode, changes it to its show. An episode
@@ -55,23 +58,20 @@
 			return true;
 		}
 
-		view.refs.parents.onclick = function () {
+		parents.onclick = function () {
 			// Already now: the parents may wake the app, and then come back here
 			// with the button or the remote's back key.
 			leaveEpisode(false);
 			BS.pages.parents.open();
 		};
 
-		document.addEventListener('keydown', scene.stir);
+		scope.listen(document, 'keydown', scene.stir);
 		BS.dom.setTitle();
-		BS.dom.replace(view.refs.scene, scene.element);
-		root.appendChild(view.fragment);
-		view.refs.parents.focus();
+		root.appendChild(
+			h.div({ className: 'sleep' }, scene.element, h.div({ className: 'sleep-parents' }, parents))
+		);
+		parents.focus();
 
-		return function () {
-			stopWaiting();
-			document.removeEventListener('keydown', scene.stir);
-			scene.destroy();
-		};
+		return scope.destroy;
 	};
 })(window, document);

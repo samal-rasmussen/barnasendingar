@@ -4,7 +4,7 @@ import { loadComponents } from './mount.ts';
 test('lays out tiles in order with the toolbar and last row aligned', async ({ page }) => {
 	// 1300px fits three columns, so the fourth tile starts the second row.
 	await page.setViewportSize({ width: 1300, height: 800 });
-	await loadComponents(page, ['button', 'tile', 'grid']);
+	await loadComponents(page, ['tile', 'grid']);
 	const titles = ['Eitt', 'Tvey', 'Trý', 'Fýra'];
 	await page.evaluate((titles) => {
 		const BS = window.BS;
@@ -14,7 +14,7 @@ test('lays out tiles in order with the toolbar and last row aligned', async ({ p
 		const toolbar = document.createElement('button');
 		toolbar.className = 'button';
 		toolbar.textContent = 'Amboð';
-		document.getElementById('root')!.appendChild(BS.components.grid({ toolbar, items }).element);
+		document.getElementById('root')!.appendChild(BS.components.grid({ toolbar: [toolbar], items }));
 	}, titles);
 
 	const buttons = page.getByRole('button');

@@ -53,54 +53,22 @@
 	};
 
 	BS.start = function () {
-		var app = document.getElementById('app');
-		if (!app) {
-			return;
-		}
-
-		BS.loadApp(app);
-	};
-
-	/**
-	 * Loads the show catalogue and the page templates in parallel, then
-	 * starts the router. Shows the loading screen meanwhile, and the
-	 * load-error screen, with a retry, if either fails.
-	 *
-	 * @param {HTMLElement} app
-	 */
-	BS.loadApp = function (app) {
-		var remaining = 2;
-		var failed = false;
-
-		/**
-		 * @param {?Error} error
-		 */
-		function done(error) {
-			if (failed) {
-				return;
-			}
-			if (error) {
-				failed = true;
-				BS.logError('Could not start the app.', error);
-				BS.boot.showError(function () {
-					BS.loadApp(app);
-				});
-				return;
-			}
-			remaining -= 1;
-			if (remaining === 0) {
-				BS.boot.hide();
-				BS.router = BS.createRouter({
-					root: app,
-					routes: BS.routes,
-					notFound: BS.renderNotFound
-				});
-				BS.router.start();
-			}
-		}
-
 		BS.boot.showLoading();
-		BS.data.load(done);
-		BS.templates.load(done);
+		BS.data.load(function (error) {
+			if (error) {
+				BS.logError('Could not start the app.', error);
+				BS.boot.showError(BS.start);
+				return;
+			}
+			var app = document.getElementById('app');
+			if (!app) return;
+			BS.boot.hide();
+			BS.router = BS.createRouter({
+				root: app,
+				routes: BS.routes,
+				notFound: BS.renderNotFound
+			});
+			BS.router.start();
+		});
 	};
 })(window, document);

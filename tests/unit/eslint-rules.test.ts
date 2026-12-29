@@ -5,7 +5,9 @@ import { ESLint } from 'eslint';
 // Use the project's config so these also check which files the rules cover.
 const eslint = new ESLint();
 async function lint(extension: 'js' | 'html', code: string) {
-	const [result] = await eslint.lintText(code, { filePath: `public/pages/demo/demo.${extension}` });
+	const [result] = await eslint.lintText(code, {
+		filePath: extension === 'html' ? 'public/index.html' : 'public/pages/demo/demo.js'
+	});
 	return result.messages;
 }
 
@@ -52,11 +54,11 @@ test('a reason for one parameter does not excuse another undocumented any', asyn
 	);
 });
 
-test('icon-only buttons in templates need both non-empty labels', async () => {
-	const button = (attributes: string) => `<template id="demo-example">
+test('icon-only buttons in HTML need both non-empty labels', async () => {
+	const button = (attributes: string) => `<div>
 		<button class="button button-icon"
 			${attributes}><svg class="icon"><use xlink:href="#icon-back"></use></svg></button>
-	</template>`;
+	</div>`;
 	for (const missing of ['aria-label', 'title']) {
 		const other = missing === 'title' ? 'aria-label' : 'title';
 		for (const value of ['', `${missing}="  "`]) {
@@ -80,7 +82,7 @@ test('visible text distinguishes a labelled button from a lone SVG', async () =>
 		['project/icon-button-labels', 'project/icon-button-labels']
 	);
 	assert.deepEqual(await lint('html', `<button>${icon}<span>Aftur</span></button>`), []);
-	assert.deepEqual(await lint('html', '<button data-ref="title"></button>'), []);
+	assert.deepEqual(await lint('html', '<button></button>'), []);
 });
 
 async function rules(filePath: string, code: string) {
@@ -100,7 +102,7 @@ test('components get state and navigation from pages', async () => {
 	assert.deepEqual(await rules(component, 'window.BS["data"].getShows();'), [
 		'project/no-component-state-access'
 	]);
-	assert.deepEqual(await rules(component, 'window.BS.templates.clone("tile");'), []);
+	assert.deepEqual(await rules(component, 'window.BS.html.button("OK");'), []);
 });
 
 test('only the storage owners can use localStorage', async () => {
@@ -128,7 +130,7 @@ test('runtime code uses the logging API', async () => {
 	assert.deepEqual(await rules('public/errors/errors.js', report), []);
 });
 
-test('templates own markup and BS.dom owns title changes', async () => {
+test('build elements without HTML strings and use BS.dom for title changes', async () => {
 	for (const file of [page, component]) {
 		for (const code of [
 			'document.body.innerHTML += "x";',
@@ -143,7 +145,6 @@ test('templates own markup and BS.dom owns title changes', async () => {
 			[]
 		);
 	}
-	assert.deepEqual(await rules('public/core/templates.js', 'document.body.innerHTML = "x";'), []);
 });
 
 test('runtime scripts cannot suppress type errors or patch prototypes', async () => {
@@ -157,61 +158,22 @@ test('runtime scripts cannot suppress type errors or patch prototypes', async ()
 	]);
 });
 
-const template = 'public/components/tile/tile.html';
-test('template IDs belong to their folder, refs to one template', async () => {
-	for (const id of ['', ' id="tiles"', ' id="tile-"']) {
-		assert.deepEqual(await rules(template, `<template${id}></template>`), [
-			'project/template-id-prefix'
-		]);
-	}
-	const ref = '<div data-ref="a"></div>';
-	const first = `<template id="tile">${ref}</template>`;
-	assert.deepEqual(await rules(template, first + `<template id="tile-item">${ref}</template>`), []);
-	for (const attr of ['data-ref="a"', 'data-ref', 'data-ref=" "']) {
-		assert.deepEqual(
-			await rules(template, `<template id="tile">${ref}<span><b ${attr}></b></span></template>`),
-			['project/unique-template-refs']
-		);
-	}
-});
-
+const index = 'public/index.html';
 test('controls are native and handlers live in JS', async () => {
 	for (const role of ['button', 'listbox', 'combobox']) {
-		assert.deepEqual(await rules(template, `<div role="${role}"></div>`), [
-			'project/native-controls'
-		]);
+		assert.deepEqual(await rules(index, `<div role="${role}"></div>`), ['project/native-controls']);
 	}
-	assert.deepEqual(await rules(template, '<button ONCLICK="go()">OK</button>'), [
+	assert.deepEqual(await rules(index, '<button ONCLICK="go()">OK</button>'), [
 		'project/no-inline-handlers'
 	]);
-	assert.deepEqual(await rules(template, '<select></select><button>OK</button>'), []);
-	for (const script of ['<script>go()</script>', '<script src="/a.js"></script>']) {
-		assert.deepEqual(await rules(template, script), ['project/no-inline-scripts']);
-		assert.deepEqual(await rules('public/index.html', script), []);
-	}
-});
-
-test('only the icon sprite contains SVG drawings', async () => {
-	const drawing = '<svg><path d="M1 2"/></svg>';
-	assert.deepEqual(await rules('public/components/icon/icon.html', drawing), []);
-	assert.deepEqual(await rules('public/components/scene/scene.html', drawing), [
-		'project/sprite-icons'
-	]);
-	for (const code of [
-		drawing,
-		'<svg><use href="#icon-back"/></svg>',
-		'<svg><use xlink:href="#foo"/></svg>'
-	]) {
-		assert.deepEqual(await rules(template, code), ['project/sprite-icons']);
-	}
-	assert.deepEqual(await rules(template, '<svg><use xlink:href="#icon-back"/></svg>'), []);
+	assert.deepEqual(await rules(index, '<select></select><button>OK</button>'), []);
 });
 
 test('scripts handle missing values, tests can assert fixture values', async () => {
 	const code = 'const value = items.find(x => x.ready)!.name;';
 	assert.deepEqual(await rules('scripts/scrape.ts', code), ['no-restricted-syntax']);
 	assert.deepEqual(await rules('scripts/scrape.ts', 'if (!item) throw new Error("missing");'), []);
-	assert.deepEqual(await rules('tests/unit/load.test.ts', code), []);
+	assert.deepEqual(await rules('tests/unit/data.test.ts', code), []);
 });
 
 test('TypeScript any needs a comment on its line or directly above', async () => {
@@ -236,7 +198,7 @@ test('TypeScript any needs a comment on its line or directly above', async () =>
 test('TypeScript files cannot suppress type checking', async () => {
 	for (const file of [
 		'scripts/download-show.ts',
-		'tests/unit/load.test.ts',
+		'tests/unit/data.test.ts',
 		'playwright.config.ts'
 	]) {
 		for (const directive of [

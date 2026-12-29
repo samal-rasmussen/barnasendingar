@@ -3,19 +3,12 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync, readdirSync } from 'node:fs';
 import { JSDOM } from 'jsdom';
-import { checkTemplates } from '../../scripts/check-templates.ts';
-import { files, folders } from '../../scripts/component-files.ts';
-import { loadRuntime } from './runtime.ts';
 
 const root = new URL('../../public/', import.meta.url);
-const read = (path: string) => readFileSync(new URL(path, root), 'utf8');
-const sceneFiles = readdirSync(new URL('components/scene/', root));
-const sceneScripts = sceneFiles
-	.filter((file) => file.endsWith('.js'))
-	.map((file) => 'components/scene/' + file);
+const index = new JSDOM(readFileSync(new URL('index.html', root), 'utf8')).window.document;
+const files = readdirSync(root, { recursive: true, encoding: 'utf8' });
 
 test('index loads every script once, in layer order, before startup', () => {
-	const index = new JSDOM(read('index.html')).window.document;
 	const scripts = Array.from(index.scripts);
 	const startup = scripts.pop();
 	assert.ok(
@@ -23,17 +16,7 @@ test('index loads every script once, in layer order, before startup', () => {
 		'Start the app after loading all scripts'
 	);
 	const layers = ['errors', 'boot', 'vendor', 'core', 'components', 'pages'];
-	const expected = [
-		'/vendor/pixi/pixi.min.js',
-		...layers.slice(0, 4).flatMap((layer) =>
-			readdirSync(new URL(layer + '/', root))
-				.filter((file) => file.endsWith('.js'))
-				.map((file) => '/' + layer + '/' + file)
-		),
-		...folders.flatMap(({ path, name }) =>
-			name === 'scene' ? sceneScripts.map((script) => '/' + script) : ['/' + path + '.js']
-		)
-	];
+	const expected = files.filter((file) => file.endsWith('.js')).map((file) => '/' + file);
 	const actual = scripts.map((script) => {
 		assert.ok(
 			!script.hasAttribute('async') && !script.defer && !script.type,
@@ -54,37 +37,16 @@ test('index loads every script once, in layer order, before startup', () => {
 	);
 });
 
-test('each component and page registers its own HTML when the script runs', () => {
-	for (const { path, name } of folders) {
-		const loads: string[] = [];
-		const scripts =
-			name === 'scene'
-				? Array.from(new JSDOM(read('index.html')).window.document.scripts)
-						.map((script) => script.src.slice(1))
-						.filter((src) => sceneScripts.includes(src))
-				: [path + '.js'];
-		loadRuntime(scripts, { BS: { load: (file: string) => loads.push(file) } });
-		assert.deepEqual(loads, [name + '.html'], path + '.js');
-	}
-});
-
-test('template IDs are globally unique and the typed catalogue matches the HTML', async () => {
-	const problems = await checkTemplates();
-	assert.equal(problems.length, 0, problems.join('\n'));
-});
-
-test('icon references resolve to symbols in the sprite', () => {
-	const sprite = files.find((file) => file.path === 'components/icon/icon');
-	assert.ok(sprite);
-	const icons = new Set(
-		Array.from(sprite.html.querySelectorAll('symbol'), (symbol) => '#' + symbol.id)
+test('index links every stylesheet once with base styles first', () => {
+	const styles = Array.from(index.querySelectorAll('link[rel=stylesheet]'), (node) =>
+		node.getAttribute('href')
 	);
-	for (const { path, html } of files) {
-		for (const template of html.querySelectorAll('template')) {
-			for (const use of template.content.querySelectorAll('use')) {
-				const href = use.getAttribute('xlink:href');
-				assert.ok(href && icons.has(href), `${path}: unknown icon ${href}`);
-			}
-		}
-	}
+	assert.equal(styles[0], '/core/base.css');
+	assert.deepEqual(
+		styles.toSorted(),
+		files
+			.filter((file) => file.endsWith('.css'))
+			.map((file) => '/' + file)
+			.toSorted()
+	);
 });

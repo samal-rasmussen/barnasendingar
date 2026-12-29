@@ -1,0 +1,13 @@
+.not-found {
+	box-sizing: border-box;
+	width: 100%;
+	max-width: 720px;
+	margin-top: 6rem;
+	padding-left: 2rem;
+	padding-right: 2rem;
+	text-align: center;
+}
+
+.not-found-text {
+	margin-bottom: 2rem;
+}

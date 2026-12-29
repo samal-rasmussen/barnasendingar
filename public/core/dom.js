@@ -7,21 +7,6 @@
 	var dom = {};
 
 	/**
-	 * Puts element where placeholder is, and removes placeholder. Pages use it
-	 * to put a component in place of a placeholder in their template.
-	 *
-	 * @param {Element} placeholder
-	 * @param {Element} element
-	 */
-	dom.replace = function (placeholder, element) {
-		var parent = placeholder.parentNode;
-		if (!parent) {
-			throw new Error('BS.dom.replace: the placeholder has no parent.');
-		}
-		parent.replaceChild(element, placeholder);
-	};
-
-	/**
 	 * Removes every child of element.
 	 *
 	 * @param {Element} element

@@ -1,6 +1,6 @@
 import { hash } from 'node:crypto';
 import { readFileSync } from 'node:fs';
-import { basename, dirname, resolve } from 'node:path';
+import { dirname, resolve } from 'node:path';
 import { parse } from 'comment-parser';
 
 function hasExplanation(comment) {
@@ -208,7 +208,7 @@ const noDirectReport = memberRule(
 		key === 'report' && property(node.object) === 'errors' && named(node.object.object, 'BS')
 );
 const noHtmlInJs = memberRule(
-	'Put markup in a template and clone it with BS.templates.clone().',
+	'Use BS.html to build elements and text nodes.',
 	(node, key) =>
 		key === 'insertAdjacentHTML' ||
 		((key === 'innerHTML' || key === 'outerHTML') && isAssignment(node))
@@ -221,57 +221,6 @@ const noDirectTitle = memberRule(
 function attribute(node, name) {
 	return node.attributes.find((attr) => attr.key.value.toLowerCase() === name)?.value?.value;
 }
-
-const templateIdPrefix = {
-	meta: { type: 'problem' },
-	create(context) {
-		const owner = basename(dirname(context.filename));
-		return {
-			Tag(node) {
-				if (node.name !== 'template') return;
-				const id = attribute(node, 'id');
-				if (
-					id === owner ||
-					(id?.startsWith(owner + '-') && id.length > owner.length + 1 && !/\s/.test(id))
-				)
-					return;
-				context.report({
-					node: node.openStart,
-					message: 'Use a template id of "{{owner}}" or "{{owner}}-<name>".',
-					data: { owner }
-				});
-			}
-		};
-	}
-};
-
-const uniqueTemplateRefs = {
-	meta: { type: 'problem' },
-	create(context) {
-		const templates = [];
-		return {
-			Tag(node) {
-				if (node.name === 'template') templates.push(new Set());
-			},
-			'Tag:exit'(node) {
-				if (node.name === 'template') templates.pop();
-			},
-			Attribute(node) {
-				const refs = templates.at(-1);
-				if (!refs || node.key.value.toLowerCase() !== 'data-ref') return;
-				const ref = node.value?.value.trim();
-				if (!ref) context.report({ node, message: 'Give data-ref a non-empty name.' });
-				else if (refs.has(ref))
-					context.report({
-						node,
-						message: 'Duplicate data-ref "{{ref}}" in this template.',
-						data: { ref }
-					});
-				else refs.add(ref);
-			}
-		};
-	}
-};
 
 const nativeControls = {
 	meta: { type: 'problem' },
@@ -296,37 +245,6 @@ const nativeControls = {
 	}
 };
 
-const spriteIcons = {
-	meta: { type: 'problem' },
-	create(context) {
-		return {
-			Tag(node) {
-				if (node.name !== 'svg') return;
-				// Accessible descriptions don't draw anything.
-				const children = node.children.filter(
-					(child) =>
-						child.type !== 'Comment' &&
-						!(child.type === 'Text' && !child.value.trim()) &&
-						child.name !== 'title' &&
-						child.name !== 'desc'
-				);
-				const [use] = children;
-				if (
-					children.length === 1 &&
-					use.name === 'use' &&
-					attribute(use, 'href') === undefined &&
-					/^#icon-[\w-]+$/.test(attribute(use, 'xlink:href'))
-				)
-					return;
-				context.report({
-					node: node.openStart,
-					message: 'Use the shared icon sprite with <use xlink:href="#icon-…">.'
-				});
-			}
-		};
-	}
-};
-
 const noInlineHandlers = {
 	meta: { type: 'problem' },
 	create(context) {
@@ -334,17 +252,6 @@ const noInlineHandlers = {
 			Attribute(node) {
 				if (/^on[a-z]+$/i.test(node.key.value))
 					context.report({ node, message: 'Attach event handlers in JavaScript.' });
-			}
-		};
-	}
-};
-
-const noInlineScripts = {
-	meta: { type: 'problem' },
-	create(context) {
-		return {
-			ScriptTag(node) {
-				context.report({ node: node.openStart, message: 'Load scripts in index.html.' });
 			}
 		};
 	}
@@ -363,11 +270,7 @@ export default {
 		'no-direct-report': noDirectReport,
 		'no-html-in-js': noHtmlInJs,
 		'no-direct-title': noDirectTitle,
-		'template-id-prefix': templateIdPrefix,
-		'unique-template-refs': uniqueTemplateRefs,
 		'native-controls': nativeControls,
-		'sprite-icons': spriteIcons,
-		'no-inline-handlers': noInlineHandlers,
-		'no-inline-scripts': noInlineScripts
+		'no-inline-handlers': noInlineHandlers
 	}
 };

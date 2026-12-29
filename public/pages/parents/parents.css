@@ -1,0 +1,78 @@
+.parents {
+	box-sizing: border-box;
+	width: 100%;
+	max-width: 960px;
+	padding: 1.5rem 2rem;
+}
+
+.parents-header {
+	display: flex;
+	align-items: center;
+	margin-bottom: 2rem;
+}
+
+.parents-title {
+	margin: 0;
+	padding: 0 0 0 1rem;
+	font-size: 2rem;
+	text-align: left;
+}
+
+.parents-question {
+	margin: 0 0 1rem 0;
+	font-size: 1.6rem;
+	line-height: 1.2;
+}
+
+.parents-dots {
+	display: flex;
+	margin-bottom: 1.5rem;
+}
+
+.parents-dot {
+	box-sizing: border-box;
+	width: 1.25rem;
+	height: 1.25rem;
+	margin-right: 0.75rem;
+	border: 2px solid #ffffff;
+	border-radius: 50%;
+}
+
+.parents-dot-filled {
+	background: #ffffff;
+}
+
+.parents-digits {
+	display: flex;
+	flex-wrap: wrap;
+}
+
+.parents-digits .button {
+	min-width: 3.5rem;
+	margin: 0 0.5rem 0.5rem 0;
+}
+
+.parents-digits-waiting {
+	opacity: 0.4;
+}
+
+/* Keeps its height when empty, so nothing moves when it fills. */
+.parents-message {
+	min-height: 24px;
+	margin: 1rem 0 0 0;
+	font-size: 1.2rem;
+}
+
+.parents-wait {
+	margin-left: 1rem;
+}
+
+.parents-row {
+	display: flex;
+	flex-wrap: wrap;
+	margin-top: 1.5rem;
+}
+
+.parents-row .button {
+	margin: 0 0.5rem 0.5rem 0;
+}

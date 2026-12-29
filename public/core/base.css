@@ -1,6 +1,6 @@
 /*
  * Global styles only: the page, typography, main and h1. Components and
- * pages style themselves in their own .html files, and the boot screens in
+ * pages style themselves in their own .css files, and the boot screens in
  * index.html.
  *
  * The TV has no CSS custom properties, so shared values are written out
@@ -18,7 +18,7 @@
  *
  * Breakpoints (max-width)
  * - 785px  one tile per row, smaller episode header and quality select.
- *          The grid's min-width steps above it are in grid.html.
+ *          The grid's min-width steps above it are in grid.css.
  * - 520px  smaller h1 and tile titles; main no longer fills the screen
  * - 420px  smaller tile titles
  */

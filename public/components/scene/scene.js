@@ -24,8 +24,7 @@
 
 	/** @type {SceneBS} */
 	var BS = window.BS;
-
-	BS.load('scene.html');
+	var h = BS.html;
 
 	var motion = BS.scene.motion;
 	var stageWidth = BS.scene.width;
@@ -53,9 +52,13 @@
 	 *   seek pause playback and leave the episode count alone.
 	 */
 	function scene(options) {
-		var view = BS.templates.clone('scene');
-		var element = view.element;
-		var canvas = view.refs.canvas;
+		var scope = BS.createScope();
+		var canvas = h.canvas({ role: 'img' });
+		var failure = h.p(
+			{ className: 'scene-error', role: 'status', hidden: true },
+			'Kundi ikki vísa myndina.'
+		);
+		var element = h.div({ className: 'scene' }, canvas, failure);
 		var total = Math.max(options.total, 1);
 		var done = Math.min(Math.max(options.done, 0), total);
 		var stories = BS.scene.stories;
@@ -121,7 +124,7 @@
 			cutAudio();
 			releaseStage();
 			canvas.hidden = true;
-			view.refs.error.hidden = false;
+			failure.hidden = false;
 		}
 
 		function unlock() {
@@ -480,12 +483,12 @@
 		element.onclick = stir;
 
 		// The browser can hold audio until a remote key or a pointer click.
-		document.addEventListener('keydown', unlock);
-		document.addEventListener('click', unlock);
+		scope.listen(document, 'keydown', unlock);
+		scope.listen(document, 'click', unlock);
 		// Fullscreen changes the size, and may do so without a resize.
-		window.addEventListener('resize', fit);
-		document.addEventListener('fullscreenchange', fit);
-		document.addEventListener('webkitfullscreenchange', fit);
+		scope.listen(window, 'resize', fit);
+		scope.listen(document, 'fullscreenchange', fit);
+		scope.listen(document, 'webkitfullscreenchange', fit);
 		// By the next frame the caller has put the element in the page.
 		var fitRequest = window.requestAnimationFrame(fit);
 
@@ -563,11 +566,7 @@
 				silence();
 				releaseStage();
 				element.onclick = null;
-				document.removeEventListener('keydown', unlock);
-				document.removeEventListener('click', unlock);
-				window.removeEventListener('resize', fit);
-				document.removeEventListener('fullscreenchange', fit);
-				document.removeEventListener('webkitfullscreenchange', fit);
+				scope.destroy();
 			}
 		};
 	}

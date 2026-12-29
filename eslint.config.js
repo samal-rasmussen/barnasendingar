@@ -88,19 +88,6 @@ export default [
 		}
 	},
 	{
-		files: [ui + '/*.html'],
-		rules: {
-			'project/template-id-prefix': 'error',
-			'project/unique-template-refs': 'error',
-			'project/no-inline-scripts': 'error'
-		}
-	},
-	{
-		files: [ui + '/*.html'],
-		ignores: ['public/components/icon/icon.html'],
-		rules: { 'project/sprite-icons': 'error' }
-	},
-	{
 		files: ['public/**/*.js'],
 		languageOptions: {
 			ecmaVersion: 5,

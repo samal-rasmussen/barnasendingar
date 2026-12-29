@@ -19,11 +19,9 @@
 
 	/** @type {ComponentBS} */
 	var BS = window.BS;
-
-	BS.load('limit-select.html');
+	var h = BS.html;
 
 	BS.components.limitSelect = function (options) {
-		var view = BS.templates.clone('limit-select');
 		/** @type {Array<{unit: LimitChoice['unit'], amount: number, element: HTMLButtonElement}>} */
 		var choices = [];
 		/** @type {?HTMLButtonElement} */
@@ -54,15 +52,19 @@
 		/**
 		 * @param {LimitChoice['unit']} unit
 		 * @param {number[]} amounts
-		 * @param {HTMLElement} row
+		 * @param {string} label
 		 */
-		function addRow(unit, amounts, row) {
-			amounts.forEach(function (amount) {
-				var button = BS.templates.clone('limit-select-option').element;
-				button.textContent = String(amount);
+		function row(unit, amounts, label) {
+			var buttons = amounts.map(function (amount) {
+				var button = h.button({ className: 'button limit-select-option' }, amount);
 				addChoice(unit, amount, button);
-				row.appendChild(button);
+				return button;
 			});
+			return h.div(
+				{ className: 'limit-select-row', role: 'group', 'aria-label': label },
+				h.div({ className: 'limit-select-label', 'aria-hidden': true }, label),
+				h.div({ className: 'limit-select-options' }, buttons)
+			);
 		}
 
 		/**
@@ -80,17 +82,19 @@
 			});
 		}
 
-		addRow('episodes', options.choices.episodes, view.refs.episodes);
-		if (options.choices.minutes.length) {
-			addRow('minutes', options.choices.minutes, view.refs.minutes);
-		} else {
-			view.element.removeChild(view.refs.minuteGroup);
-		}
-		addChoice('none', 0, view.refs.none);
+		var none = h.button({ className: 'button' }, 'Einki mark');
+		var element = h.div(
+			{ className: 'limit-select' },
+			h.h2({ className: 'limit-select-question' }, 'Hvussu nógv í senn?'),
+			row('episodes', options.choices.episodes, 'Partar'),
+			options.choices.minutes.length ? row('minutes', options.choices.minutes, 'Minuttir') : null,
+			none
+		);
+		addChoice('none', 0, none);
 		setValue(options.choices.initial);
 
 		return {
-			element: view.element,
+			element: element,
 			setValue: setValue,
 			focus: function () {
 				(lit || choices[0].element).focus();

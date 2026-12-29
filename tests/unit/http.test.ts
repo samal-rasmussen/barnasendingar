@@ -69,14 +69,14 @@ test('getJson fails on an error status or text that is not JSON', () => {
 	assert.equal(results[1].error!.name, 'SyntaxError');
 });
 
-test('getText times out once, aborts, and ignores a late answer', () => {
+test('getJson times out once, aborts, and ignores a late answer', () => {
 	const { http, timers, results, callback } = setup();
 
-	http.getText('/slow.txt', callback, 1000);
+	http.getJson('/slow.json', callback, 1000);
 	timers[0]();
 	FakeXhr.last.respond(200, 'late');
 
 	assert.equal(FakeXhr.last.aborted, true);
 	assert.equal(results.length, 1);
-	assert.match(results[0].error!.message, /Timed out loading \/slow\.txt/);
+	assert.match(results[0].error!.message, /Timed out loading \/slow\.json/);
 });

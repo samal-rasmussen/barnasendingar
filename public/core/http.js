@@ -7,15 +7,13 @@
 	var http = {};
 
 	/**
-	 * Loads a text file. The callback is called exactly once, with an error
-	 * if the request fails, returns a non-2xx status, or does not finish
-	 * within timeoutMs.
-	 *
+	 * Report the parsed catalogue or a single error, even if a timed-out
+	 * request later fires both readystatechange and error.
 	 * @param {string} url
-	 * @param {(error: ?Error, text?: string) => void} callback
+	 * @param {(error: ?Error, result?: unknown) => void} callback
 	 * @param {number=} timeoutMs
 	 */
-	http.getText = function (url, callback, timeoutMs) {
+	http.getJson = function (url, callback, timeoutMs) {
 		var xhr = new XMLHttpRequest();
 		var finished = false;
 		/** @type {?number} */
@@ -23,7 +21,7 @@
 
 		/**
 		 * @param {?Error} error
-		 * @param {string=} result
+		 * @param {unknown=} result
 		 */
 		function finish(error, result) {
 			if (finished) {
@@ -42,11 +40,19 @@
 			if (xhr.readyState !== 4 || finished) {
 				return;
 			}
-			if (xhr.status >= 200 && xhr.status < 300) {
-				finish(null, xhr.responseText);
+			if (xhr.status < 200 || xhr.status >= 300) {
+				finish(new Error('Could not load ' + url));
 				return;
 			}
-			finish(new Error('Could not load ' + url));
+			var result;
+			try {
+				result = JSON.parse(xhr.responseText);
+			} catch (error) {
+				BS.logError('Could not parse JSON from ' + url, error);
+				finish(/** @type {SyntaxError} */ (error));
+				return;
+			}
+			finish(null, result);
 		};
 		xhr.onerror = function () {
 			finish(new Error('Could not load ' + url));
@@ -66,39 +72,6 @@
 		}
 
 		xhr.send();
-	};
-
-	/**
-	 * Loads and parses JSON. The callback is called exactly once, with an
-	 * error if the request fails, returns a non-2xx status, cannot be parsed,
-	 * or does not finish within timeoutMs.
-	 *
-	 * @param {string} url
-	 * @param {(error: ?Error, result?: unknown) => void} callback
-	 * @param {number=} timeoutMs
-	 */
-	http.getJson = function (url, callback, timeoutMs) {
-		http.getText(
-			url,
-			function (error, text) {
-				var result;
-				if (error) {
-					callback(error);
-					return;
-				}
-				try {
-					// getText always passes the text when there is no error.
-					result = JSON.parse(/** @type {string} */ (text));
-				} catch (parseError) {
-					BS.logError('Could not parse JSON from ' + url, parseError);
-					// JSON.parse only throws SyntaxError.
-					callback(/** @type {SyntaxError} */ (parseError));
-					return;
-				}
-				callback(null, result);
-			},
-			timeoutMs
-		);
 	};
 
 	BS.http = http;

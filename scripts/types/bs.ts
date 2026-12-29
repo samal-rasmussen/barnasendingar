@@ -2,7 +2,6 @@
 // Both tsc projects read this file. Nothing here is loaded by the browser.
 import type * as Pixi from 'pixi.js';
 import type * as Catalogue from '../shared-types.js';
-import type { TemplateViews } from './templates.js';
 
 declare global {
 	type Show = Catalogue.Show;
@@ -17,8 +16,8 @@ declare global {
 	type ComponentBS = Pick<
 		App,
 		| 'components'
-		| 'load'
-		| 'templates'
+		| 'html'
+		| 'createScope'
 		| 'dom'
 		| 'input'
 		| 'logError'
@@ -27,17 +26,87 @@ declare global {
 	>;
 	type SceneBS = ComponentBS & Pick<App, 'scene' | 'audio' | 'sleepSound'>;
 
-	type TemplateId = keyof TemplateViews;
-	type TemplateView<Id extends TemplateId> = TemplateViews[Id];
+	type HtmlChild = Node | string | number | null | HtmlChild[];
+	type HtmlTag<K extends keyof HTMLElementTagNameMap> = (
+		first?: HtmlProps<HTMLElementTagNameMap[K]> | HtmlChild,
+		...children: HtmlChild[]
+	) => HTMLElementTagNameMap[K];
+	type IconName =
+		'back' | 'lock' | 'fullscreen' | 'play' | 'pause' | 'frame' | 'replay' | 'sleeping-lamb';
 }
+
+// Only expose properties the UI needs. In particular, HTML setters and
+// methods are never valid inputs. Native DOM types supply the value types.
+type HtmlProperty =
+	| 'className'
+	| 'id'
+	| 'title'
+	| 'hidden'
+	| 'tabIndex'
+	| 'onclick'
+	| 'onkeydown'
+	| 'src'
+	| 'alt'
+	| 'htmlFor'
+	| 'value'
+	| 'selected'
+	| 'disabled'
+	| 'controls'
+	| 'autoplay'
+	| 'preload';
+
+type HtmlProps<E> = Partial<Pick<E, keyof E & HtmlProperty>> & {
+	role?: 'alert' | 'status' | 'group' | 'img';
+	'aria-label'?: string;
+	'aria-live'?: 'polite';
+	'aria-hidden'?: boolean;
+	'aria-pressed'?: boolean;
+	'aria-expanded'?: boolean;
+	'aria-controls'?: string;
+};
+
+type TagName =
+	| 'div'
+	| 'span'
+	| 'p'
+	| 'h1'
+	| 'h2'
+	| 'section'
+	| 'ol'
+	| 'li'
+	| 'img'
+	| 'button'
+	| 'label'
+	| 'select'
+	| 'option'
+	| 'video'
+	| 'canvas';
 
 type Loaded = (error: Error | null) => void;
 type Cleanup = () => void;
 type Render = (root: HTMLElement) => void;
 
+type ScopeEvents = DocumentEventMap &
+	WindowEventMap & {
+		webkitfullscreenchange: Event;
+		webkitfullscreenerror: Event;
+	};
+
+interface Scope {
+	listen: <K extends keyof ScopeEvents>(
+		target: Document | Window,
+		type: K,
+		handler: (event: ScopeEvents[K]) => void,
+		capture?: boolean
+	) => void;
+	cleanup: (release: Cleanup) => void;
+	destroy: Cleanup;
+}
+
 interface App {
+	createScope: () => Scope;
+	createViewingSession: (show: Show, episode: Episode) => ViewingSession;
 	start: () => void;
-	loadApp: (root: HTMLElement) => void;
 	logError: (message: string, error: unknown) => void;
 	logEvent: (text: string) => void;
 	setErrorContext: (name: string, value: string) => void;
@@ -48,11 +117,6 @@ interface App {
 	};
 	boot: { showLoading: () => void; showError: (retry: () => void) => void; hide: () => void };
 	http: {
-		getText: (
-			url: string,
-			callback: (error: Error | null, text?: string) => void,
-			timeoutMs?: number
-		) => void;
 		getJson: (
 			url: string,
 			callback: (error: Error | null, result?: unknown) => void,
@@ -111,16 +175,13 @@ interface App {
 	};
 	dom: {
 		clear: (element: Element) => void;
-		replace: (placeholder: Element, element: Element) => void;
 		setLit: (button: Element, lit: boolean) => void;
 		setDuration: (element: HTMLElement, seconds: number) => void;
 		setTitle: (...parts: string[]) => void;
 	};
-	load: (fileName: string) => void;
-	templates: {
-		loadTimeoutMs: number;
-		load: (callback: Loaded) => void;
-		clone: <Id extends TemplateId>(id: Id) => TemplateView<Id>;
+	html: { [K in TagName]: HtmlTag<K> } & {
+		icon: (name: IconName, extraClass?: string) => SVGSVGElement;
+		iconButton: (name: IconName, label: string, onclick?: () => void) => HTMLButtonElement;
 	};
 	createRouter: (options: RouterOptions) => Router;
 	router: Router;

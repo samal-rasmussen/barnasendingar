@@ -3,8 +3,7 @@
 	'use strict';
 
 	var BS = window.BS;
-
-	BS.load('parents.html');
+	var h = BS.html;
 
 	var codeLength = 4;
 	var maxWrongTries = 3;
@@ -57,7 +56,8 @@
 	 * @returns {() => void} cleanup, called when leaving the page
 	 */
 	page.render = function (root) {
-		var view = BS.templates.clone('parents-page');
+		var back = h.iconButton('back', 'Aftur');
+		var step = h.div();
 		/** @type {?(() => void)} */
 		var stopStep = null;
 
@@ -74,9 +74,9 @@
 				stopStep();
 			}
 			stopStep = stop || null;
-			BS.dom.clear(view.refs.step);
-			view.refs.step.appendChild(element);
-			view.refs.back.onclick = onBack;
+			BS.dom.clear(step);
+			step.appendChild(element);
+			back.onclick = onBack;
 		}
 
 		function leave() {
@@ -180,8 +180,11 @@
 		}
 
 		function showSettings() {
-			var settingsView = BS.templates.clone('parents-settings');
-			var refs = settingsView.refs;
+			var ask = h.button({ className: 'button' }, 'Spyr hvørja ferð');
+			var chooseCode = h.button({ className: 'button', onclick: showChooseCode }, 'Vel loynital');
+			var reset = h.button({ className: 'button' }, 'Byrja av nýggjum');
+			var oneMore = h.button({ className: 'button' }, 'Ein partur afturat');
+			var sleep = h.button({ className: 'button' }, 'Lat sova nú');
 			var settings = BS.limit.getSettings();
 			var limitSelect = BS.components.limitSelect({
 				choices: BS.limit.choices(settings),
@@ -204,12 +207,12 @@
 				var hasTrip = BS.limit.hasTrip();
 				settings = BS.limit.getSettings();
 				limitSelect.setValue(settings);
-				BS.dom.setLit(refs.ask, settings.askAtStart);
-				refs.reset.hidden = !hasTrip;
-				refs.oneMore.hidden = !asleep;
+				BS.dom.setLit(ask, settings.askAtStart);
+				reset.hidden = !hasTrip;
+				oneMore.hidden = !asleep;
 				// Without a limit there is nothing to put to sleep: BS.limit.sleep()
 				// does nothing then.
-				refs.sleep.hidden = !hasTrip || asleep || settings.unit === 'none';
+				sleep.hidden = !hasTrip || asleep || settings.unit === 'none';
 			}
 
 			/**
@@ -227,7 +230,7 @@
 				};
 			}
 
-			refs.ask.onclick = function () {
+			ask.onclick = function () {
 				BS.limit.setSettings({
 					unit: settings.unit,
 					amount: settings.amount,
@@ -235,19 +238,34 @@
 				});
 				update();
 			};
-			refs.chooseCode.onclick = showChooseCode;
-			onTripButton(refs.reset, BS.limit.reset);
-			onTripButton(refs.oneMore, BS.limit.oneMore);
-			onTripButton(refs.sleep, BS.limit.sleep);
+			onTripButton(reset, BS.limit.reset);
+			onTripButton(oneMore, BS.limit.oneMore);
+			onTripButton(sleep, BS.limit.sleep);
 
-			BS.dom.replace(refs.limitSelect, limitSelect.element);
 			update();
-			showStep(settingsView.element, leave);
+			showStep(
+				h.div(
+					limitSelect.element,
+					h.div({ className: 'parents-row' }, ask, chooseCode),
+					h.div({ className: 'parents-row' }, reset, oneMore, sleep)
+				),
+				leave
+			);
 			limitSelect.focus();
 		}
 
 		BS.dom.setTitle('Foreldur');
-		root.appendChild(view.fragment);
+		root.appendChild(
+			h.div(
+				{ className: 'parents' },
+				h.div(
+					{ className: 'parents-header' },
+					back,
+					h.h1({ className: 'parents-title' }, 'Foreldur')
+				),
+				step
+			)
+		);
 		showLock();
 
 		return function () {
@@ -275,14 +293,28 @@
 	 * @param {(code: string) => void} onCode called with every four digits
 	 */
 	function createDigits(onCode) {
-		var view = BS.templates.clone('parents-digits');
-		/** @type {HTMLButtonElement[]} */
-		var buttons = Array.prototype.slice.call(view.refs.digits.children);
+		var heading = h.h2({ className: 'parents-question' });
+		var messageText = h.span({ role: 'alert' });
+		var wait = h.span({ className: 'parents-wait' });
+		/** @type {HTMLSpanElement[]} */
+		var dots = [];
+		for (var i = 0; i < codeLength; i += 1) dots.push(h.span({ className: 'parents-dot' }));
+		var buttons = '1234567890'.split('').map(function (digit) {
+			return h.button(
+				{
+					className: 'button',
+					onclick: function () {
+						enter(digit);
+					}
+				},
+				digit
+			);
+		});
+		var digits = h.div({ className: 'parents-digits' }, buttons);
 		var entered = '';
 		var waiting = false;
 
 		function showEntered() {
-			var dots = view.refs.dots.children;
 			var i;
 			for (i = 0; i < dots.length; i += 1) {
 				dots[i].classList.toggle('parents-dot-filled', i < entered.length);
@@ -297,7 +329,7 @@
 				return;
 			}
 			entered += digit;
-			view.refs.message.textContent = '';
+			messageText.textContent = '';
 			showEntered();
 			if (entered.length === codeLength) {
 				onCode(entered);
@@ -322,15 +354,15 @@
 			}
 		}
 
-		buttons.forEach(function (button) {
-			button.onclick = function () {
-				enter(button.textContent || '');
-			};
-		});
 		document.addEventListener('keydown', onKeyDown);
 
 		return {
-			element: view.element,
+			element: h.div(
+				heading,
+				h.div({ className: 'parents-dots', 'aria-hidden': true }, dots),
+				digits,
+				h.p({ className: 'parents-message' }, messageText, wait)
+			),
 
 			/**
 			 * Starts over with no digits, and focus on the first button.
@@ -341,8 +373,8 @@
 			ask: function (question, message) {
 				entered = '';
 				showEntered();
-				view.refs.question.textContent = question;
-				view.refs.message.textContent = message || '';
+				heading.textContent = question;
+				messageText.textContent = message || '';
 				buttons[0].focus();
 			},
 
@@ -354,8 +386,8 @@
 			 */
 			setWait: function (seconds) {
 				waiting = seconds > 0;
-				view.refs.wait.textContent = waiting ? '0:' + (seconds < 10 ? '0' : '') + seconds : '';
-				view.refs.digits.classList.toggle('parents-digits-waiting', waiting);
+				wait.textContent = waiting ? '0:' + (seconds < 10 ? '0' : '') + seconds : '';
+				digits.classList.toggle('parents-digits-waiting', waiting);
 				buttons.forEach(function (button) {
 					button.setAttribute('aria-disabled', String(waiting));
 				});

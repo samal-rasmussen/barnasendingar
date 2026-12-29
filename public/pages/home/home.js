@@ -3,8 +3,7 @@
 	'use strict';
 
 	var BS = window.BS;
-
-	BS.load('home.html');
+	var h = BS.html;
 
 	var page = {};
 	BS.pages.home = page;
@@ -27,23 +26,16 @@
 	 * @param {HTMLElement} root
 	 */
 	page.render = function (root) {
-		var view = BS.templates.clone('home-page');
+		var parents = h.iconButton('lock', 'Foreldur', BS.pages.parents.open);
 		var shows = BS.data.getShows();
-		var tiles = shows.map(page.createShowTile);
+		var tiles = shows.map(showTile);
 		var focusIndex = 0;
 		var i;
 
 		BS.dom.setTitle();
 
-		view.refs.parents.onclick = function () {
-			BS.pages.parents.open();
-		};
-		BS.dom.replace(
-			view.refs.grid,
-			BS.components.grid({ toolbar: view.refs.parents, items: tiles }).element
-		);
-
-		root.appendChild(view.fragment);
+		root.appendChild(h.h1('Barnasendingar'));
+		root.appendChild(BS.components.grid({ toolbar: [parents], items: tiles }));
 
 		for (i = 0; i < shows.length; i += 1) {
 			if (shows[i].title === lastShowTitle) {
@@ -59,7 +51,7 @@
 	/**
 	 * @param {Show} show
 	 */
-	page.createShowTile = function (show) {
+	function showTile(show) {
 		return BS.components.tile({
 			title: show.title,
 			image: show.img,
@@ -67,5 +59,5 @@
 				BS.router.go('show', { show: show.title });
 			}
 		});
-	};
+	}
 })(window);

@@ -23,34 +23,28 @@
 
 	/** @type {ComponentBS} */
 	var BS = window.BS;
-
-	BS.load('tile.html');
+	var h = BS.html;
 
 	BS.components.tile = function (options) {
-		var view = BS.templates.clone('tile');
-		var element = view.element;
-
-		view.refs.title.textContent = options.title;
-		view.refs.image.src = options.image;
-		view.refs.length.hidden = !options.durationSec;
-		if (options.durationSec) {
-			BS.dom.setDuration(view.refs.length, options.durationSec);
-		}
-		element.onclick = function () {
-			options.onActivate();
-		};
-
-		/**
-		 * @param {boolean} watched
-		 */
-		function setWatched(watched) {
-			view.refs.watched.hidden = !watched;
-		}
-		setWatched(!!options.watched);
+		var watchedMarker = h.span({ className: 'tile-watched', hidden: !options.watched }, 'Sæð');
+		var length = h.span({ className: 'tile-length', role: 'img', hidden: !options.durationSec });
+		if (options.durationSec) BS.dom.setDuration(length, options.durationSec);
+		var element = h.button(
+			{ className: 'tile', onclick: options.onActivate },
+			h.span(
+				{ className: 'tile-body' },
+				h.span({ className: 'tile-title' }, options.title),
+				h.img({ className: 'tile-image', alt: '', src: options.image })
+			),
+			length,
+			watchedMarker
+		);
 
 		return {
 			element: element,
-			setWatched: setWatched,
+			setWatched: function (watched) {
+				watchedMarker.hidden = !watched;
+			},
 			focus: function () {
 				element.focus();
 			}

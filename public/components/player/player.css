@@ -1,0 +1,69 @@
+/* Fills its container, which must have a height. */
+.player {
+	position: relative;
+	width: 100%;
+	height: 100%;
+	background: #000000;
+}
+
+.player-video {
+	display: block;
+	width: 100%;
+	height: 100%;
+	background: #000000;
+}
+
+/*
+ * The player, not the <video>, goes fullscreen, so that an overlay can
+ * show over the video. One rule per pseudo-class: Chrome 38 drops a whole
+ * rule when its selector list has a pseudo-class it doesn't know.
+ */
+.player:-webkit-full-screen {
+	width: 100%;
+	height: 100%;
+}
+
+.player:fullscreen {
+	width: 100%;
+	height: 100%;
+}
+
+/* The browser's own button would put the <video> alone in fullscreen. */
+.player-video::-webkit-media-controls-fullscreen-button {
+	display: none;
+}
+
+/* Playing in fullscreen without input: the controls are off as well. */
+.player-idle {
+	cursor: none;
+}
+
+.player-video:focus {
+	outline: 4px auto -webkit-focus-ring-color;
+}
+
+.player-message {
+	box-sizing: border-box;
+	padding: 2rem;
+	text-align: center;
+}
+
+.player-overlay {
+	position: absolute;
+	top: 0;
+	right: 0;
+	bottom: 0;
+	left: 0;
+}
+
+/*
+ * Nothing in an overlay can be pressed in fullscreen, so the pointer
+ * would only be in the way. One rule per pseudo-class, as above.
+ */
+.player:-webkit-full-screen .player-overlay {
+	cursor: none;
+}
+
+.player:fullscreen .player-overlay {
+	cursor: none;
+}

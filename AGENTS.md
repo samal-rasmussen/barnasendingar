@@ -43,12 +43,12 @@ The household also has a newer Samsung TV, and most testing on a real TV has bee
 
 A framework-free single-page app. [`docs/component-model.md`](docs/component-model.md) describes how components and pages are built, loaded and put together.
 
-- **Loading:** there are no modules. `public/index.html` loads every script with a plain `<script>` tag, in order: errors, boot, hls.js, PixiJS, core, components, pages. Adding a component or page is one line there.
+- **Loading:** there are no modules. `public/index.html` loads every script with a plain `<script>` tag, in order: errors, boot, hls.js, PixiJS, core, components, pages. Link each stylesheet in the head. The SVG sprite lives in the body.
 - **Namespace:** everything hangs on one global, `window.BS`. Each core file adds its own part (`BS.http`, `BS.data`, `BS.limit` and so on), components are functions on `BS.components`, and pages are objects on `BS.pages`. [The shared type](scripts/types/bs.ts) connects the runtime JSDoc to callers and Playwright tests.
-- **Folders:** each component and page has a folder with one `.js` and one `.html`. The [scene component](docs/scene-animation.md#change-the-right-layer) splits its drawings, stories and playback across several files in its own folder.
+- **Folders:** each component and page has a folder. Build native elements with `BS.html` in JS and put styles in a sibling `.css` file. A folder can have just CSS or just JS. The [scene component](docs/scene-animation.md#change-the-right-layer) splits its drawings, stories and playback across several files in its own folder.
 - **Layers:** components take data in and give callbacks out. They never read `BS.data` or call the router. Pages decide what happens. `core/router.js` is a generic hash router, and `core/routes.js` is this app's route table.
 - **Pages:** front page (`#/`), show (`#/sending/<show>`), episode (`#/sending/<show>/partur/<id>`), parents (`#/foreldur`), scene demo (`#/demo`, with the frame it shows as query params) and not-found. The route table shows the start screen and the sleep page in place of another page. Neither has its own address.
-- **Video** is HLS from `vod.kringvarp.fo`, played by the `player` component through hls.js, or the browser's own HLS support.
+- **Video** is HLS from `vod.kringvarp.fo`, played by the `player` component through hls.js, or the browser's own HLS support. `core/session.js` decides what follows each episode. The page coordinates the player, interludes and navigation.
 - **State** lives only in `localStorage`, and `BS.storage` (`core/storage.js`) is the one way to it. Each key has one owner: `watched` (`core/watched.js`), `limit` (`core/limit.js`: the parents' settings, their code and the current trip), `sceneQuality` (`core/scene-quality.js`, the canvas height and a counter for smooth interludes) and `demo` (the demo page: how its dock was last set up). The error reporter keeps `errorReporterId` itself, because it loads first. There are no accounts and no server. Removing a key resets it.
 - **What a page needs to keep** has three shared homes: path params for which page it is, query params for what it shows of itself, and `BS.storage` for what the device should remember. The [component model](docs/component-model.md#where-a-page-keeps-things) says which to use. Pages don't invent address formats or touch `localStorage`.
 - **Errors** go through `BS.logError`, the only way runtime code logs them. `errors/errors.js` and `boot/boot.js` load first and use only the DOM, so they work whatever else fails to load.
@@ -74,19 +74,19 @@ A framework-free single-page app. [`docs/component-model.md`](docs/component-mod
 
 ## Where Things Are
 
-| Path                                            | What it is                                                                                            |
-| ----------------------------------------------- | ----------------------------------------------------------------------------------------------------- |
-| `public/index.html`                             | The boot screens, and the `<script>` list that defines the load order.                                |
-| `public/core/`                                  | Shared runtime: startup, router and routes, data, watch history, the limit's rules, templates, CSS.   |
-| `public/components/<name>/`                     | One folder per reusable UI component.                                                                 |
-| `public/pages/<name>/`                          | One folder per page.                                                                                  |
-| `public/errors/`, `public/boot/`                | Error reporting and the boot screens' script.                                                         |
-| `public/assets/shows.json`                      | The catalogue.                                                                                        |
-| `public/vendor/`                                | hls.js and PixiJS 4.8.9. Not linted, type-checked or formatted.                                       |
-| `scripts/`                                      | Developer tools in TypeScript: the scraper, a show downloader, and the shared `Show`/`Episode` types. |
-| `tests/unit/`, `tests/component/`, `tests/e2e/` | The three test tiers. `tests/fixtures/` holds their catalogue and fake HLS.                           |
-| `docs/`                                         | Reference docs and old plans. See [Documentation](#documentation).                                    |
-| `dist/`, `.svelte-kit/`, `downloads/`           | Git-ignored leftovers and local output. Ignore them.                                                  |
+| Path                                            | What it is                                                                                                                 |
+| ----------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------- |
+| `public/index.html`                             | Boot screens, SVG icons, stylesheet links and script order.                                                                |
+| `public/core/`                                  | Shared runtime: startup, router and routes, data, watch history, the limit's rules, viewing sessions, DOM helpers and CSS. |
+| `public/components/<name>/`                     | One folder per reusable UI component.                                                                                      |
+| `public/pages/<name>/`                          | One folder per page.                                                                                                       |
+| `public/errors/`, `public/boot/`                | Error reporting and the boot screens' script.                                                                              |
+| `public/assets/shows.json`                      | The catalogue.                                                                                                             |
+| `public/vendor/`                                | hls.js and PixiJS 4.8.9. Not linted, type-checked or formatted.                                                            |
+| `scripts/`                                      | Developer tools in TypeScript: the scraper, a show downloader, and the shared `Show`/`Episode` types.                      |
+| `tests/unit/`, `tests/component/`, `tests/e2e/` | The three test tiers. `tests/fixtures/` holds their catalogue and fake HLS.                                                |
+| `docs/`                                         | Reference docs and old plans. See [Documentation](#documentation).                                                         |
+| `dist/`, `.svelte-kit/`, `downloads/`           | Git-ignored leftovers and local output. Ignore them.                                                                       |
 
 ## Workflows
 
@@ -97,8 +97,7 @@ Run package scripts with `node --run <script>`, not `npm run`. Setup is `npm ins
 | Script                                            | What it does                                                                |
 | ------------------------------------------------- | --------------------------------------------------------------------------- |
 | `serve`                                           | Serves `public/` on http://localhost:4387. Reload the page to see a change. |
-| `check`                                           | Checks the template catalogue and type-checks runtime JS, tests and tools.  |
-| `check:templates`                                 | Compares template types with HTML and prints entries to paste.              |
+| `check`                                           | Type-checks runtime JS, tests and tools.                                    |
 | `lint`                                            | Prettier and ESLint.                                                        |
 | `test`, `test:unit`, `test:component`, `test:e2e` | All tests, or one tier.                                                     |
 | `scrape`                                          | Refreshes the catalogue from kvf.fo.                                        |
@@ -112,7 +111,7 @@ Format only the files you changed, with `npx prettier --write <files>`. `node --
 
 - ESLint checks runtime JS and HTML. [The config](eslint.config.js) scopes the [project rules](scripts/eslint-rules.js) and the exceptions for logging and storage. It catches direct access across component boundaries, markup built with HTML setters, title assignments, prototype extensions, type suppression comments and missing explanations for JSDoc `any`.
 - ESLint also parses TypeScript in `scripts/`, `tests/` and `playwright.config.ts`. Explain each explicit `any` on the same line or directly above it. Type suppression directives are forbidden. Only `scripts/` forbids non-null assertions (`value!`). E2E specs must import `test` and `expect` from [the app fixture](tests/e2e/app.ts). Type imports such as `Page` can come from Playwright.
-- The [component model](docs/component-model.md#automatic-checks) lists template and registration checks. Unit tests also check Chrome 38 compatibility, CSS scope, animation pairs, the documentation index and local Markdown links.
+- The [component model](docs/component-model.md#automatic-checks) lists checks on the DOM helpers, scripts and stylesheets. Unit tests also check Chrome 38 compatibility, CSS scope, animation pairs, the documentation index and local Markdown links.
 - Review the meaning of types and comments, Faroese wording, focus, remote navigation, cleanup and animation quality yourself. Passing the checks can't establish those.
 
 ### Changing the site

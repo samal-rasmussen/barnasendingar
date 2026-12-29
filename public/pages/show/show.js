@@ -3,8 +3,7 @@
 	'use strict';
 
 	var BS = window.BS;
-
-	BS.load('show.html');
+	var h = BS.html;
 
 	var page = {};
 	BS.pages.show = page;
@@ -30,36 +29,28 @@
 	 * @param {Show} show
 	 */
 	page.render = function (root, show) {
-		var view = BS.templates.clone('show-page');
-		var tiles = show.episodes.map(function (episode) {
-			return page.createEpisodeTile(show, episode);
+		var back = h.iconButton('back', 'Aftur', function () {
+			BS.router.back('home');
 		});
-		var focusIndex = page.focusIndex(show);
+		var clear = h.button({ className: 'button' }, 'Nulstilla "Sæð"');
+		var tiles = show.episodes.map(function (episode) {
+			return episodeTile(show, episode);
+		});
+		var focusIndex = focusIndexFor(show);
 
 		BS.pages.home.rememberShow(show);
 		BS.dom.setTitle(show.title);
 
-		view.refs.title.textContent = show.title;
-		view.refs.back.onclick = function () {
-			BS.router.back('home');
-		};
 		// Updates the tiles in place, so focus stays on the button.
-		view.refs.clear.onclick = function () {
+		clear.onclick = function () {
 			BS.watched.clearWatched(show);
 			tiles.forEach(function (tile) {
 				tile.setWatched(false);
 			});
 		};
 
-		BS.dom.replace(
-			view.refs.grid,
-			BS.components.grid({
-				toolbar: [view.refs.back, view.refs.clear],
-				items: tiles
-			}).element
-		);
-
-		root.appendChild(view.fragment);
+		root.appendChild(h.h1(show.title));
+		root.appendChild(BS.components.grid({ toolbar: [back, clear], items: tiles }));
 		if (tiles[focusIndex]) {
 			tiles[focusIndex].focus();
 		}
@@ -72,7 +63,7 @@
 	 * @param {Show} show
 	 * @returns {number} its index in show.episodes
 	 */
-	page.focusIndex = function (show) {
+	function focusIndexFor(show) {
 		var episodes = show.episodes;
 		var i;
 
@@ -89,13 +80,13 @@
 			}
 		}
 		return 0;
-	};
+	}
 
 	/**
 	 * @param {Show} show
 	 * @param {Episode} episode
 	 */
-	page.createEpisodeTile = function (show, episode) {
+	function episodeTile(show, episode) {
 		return BS.components.tile({
 			title: episode.title,
 			image: episode.img,
@@ -105,5 +96,5 @@
 				BS.router.go('episode', { show: show.title, id: episode.id });
 			}
 		});
-	};
+	}
 })(window);

@@ -3,7 +3,7 @@
 	'use strict';
 
 	var BS = window.BS;
-	BS.load('start.html');
+	var h = BS.html;
 
 	var page = {};
 	BS.pages.start = page;
@@ -20,27 +20,58 @@
 		return (minutes ? minutes + ' min' : '') + (rest ? (minutes ? ' ' : '') + rest + ' sek' : '');
 	}
 
-	/** @param {HTMLElement} list @param {Episode} episode @param {number} number */
-	function addEpisode(list, episode, number) {
-		var row = BS.templates.clone('start-episode');
-		row.refs.number.textContent = String(number);
-		row.refs.image.onerror = function () {
-			row.refs.image.hidden = true;
+	/** @param {Episode} episode @param {number} number */
+	function episodeRow(episode, number) {
+		var image = h.img({ alt: '' });
+		image.onerror = function () {
+			image.hidden = true;
 		};
-		row.refs.image.src = episode.img;
-		row.refs.name.textContent = episode.title;
-		if (episode.durationSec) {
-			BS.dom.setDuration(row.refs.length, episode.durationSec);
-		} else {
-			row.refs.length.textContent = '–';
+		image.src = episode.img;
+		var length = h.span(
+			{ className: 'start-length', role: 'img', 'aria-label': 'Longd ókend' },
+			'–'
+		);
+		if (episode.durationSec) BS.dom.setDuration(length, episode.durationSec);
+		return h.li(
+			{ className: 'start-episode' },
+			h.span({ className: 'start-number' }, number),
+			h.span({ className: 'start-picture' }, image),
+			h.span({ className: 'start-name' }, episode.title),
+			length
+		);
+	}
+
+	// Keep both ends in view, even for dozens of short songs.
+	/** @param {HTMLElement} list @param {Episode[]} items */
+	function showEpisodes(list, items) {
+		BS.dom.clear(list);
+		var count = items.length;
+		var first = count > 6 ? 4 : count;
+		for (var i = 0; i < first; i++) list.appendChild(episodeRow(items[i], i + 1));
+		if (first < count) {
+			list.appendChild(
+				h.li({ className: 'start-more' }, '… ', h.span(parts(count - first - 1)), ' afturat …')
+			);
+			list.appendChild(episodeRow(items[count - 1], count));
 		}
-		list.appendChild(row.element);
 	}
 
 	/** @param {HTMLElement} root @param {Show} show @param {Episode} episode */
 	page.render = function (root, show, episode) {
-		var view = BS.templates.clone('start-page');
-		var refs = view.refs;
+		var countText = h.span();
+		var durationText = h.span({ className: 'start-duration' });
+		var playButton = h.button(
+			{ className: 'button start-play', hidden: true, onclick: play },
+			h.icon('play'),
+			' Spæl'
+		);
+		var noteText = h.p({ className: 'start-note', hidden: true });
+		var list = h.ol({ className: 'start-list' });
+		var bedtime = h.div(
+			{ hidden: true },
+			h.div({ className: 'start-bedtime' }, h.icon('sleeping-lamb'), h.span('So sovnar dýrið'))
+		);
+		var unlimited = h.p({ className: 'start-unlimited', hidden: true }, 'Einki mark');
 		var settings = BS.limit.getSettings();
 		var choices = BS.limit.choices(settings, show, episode);
 		/** @type {LimitChoice|undefined} */
@@ -55,10 +86,10 @@
 			plan = BS.limit.preview(show, episode, choice);
 			var items = plan.episodes;
 			var count = items.length;
-			refs.count.textContent = parts(count);
-			refs.duration.textContent = (plan.estimated ? 'uml. ' : '') + duration(plan.seconds);
-			refs.bedtime.hidden = choice.unit === 'none';
-			refs.unlimited.hidden = choice.unit !== 'none';
+			countText.textContent = parts(count);
+			durationText.textContent = (plan.estimated ? 'uml. ' : '') + duration(plan.seconds);
+			bedtime.hidden = choice.unit === 'none';
+			unlimited.hidden = choice.unit !== 'none';
 			var note = '';
 			if (choice.unit === 'minutes' && plan.seconds > choice.amount * 60) {
 				note =
@@ -66,18 +97,9 @@
 						? 'Fyrsti parturin er longri enn markið og verður vístur liðugur.'
 						: 'Seinasti parturin verður vístur liðugur.';
 			}
-			refs.note.textContent = note;
-			refs.note.hidden = !note;
-			BS.dom.clear(refs.list);
-			// Keep both ends in view, even for dozens of short songs.
-			var first = count > 6 ? 4 : count;
-			for (var i = 0; i < first; i++) addEpisode(refs.list, items[i], i + 1);
-			if (first < count) {
-				var middle = BS.templates.clone('start-more');
-				middle.refs.count.textContent = parts(count - first - 1);
-				refs.list.appendChild(middle.element);
-				addEpisode(refs.list, items[count - 1], count);
-			}
+			noteText.textContent = note;
+			noteText.hidden = !note;
+			showEpisodes(list, items);
 		}
 
 		function play() {
@@ -99,12 +121,9 @@
 		// On a hybrid device, wait until a tap lands before changing the
 		// layout under the finger. Keep the play button available afterwards.
 		function showPlayButton() {
-			refs.play.hidden = false;
-			view.element.classList.add('start-touch');
+			playButton.hidden = false;
+			element.classList.add('start-touch');
 		}
-		if (BS.input.current() === 'touch') showPlayButton();
-		refs.play.onclick = play;
-
 		var limitSelect = BS.components.limitSelect({
 			choices: choices,
 			onPreview: preview,
@@ -122,13 +141,41 @@
 
 		BS.pages.show.rememberEpisode(show, episode);
 		BS.dom.setTitle(episode.title, show.title);
-		refs.title.textContent = show.title;
-		refs.back.onclick = function () {
+		var back = h.iconButton('back', 'Aftur', function () {
 			BS.router.back('show', { show: show.title });
-		};
-		BS.dom.replace(refs.limitSelect, limitSelect.element);
-		view.element.onkeydown = BS.input.navigateButtons;
-		root.appendChild(view.fragment);
+		});
+		var summary = h.div(
+			{ className: 'start-summary' },
+			h.span(
+				{ className: 'start-runtime' },
+				countText,
+				h.span({ className: 'start-separator' }, ' · '),
+				durationText
+			),
+			playButton
+		);
+		var details = h.div(
+			{ className: 'start-details' },
+			h.h2({ className: 'start-heading' }, 'Hetta fara vit at hyggja at'),
+			summary,
+			noteText,
+			list
+		);
+		var element = h.div(
+			{ className: 'start', onkeydown: BS.input.navigateButtons },
+			h.div({ className: 'start-header' }, back, h.h1({ className: 'start-title' }, show.title)),
+			h.div(
+				{ className: 'start-body' },
+				h.div({ className: 'start-choices' }, limitSelect.element),
+				h.section(
+					{ className: 'start-preview', 'aria-live': 'polite' },
+					details,
+					h.div({ className: 'start-end' }, bedtime, unlimited)
+				)
+			)
+		);
+		if (BS.input.current() === 'touch') showPlayButton();
+		root.appendChild(element);
 		limitSelect.focus();
 	};
 })(window);

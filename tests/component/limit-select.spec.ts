@@ -23,7 +23,7 @@ const lit = (page: Page) => page.locator('.button-lit');
 const option = (page: Page, name: string) => page.getByRole('button', { name, exact: true });
 
 test.beforeEach(async ({ page }) => {
-	await loadComponents(page, ['button', 'limit-select']);
+	await loadComponents(page, ['limit-select']);
 });
 
 test('has a button for every limit, with the current one lit', async ({ page }) => {

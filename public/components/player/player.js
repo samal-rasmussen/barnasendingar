@@ -45,8 +45,7 @@
 
 	/** @type {ComponentBS} */
 	var BS = window.BS;
-
-	BS.load('player.html');
+	var h = BS.html;
 
 	/**
 	 * @typedef {{fatal?: boolean, type?: string, details?: string}} HlsErrorData
@@ -54,11 +53,19 @@
 	 */
 
 	BS.components.player = function (options) {
-		var view = BS.templates.clone('player');
-		var element = view.element;
-		var video = view.refs.video;
-		var message = view.refs.message;
-		var overlay = view.refs.overlay;
+		var scope = BS.createScope();
+		var video = h.video({
+			className: 'player-video',
+			controls: true,
+			tabIndex: 0,
+			autoplay: true,
+			preload: 'metadata'
+		});
+		video.setAttribute('playsinline', '');
+		video.setAttribute('webkit-playsinline', '');
+		var message = h.div({ className: 'player-message', hidden: true });
+		var overlay = h.div({ className: 'player-overlay', hidden: true });
+		var element = h.div({ className: 'player' }, video, message, overlay);
 		// The hls.js instance. The vendored library has no types.
 		/** @type {any} */
 		var hls = null;
@@ -107,11 +114,11 @@
 		};
 		// In the capture phase, so the controls are back in time to handle
 		// the same key press.
-		document.addEventListener('keydown', showControls, true);
-		document.addEventListener('fullscreenchange', onFullscreenChange);
-		document.addEventListener('webkitfullscreenchange', onFullscreenChange);
-		document.addEventListener('fullscreenerror', onFullscreenError);
-		document.addEventListener('webkitfullscreenerror', onFullscreenError);
+		scope.listen(document, 'keydown', showControls, true);
+		scope.listen(document, 'fullscreenchange', onFullscreenChange);
+		scope.listen(document, 'webkitfullscreenchange', onFullscreenChange);
+		scope.listen(document, 'fullscreenerror', onFullscreenError);
+		scope.listen(document, 'webkitfullscreenerror', onFullscreenError);
 
 		function onFullscreenChange() {
 			showControls();
@@ -509,11 +516,7 @@
 			},
 
 			destroy: function () {
-				document.removeEventListener('keydown', showControls, true);
-				document.removeEventListener('fullscreenchange', onFullscreenChange);
-				document.removeEventListener('webkitfullscreenchange', onFullscreenChange);
-				document.removeEventListener('fullscreenerror', onFullscreenError);
-				document.removeEventListener('webkitfullscreenerror', onFullscreenError);
+				scope.destroy();
 				stopIdleTimer();
 				video.onmousemove = null;
 				video.onplay = null;

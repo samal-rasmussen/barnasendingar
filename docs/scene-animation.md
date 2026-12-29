@@ -49,7 +49,7 @@ Check the wide view, the closest view and the final sleeping picture. Keep the r
 
 ## Change the right layer
 
-The episode overlay, sleep page and demo play the same PixiJS story. [scene.html](../public/components/scene/scene.html) supplies the canvas and a Faroese error message. Everything in the picture, down to the captions, guides and sleeping letters, belongs to one PixiJS display tree. The [local PixiJS 4.8.9 bundle](../public/vendor/pixi/pixi.min.js) ([licence](../public/vendor/pixi/LICENSE)) runs directly in the browser. The matching types are for development only. Write the art and motion in the project in [Chrome 38 JavaScript](chrome38-features.md). Use features that work with `PIXI.CanvasRenderer`. WebGL filters and shaders are unavailable on this path.
+The episode overlay, sleep page and demo play the same PixiJS story. [scene.js](../public/components/scene/scene.js) creates the canvas and a Faroese error message. Everything in the picture, down to the captions, guides and sleeping letters, belongs to one PixiJS display tree. The [local PixiJS 4.8.9 bundle](../public/vendor/pixi/pixi.min.js) ([licence](../public/vendor/pixi/LICENSE)) runs directly in the browser. The matching types are for development only. Write the art and motion in the project in [Chrome 38 JavaScript](chrome38-features.md). Use features that work with `PIXI.CanvasRenderer`. WebGL filters and shaders are unavailable on this path.
 
 | Change                                  | Start here                                                                                                  |
 | --------------------------------------- | ----------------------------------------------------------------------------------------------------------- |
@@ -80,7 +80,7 @@ Check the [4.8.9 reference](https://pixijs.download/v4.8.9/docs/index.html) firs
 
 ### Build a story
 
-Register a `SceneDefinition` under a unique key in `BS.scene.stories`. Give it a Faroese title and bedtime caption, a sound setting (`night`), timing, named beats and a `build(total, stage, scenery)` function. See [the lamb](../public/components/scene/jumping.js) for a complete example. Load new scripts in [index.html](../public/index.html) after `motion.js` creates the namespace and before `scene.js`. Add shared helper types in [bs.ts](../scripts/types/bs.ts). Add the story to the [demo selector](../public/pages/demo/demo.html) and the [trip choices](../public/core/limit.js).
+Register a `SceneDefinition` under a unique key in `BS.scene.stories`. Give it a Faroese title and bedtime caption, a sound setting (`night`), timing, named beats and a `build(total, stage, scenery)` function. See [the lamb](../public/components/scene/jumping.js) for a complete example. Load new scripts in [index.html](../public/index.html) after `motion.js` creates the namespace and before `scene.js`. Add shared helper types in [bs.ts](../scripts/types/bs.ts). Add the story to the [demo selector](../public/pages/demo/demo.js) and the [trip choices](../public/core/limit.js).
 
 Build the cast and set once per interlude. Return a `SceneStory` with its poses, ground, contact points, sound cues and bedtime framing. The player owns the clock and the renderer. A story can use PixiJS directly, including these patterns from the current stories.
 

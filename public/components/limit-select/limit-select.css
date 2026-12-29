@@ -1,0 +1,34 @@
+.limit-select-question {
+	margin: 0 0 1rem 0;
+	font-size: 1.6rem;
+	line-height: 1.2;
+}
+
+.limit-select-row {
+	display: flex;
+	align-items: baseline;
+	margin-bottom: 0.5rem;
+}
+
+.limit-select-label {
+	width: 6rem;
+	flex-shrink: 0;
+}
+
+.limit-select-options {
+	display: flex;
+	flex-wrap: wrap;
+}
+
+.limit-select-option {
+	min-width: 3.5rem;
+	margin: 0 0.5rem 0.5rem 0;
+	padding-left: 0.5em;
+	padding-right: 0.5em;
+}
+
+@media screen and (max-width: 520px) {
+	.limit-select-row {
+		display: block;
+	}
+}

@@ -3,25 +3,29 @@
 	'use strict';
 
 	var BS = window.BS;
+	var h = BS.html;
 
-	BS.load('not-found.html');
-
-	var page = {};
-	BS.pages.notFound = page;
-
-	/**
-	 * @param {HTMLElement} root
-	 */
-	page.render = function (root) {
-		var view = BS.templates.clone('not-found-page');
-
-		BS.dom.setTitle('Ikki funnið');
-
-		view.refs.home.onclick = function () {
-			BS.router.go('home');
-		};
-
-		root.appendChild(view.fragment);
-		view.refs.home.focus();
+	BS.pages.notFound = {
+		render: function (root) {
+			var home = h.button(
+				{
+					className: 'button',
+					onclick: function () {
+						BS.router.go('home');
+					}
+				},
+				'Aftur til forsíðuna'
+			);
+			BS.dom.setTitle('Ikki funnið');
+			root.appendChild(
+				h.div(
+					{ className: 'not-found' },
+					h.h1('Ikki funnið'),
+					h.p({ className: 'not-found-text' }, 'Sendingin ella parturin finst ikki.'),
+					home
+				)
+			);
+			home.focus();
+		}
 	};
 })(window);
