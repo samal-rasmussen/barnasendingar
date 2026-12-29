@@ -428,6 +428,7 @@ test('every address shows the sleep page while asleep, except the parents page',
 		'#/',
 		showHash(show),
 		episodeHash(show, 'episode-alfa-1'),
+		'#/snid',
 		'#/demo',
 		'#/demo?scene=lamb&total=3&time=0',
 		'#/einki/her'

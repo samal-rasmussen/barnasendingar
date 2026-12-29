@@ -11,6 +11,7 @@ const icons: Record<IconName, string> = {
 	scenery: 'Lendi',
 	sound: 'Ljóð',
 	lock: 'Foreldur',
+	palette: 'Vel snið',
 	pause: 'Steðga',
 	play: 'Spæl',
 	replay: 'Vís stigið aftur',

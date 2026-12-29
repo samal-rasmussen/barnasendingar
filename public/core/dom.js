@@ -5,6 +5,10 @@
 	var BS = window.BS;
 
 	var dom = {};
+	/** @param {number} count */
+	dom.parts = function (count) {
+		return count + (count % 10 === 1 && count % 100 !== 11 ? ' partur' : ' partar');
+	};
 
 	// Keep a subscription with the node it updates. Moving a node keeps its
 	// bindings. Discarding a row or leaving the page releases the whole tree.

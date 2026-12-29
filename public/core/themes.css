@@ -1,0 +1,535 @@
+/*
+ * Component sheets own structure. This sheet owns the differences between
+ * the three palettes, including their preferred density and title position.
+ * The LG has no CSS variables. Use the same names as BS.definitions.themes.
+ * Hover is only for a moving mouse or TV pointer. Focus stays visible on
+ * every input method and remains separate from a saved choice.
+ */
+[data-input='mouse'] .themes-card:hover:not(:focus) {
+	box-shadow:
+		0 0 0 0.16rem #fff,
+		0 0 0 0.3rem #35657e;
+}
+[data-input='mouse'] .button:hover {
+	background: #ffe391;
+	color: #16374a;
+}
+[data-input='mouse'] .button-lit:hover,
+[data-input='mouse'] .button-primary:hover {
+	background: #23667a;
+	color: #fff;
+}
+[data-input='mouse'] .button-lit:hover {
+	text-decoration: underline;
+}
+.start-preview,
+.parents-panel,
+.not-found,
+.start-touch .start-summary {
+	background: white;
+	color: #16374a;
+}
+.start-preview,
+.parents-panel,
+.not-found {
+	border-radius: 1.3rem;
+	box-shadow: 0 0.22rem 0 rgba(8, 34, 47, 0.14);
+}
+.start-note {
+	color: #88440a;
+}
+
+/* Í haganum */
+[data-theme='hagi'] .header-home {
+	background: url(/assets/themes/hagi.svg) center bottom/cover no-repeat;
+	margin-bottom: 0.55rem;
+}
+[data-theme='hagi'] .header-home .header-bar {
+	height: 15.28vw;
+	min-height: 0;
+	padding-bottom: 3.5vw;
+}
+[data-theme='hagi'] .header-home h1 {
+	font-size: 3.8vw;
+	text-shadow: 0 0.06em 0 white;
+	letter-spacing: -0.04em;
+}
+[data-theme='hagi'] .header-home h1:before {
+	display: none;
+}
+[data-theme='hagi'] .header-home .header-tools {
+	align-self: flex-start;
+	margin-top: 1%;
+}
+[data-theme='hagi'] .tile {
+	border: 0.27rem solid white;
+	box-shadow:
+		0 0.2rem 0 #e2dac7,
+		0 0.3rem 0.7rem rgba(61, 45, 4, 0.09);
+}
+[data-theme='hagi'] .tile-picture {
+	border-radius: 0.93rem;
+	overflow: hidden;
+}
+[data-input='mouse'] [data-theme='hagi'] .tile:hover {
+	background: #fff1bd;
+	border-color: #ffd253;
+	box-shadow:
+		0 0 0 0.15rem #7f5417,
+		0 0.35rem 0.6rem rgba(55, 34, 1, 0.12);
+}
+[data-theme='hagi'] .tile:focus,
+[data-input='mouse'] [data-theme='hagi'] .tile:hover:focus {
+	background: #ffd253;
+	border-color: #ffd253;
+	box-shadow:
+		0 0 0 0.21rem #153748,
+		0 0.34rem 0 #d2bb77;
+}
+[data-theme='hagi'] .tile:focus .tile-count {
+	color: inherit;
+}
+[data-theme='hagi'] .parents-panel .button {
+	border: 2px solid #91a6b3;
+}
+@media (max-width: 1100px) {
+	[data-theme='hagi'] .header-parents {
+		padding: 0.45rem;
+	}
+	[data-theme='hagi'] .header-parents span {
+		position: absolute;
+		overflow: hidden;
+		width: 1px;
+		height: 1px;
+	}
+}
+@media (max-width: 950px) {
+	[data-theme='hagi'] .header-home h1 {
+		font-size: 2rem;
+	}
+	[data-theme='hagi'] .tile-caption,
+	[data-theme='hagi'] .tile-title,
+	[data-theme='hagi'] .tile-count {
+		display: block;
+	}
+	[data-theme='hagi'] .tile-count {
+		margin: 0.25rem 0 0;
+	}
+	[data-theme='hagi'] .tile-length:not([hidden]) {
+		display: inline-block;
+		margin: 0.28rem 0 0;
+	}
+}
+@media (max-width: 760px) {
+	[data-theme='hagi'] .header-home .header-bar {
+		height: 9rem;
+		padding-bottom: 4rem;
+	}
+	[data-theme='hagi'] .header-home {
+		background-color: #afe3f6;
+		background-size: 100% auto;
+	}
+	[data-theme='hagi'] .header-home h1 {
+		font-size: 1.95rem;
+	}
+	[data-theme='hagi'] .header-home .header-tools {
+		margin-top: 0;
+	}
+}
+@media (max-width: 560px) {
+	[data-theme='hagi'] .header-home {
+		background-size: auto 5.7rem;
+		background-position: 73% bottom;
+	}
+	[data-theme='hagi'] .header-home h1 {
+		font-size: 1.55rem;
+	}
+	[data-theme='hagi'] .tile {
+		border-width: 0.19rem;
+		border-radius: 0.88rem;
+	}
+	[data-theme='hagi'] .tile-picture {
+		border-radius: 0.72rem;
+	}
+	[data-theme='hagi'] .tile-caption {
+		padding: 0.52rem 0.4rem 0.4rem;
+	}
+	[data-theme='hagi'] .tile-title {
+		font-size: 1.05rem;
+	}
+}
+@media (max-width: 380px) {
+	[data-theme='hagi'] .header-home h1 {
+		font-size: 1.24rem;
+	}
+	[data-theme='hagi'] .tile-title {
+		font-size: 1rem;
+	}
+}
+
+/* Stjørnunátt */
+[data-theme='natt'] {
+	color: #f3faff;
+	background: #10192e url(/assets/themes/sky.svg) top center/100% auto no-repeat;
+}
+[data-theme='natt'] .button,
+[data-theme='natt'] .start-preview,
+[data-theme='natt'] .start-touch .start-summary,
+[data-theme='natt'] .parents-panel,
+[data-theme='natt'] .not-found {
+	color: #f3faff;
+	background: #23344e;
+	box-shadow: inset 0 0 0 2px #3a506c;
+	border-radius: 0.85rem;
+}
+[data-theme='natt'] .button-primary,
+[data-theme='natt'] .button-lit {
+	color: #12283b;
+	background: #86f4d8;
+	box-shadow: none;
+}
+[data-theme='natt'] .start-note {
+	color: #ffdf90;
+}
+[data-input='mouse'] [data-theme='natt'] .button:hover {
+	background: #37506b;
+	color: white;
+}
+[data-input='mouse'] [data-theme='natt'] .button-lit:hover {
+	background: #a4ffed;
+	color: #12283b;
+}
+[data-theme='natt'] .button:focus,
+[data-theme='natt'] .tile:focus {
+	box-shadow:
+		0 0 0 0.16rem #10192e,
+		0 0 0 0.37rem #87f9dc;
+}
+@media (min-width: 761px) {
+	[data-theme='natt'] .grid .header-bar > button,
+	[data-theme='natt'] .grid .header-home h1 {
+		margin-left: 0.75%;
+	}
+	[data-theme='natt'] .grid .header-tools {
+		margin-right: 0.75%;
+	}
+}
+[data-theme='natt'] .header-home h1:before {
+	background-image: url(/assets/themes/natt.svg);
+}
+[data-theme='natt'] .grid .header-bar {
+	padding: 1.5rem 0;
+	min-height: 7rem;
+}
+[data-theme='natt'] .grid-items .tile {
+	width: 18.5%;
+	margin: 0 0.75% 1.7%;
+	background: #071124;
+	border-radius: 0.85rem;
+}
+[data-theme='natt'] .tile-count {
+	display: none;
+}
+[data-theme='natt'] .tile-picture {
+	padding-top: 59%;
+}
+[data-theme='natt'] .tile-caption {
+	position: relative;
+	z-index: 1;
+	margin-top: -3%;
+	padding: 0 0.78rem 0.75rem;
+	background: #071124;
+	align-items: flex-start;
+}
+[data-theme='natt'] .tile-caption:before {
+	content: '';
+	position: absolute;
+	bottom: 100%;
+	left: 0;
+	right: 0;
+	height: 2.5rem;
+	background: linear-gradient(transparent, #071124);
+}
+[data-theme='natt'] .tile-title {
+	font-size: 1.12rem;
+}
+[data-theme='natt'] .tile-length {
+	color: #a9eadf;
+	background: transparent;
+	padding: 0;
+}
+[data-input='mouse'] [data-theme='natt'] .tile:hover:not(:focus) {
+	box-shadow: 0 0 0 0.15rem white;
+}
+[data-theme='natt'] .tile:focus .tile-title {
+	color: #87f9dc;
+}
+@media (max-width: 1199px) {
+	[data-theme='natt'] .grid-items .tile {
+		width: 23.5%;
+	}
+}
+@media (max-width: 950px) {
+	[data-theme='natt'] .grid-items .tile {
+		width: 31.83%;
+	}
+}
+@media (max-width: 760px) {
+	[data-theme='natt'] .grid .header-bar {
+		min-height: 4.75rem;
+		padding: 1rem 1%;
+	}
+	[data-theme='natt'] .grid-items .tile {
+		width: 46.6%;
+		margin: 0 1.7% 4%;
+	}
+}
+@media (max-width: 560px) {
+	[data-theme='natt'] .grid-items .tile {
+		width: 96%;
+		margin: 0 2% 6%;
+	}
+	[data-theme='natt'] .tile-caption {
+		align-items: center;
+	}
+	[data-theme='natt'] .tile-title {
+		font-size: 1.33rem;
+	}
+	[data-theme='natt'] .tile-count {
+		display: block;
+		color: #d0e4ee;
+	}
+}
+
+/* Sólskin */
+[data-theme='sol'] {
+	color: #251c42;
+	background: #fff0c9;
+}
+[data-theme='sol'] .grid {
+	background: url(/assets/themes/pappir.svg) center top/100% auto no-repeat;
+}
+[data-theme='sol'] .header h1,
+[data-theme='sol'] .tile-title,
+[data-theme='sol'] h2 {
+	font-family: Lilita, Arial, sans-serif;
+	font-weight: 400;
+	line-height: 1.04;
+	letter-spacing: 0;
+}
+@media (min-width: 561px) {
+	[data-theme='sol'] .grid .header-bar > button,
+	[data-theme='sol'] .grid .header-home h1 {
+		margin-left: 1.33%;
+	}
+	[data-theme='sol'] .grid .header-tools {
+		margin-right: 1.33%;
+	}
+}
+[data-theme='sol'] .header-home h1:before {
+	background-image: url(/assets/themes/sol.svg);
+}
+[data-theme='sol'] .header-home h1 {
+	font-size: 3.2rem;
+}
+[data-theme='sol'] .grid .header-bar {
+	min-height: 7.6rem;
+	padding: 1rem 1.3%;
+}
+[data-theme='sol'] .grid-items,
+[data-theme='sol'] .grid .header-bar {
+	width: 88%;
+}
+[data-theme='sol'] .button,
+[data-theme='sol'] .start-preview,
+[data-theme='sol'] .parents-panel,
+[data-theme='sol'] .not-found {
+	color: #251c42;
+	border: 0.15rem solid #251c42;
+	border-radius: 0.65rem;
+	box-shadow: 0.16rem 0.19rem 0 #251c42;
+}
+[data-theme='sol'] .button-icon {
+	padding: 0.3rem;
+}
+[data-theme='sol'] .header-parents,
+[data-theme='sol'] .button-lit,
+[data-theme='sol'] .button-primary {
+	background: #4139b4;
+	color: white;
+}
+[data-input='mouse'] [data-theme='sol'] .button:hover {
+	background: #ffc73e;
+	color: #251c42;
+}
+[data-input='mouse'] [data-theme='sol'] .button-lit:hover {
+	background: #29248b;
+	color: white;
+}
+[data-theme='sol'] .button:focus {
+	box-shadow:
+		0 0 0 0.15rem #fff,
+		0 0 0 0.39rem #3d36cd;
+}
+[data-theme='sol'] .grid-items .tile {
+	width: 30.66%;
+	margin: 0 1.33% 3%;
+}
+[data-theme='sol'] .tile {
+	border: 0.15rem solid #251c42;
+	border-radius: 1.1rem;
+	padding: 0.64rem;
+	background: #ffcb44;
+	box-shadow: 0.23rem 0.26rem 0 #251c42;
+}
+[data-theme='sol'] .tile:nth-child(6n + 2) {
+	background: #ffaccc;
+}
+[data-theme='sol'] .tile:nth-child(6n + 3) {
+	background: #9de7cf;
+}
+[data-theme='sol'] .tile:nth-child(6n + 4) {
+	background: #c8b7ff;
+}
+[data-theme='sol'] .tile:nth-child(6n + 5) {
+	background: #ff9976;
+}
+[data-theme='sol'] .tile:nth-child(6n) {
+	background: #96d8ff;
+}
+[data-theme='sol'] .tile-body {
+	flex-direction: column;
+}
+[data-theme='sol'] .tile-picture {
+	border-radius: 0.6rem;
+	box-shadow: 0 0 0 0.11rem #251c42;
+	overflow: hidden;
+}
+[data-theme='sol'] .tile-caption {
+	padding: 0.12rem 0.18rem 0.75rem;
+}
+[data-theme='sol'] .tile-title {
+	font-size: 1.52rem;
+}
+[data-theme='sol'] .tile-count,
+[data-theme='sol'] .tile-length {
+	color: #251c42;
+	font-size: 0.9rem;
+	background: #fff8ed;
+	border: 0.1rem solid #251c42;
+	border-radius: 1em;
+	padding: 0.2em 0.55em;
+	font-weight: 900;
+}
+[data-input='mouse'] [data-theme='sol'] .tile:hover:not(:focus) {
+	box-shadow:
+		0.38rem 0.42rem 0 #251c42,
+		0 0 0 0.14rem #251c42;
+}
+[data-theme='sol'] .tile:focus {
+	color: white;
+	background: #4139b4;
+	box-shadow:
+		0 0 0 0.16rem white,
+		0 0 0 0.43rem #4139b4,
+		0.43rem 0.55rem 0 #251c42;
+}
+@media (max-width: 1199px) {
+	[data-theme='sol'] .grid-items,
+	[data-theme='sol'] .grid .header-bar {
+		width: 94%;
+	}
+	[data-theme='sol'] .tile-title {
+		font-size: 1.35rem;
+	}
+	[data-theme='sol'] .header-home h1 {
+		font-size: 2.6rem;
+	}
+}
+@media (max-width: 950px) {
+	[data-theme='sol'] .grid-items .tile {
+		width: 47.33%;
+	}
+}
+@media (max-width: 760px) {
+	[data-theme='sol'] .grid {
+		background-image: none;
+	}
+	[data-theme='sol'] .grid .header-bar {
+		min-height: 4.75rem;
+		padding: 1rem 1%;
+	}
+	[data-theme='sol'] .header-home h1 {
+		font-size: 1.95rem;
+	}
+}
+@media (max-width: 560px) {
+	[data-theme='sol'] .grid-items .tile {
+		width: 96%;
+		margin: 0 2% 6%;
+		padding: 0.5rem;
+	}
+	[data-theme='sol'] .header-home h1 {
+		font-size: 1.55rem;
+	}
+	[data-theme='sol'] .tile-title {
+		font-size: 1.3rem;
+		display: block;
+	}
+	[data-theme='sol'] .tile-body {
+		flex-direction: row;
+		align-items: center;
+	}
+	[data-theme='sol'] .tile-picture {
+		width: 49%;
+		padding-top: 31%;
+	}
+	[data-theme='sol'] .tile-caption {
+		display: block;
+		padding: 0.22rem 0.6rem 0.22rem 0.13rem;
+		min-width: 0;
+	}
+	[data-theme='sol'] .tile-count,
+	[data-theme='sol'] .tile-length:not([hidden]) {
+		display: inline-block;
+		margin: 0.38rem 0 0;
+	}
+}
+@media (max-width: 380px) {
+	[data-theme='sol'] .header-home h1 {
+		font-size: 1.24rem;
+	}
+}
+/* Shared dark surfaces around video. */
+[data-input='mouse'] .select:hover {
+	border-color: white;
+}
+.select:focus,
+.player-video:focus {
+	outline: 3px solid #ffce59;
+	outline-offset: -3px;
+}
+[data-theme='natt'] .select:focus,
+[data-theme='natt'] .player-video:focus {
+	outline-color: #87f9dc;
+}
+[data-theme='sol'] .select:focus,
+[data-theme='sol'] .player-video:focus {
+	outline-color: #c8b7ff;
+}
+[data-theme='natt'] .episode-header {
+	background: #10192e;
+}
+[data-theme='sol'] .episode-header {
+	background: #251c42;
+}
+[data-theme='sol'] .episode .button:focus,
+[data-theme='sol'] .sleep .button:focus {
+	box-shadow:
+		0 0 0 0.17rem #251c42,
+		0 0 0 0.4rem #ffcb44;
+}
+[data-input='mouse'] [data-theme] .demo .button:hover {
+	border-color: #91d6f0;
+	box-shadow: 0 0 0 2px #91d6f0;
+}

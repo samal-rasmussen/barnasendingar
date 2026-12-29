@@ -26,7 +26,11 @@
 	 * @param {HTMLElement} root
 	 */
 	page.render = function (root) {
-		var parents = h.iconButton('lock', 'Foreldur', BS.pages.parents.open);
+		var parents = h.button(
+			{ className: 'button header-parents', onclick: BS.pages.parents.open },
+			h.icon('lock'),
+			h.span('Foreldur')
+		);
 		var shows = BS.data.getShows();
 		var tiles = shows.map(showTile);
 		var focusIndex = 0;
@@ -34,8 +38,17 @@
 
 		BS.dom.setTitle();
 
-		root.appendChild(h.h1('Barnasendingar'));
-		root.appendChild(BS.components.grid({ toolbar: [parents], items: tiles }));
+		root.appendChild(
+			BS.components.grid({
+				title: 'Barnasendingar',
+				action: parents,
+				items: tiles,
+				onThemes: function (index) {
+					page.rememberShow(shows[index]);
+					BS.pages.themes.open();
+				}
+			})
+		);
 
 		for (i = 0; i < shows.length; i += 1) {
 			if (shows[i].id === lastShowId) {
@@ -55,6 +68,7 @@
 		return BS.components.tile({
 			title: show.title,
 			image: show.img,
+			count: show.episodes.length,
 			onActivate: function () {
 				BS.router.go('show', { show: show.id });
 			}

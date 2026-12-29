@@ -235,6 +235,9 @@ function createBSStorageSchemas() {
 
 	// History entries are independent. A trip queue must survive as a whole.
 	return {
+		'display:theme': v.object({
+			id: v.fallback(v.picklist(definitions.themes), definitions.themes[0])
+		}),
 		'viewing:watched': v.record(v.array(v.string(), 'skipInvalid'), 'skipInvalid'),
 		'viewing:limit': limit,
 		'scenes:quality': quality,

@@ -23,6 +23,7 @@ Read the relevant guides before changing the area.
 - [Runtime compatibility](docs/chrome38-features.md) for any change under `public/`.
 - [TV observations](docs/tvs.md) for playback, fullscreen, sound, input and performance.
 - [Components and pages](docs/component-model.md) for UI, state, focus and cleanup.
+- [Design and themes](docs/design.md) for the view audit, shared controls and three grid layouts.
 - [Viewing limits](docs/viewing-limits.md) for the household’s rules, parent controls and agreed wording.
 - [Animating interludes](docs/scene-animation.md) for scene changes and the demo.
 - [Story and field notes](docs/interlude-stories.md) for the seven stories, Faroese references and concept art.

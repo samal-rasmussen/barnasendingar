@@ -77,3 +77,12 @@
 		font-size: 0.9rem;
 	}
 }
+@media (max-width: 600px) {
+	.episode-header {
+		padding: 0.5rem;
+	}
+	.episode-header button,
+	.episode-heading {
+		margin-right: 0.5rem;
+	}
+}

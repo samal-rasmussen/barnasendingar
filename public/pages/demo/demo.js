@@ -376,6 +376,10 @@
 		 */
 		render: function (root, at) {
 			var scope = BS.createScope();
+			document.documentElement.classList.add('demo-open');
+			scope.cleanup(function () {
+				document.documentElement.classList.remove('demo-open');
+			});
 			var stored = BS.storage.read(storageKey);
 			var dock = controls(stored);
 			scope.listen(window, 'resize', function () {

@@ -14,6 +14,7 @@ node --run serve
 ```
 
 - [Browse the catalogue](http://localhost:4387/) with no limit by default.
+- [Choose a theme](http://localhost:4387/#/snid) with the palette button on either grid. Each device remembers its own [layout](docs/design.md).
 - [Open Foreldur](http://localhost:4387/#/foreldur) to try a [limited trip](docs/viewing-limits.md). With no code set, enter the four digits spelled out on screen. Back skips choosing a permanent code.
 - [Watch the cartoons](http://localhost:4387/#/demo) without playing an episode. If the animal is already asleep, open **Foreldur** and choose **Byrja av nýggjum** to reset the trip.
 

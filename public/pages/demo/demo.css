@@ -4,6 +4,10 @@
  * under the eye. What opens, opens over the picture's corner.
  */
 .demo {
+	color: #edf5fc;
+	font:
+		400 16px/24px Arial,
+		sans-serif;
 	display: flex;
 	flex-direction: column;
 	width: 100%;
@@ -55,10 +59,6 @@
 .demo-dock .select {
 	min-width: 0;
 	padding: 0 0.4rem;
-}
-.demo-dock .button:hover,
-.demo-dock .select:hover {
-	border-color: #91d6f0;
 }
 .demo-dock .button-lit {
 	background: #ffe69b;
@@ -557,4 +557,15 @@
 	.demo-result {
 		padding: 0.26em 0;
 	}
+}
+
+.demo .button {
+	min-width: 0;
+	min-height: 0;
+	box-shadow: none;
+}
+.demo .demo-dock .button-icon .icon {
+	width: 1em;
+	height: 1em;
+	font-size: inherit;
 }

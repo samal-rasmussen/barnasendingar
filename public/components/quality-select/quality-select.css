@@ -9,3 +9,21 @@
 		padding: 0.35rem 0.4rem;
 	}
 }
+.quality-select .select {
+	min-height: 2.75rem;
+}
+@media (max-width: 600px) {
+	.quality-select {
+		padding: 0;
+	}
+	.quality-select .select-label {
+		position: absolute;
+		width: 1px;
+		height: 1px;
+		overflow: hidden;
+	}
+	.quality-select .select {
+		min-width: 0;
+		width: 5.4rem;
+	}
+}

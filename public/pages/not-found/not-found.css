@@ -1,13 +1,11 @@
 .not-found {
 	box-sizing: border-box;
-	width: 100%;
-	max-width: 720px;
-	margin-top: 6rem;
-	padding-left: 2rem;
-	padding-right: 2rem;
+	width: 90%;
+	max-width: 36rem;
+	margin: 12vh auto 0;
+	padding: 2rem 1rem;
 	text-align: center;
 }
-
 .not-found-text {
-	margin-bottom: 2rem;
+	margin-bottom: 1.8rem;
 }

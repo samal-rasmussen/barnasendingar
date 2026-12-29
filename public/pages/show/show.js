@@ -32,8 +32,11 @@
 		var back = h.iconButton('back', 'Aftur', function () {
 			BS.router.back('home');
 		});
-		var clear = h.button({ className: 'button' }, 'Nulstilla "Sæð"');
-		var failure = h.span({ role: 'alert', hidden: true }, 'Tað bar ikki til at nulstilla.');
+		var clear = h.button({ className: 'button header-reset' }, 'Nulstilla "Sæð"');
+		var failure = h.span(
+			{ className: 'grid-message', role: 'alert', hidden: true },
+			'Tað bar ikki til at nulstilla.'
+		);
 		var tiles = show.episodes.map(function (episode) {
 			return episodeTile(show, episode);
 		});
@@ -47,8 +50,19 @@
 			failure.hidden = BS.watched.clearWatched(show);
 		};
 
-		root.appendChild(h.h1(show.title));
-		root.appendChild(BS.components.grid({ toolbar: [back, clear, failure], items: tiles }));
+		root.appendChild(
+			BS.components.grid({
+				title: show.title,
+				back: back,
+				action: clear,
+				message: failure,
+				items: tiles,
+				onThemes: function (index) {
+					page.rememberEpisode(show, show.episodes[index]);
+					BS.pages.themes.open();
+				}
+			})
+		);
 		if (tiles[focusIndex]) {
 			tiles[focusIndex].focus();
 		}

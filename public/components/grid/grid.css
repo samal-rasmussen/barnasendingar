@@ -1,95 +1,63 @@
-/*
- * A column is a tile (345px wide, see tile.css) plus 2em (32px) of space
- * to its right: 377px. The inner container is always a whole number of
- * columns wide and centred, so the tiles flow left-aligned inside it, and
- * the last row and the toolbar line up with the rows above. n columns
- * need n * 377px plus the grid's 32px left padding, which gives the
- * breakpoints below. Narrower than 786px, tiles fill the width one per row.
- */
-.grid {
+.grid-items,
+.grid .header-bar,
+.grid-message {
 	box-sizing: border-box;
-	width: 100%;
-	padding-left: 2em;
-}
-
-.grid-inner {
-	max-width: 100%;
+	width: 92%;
 	margin: 0 auto;
+	max-width: 112rem;
 }
-
-.grid-toolbar {
-	display: flex;
-	margin-bottom: 2rem;
+/* Percentages here and on tiles resolve against the same inner width. */
+.grid .header-bar > button,
+.grid .header-home h1 {
+	margin-left: 1%;
 }
-
-.grid-toolbar > * {
-	margin-right: 1rem;
+.grid .header-tools {
+	margin-right: 1%;
 }
-
+.grid-message {
+	display: block;
+	padding: 0 1% 1rem;
+}
+.grid-message[hidden] {
+	display: none;
+}
 .grid-items {
 	display: flex;
 	flex-wrap: wrap;
+	padding-bottom: 2rem;
 }
-
-.grid-item {
-	padding-right: 2em;
-	padding-bottom: 2em;
+.grid-items .tile {
+	width: 23%;
+	margin: 0 1% 2%;
 }
-
-@media screen and (min-width: 786px) {
-	.grid-inner {
-		width: 754px;
+@media (max-width: 1199px) {
+	.grid-items .tile {
+		width: 31.33%;
 	}
 }
-
-@media screen and (min-width: 1163px) {
-	.grid-inner {
-		width: 1131px;
+@media (max-width: 760px) {
+	.grid .header-bar > button,
+	.grid .header-home h1 {
+		margin-left: 1.7%;
+	}
+	.grid .header-tools {
+		margin-right: 1.7%;
+	}
+	.grid-items .tile {
+		width: 46.6%;
+		margin: 0 1.7% 3.8%;
 	}
 }
-
-@media screen and (min-width: 1540px) {
-	.grid-inner {
-		width: 1508px;
+@media (max-width: 560px) {
+	.grid .header-bar > button,
+	.grid .header-home h1 {
+		margin-left: 2%;
 	}
-}
-
-@media screen and (min-width: 1917px) {
-	.grid-inner {
-		width: 1885px;
+	.grid .header-tools {
+		margin-right: 2%;
 	}
-}
-
-@media screen and (min-width: 2294px) {
-	.grid-inner {
-		width: 2262px;
-	}
-}
-
-@media screen and (min-width: 2671px) {
-	.grid-inner {
-		width: 2639px;
-	}
-}
-
-@media screen and (min-width: 3048px) {
-	.grid-inner {
-		width: 3016px;
-	}
-}
-
-@media screen and (max-width: 785px) {
-	.grid {
-		padding-left: 0;
-	}
-
-	.grid-toolbar {
-		padding-left: 2em;
-	}
-
-	.grid-item {
-		box-sizing: border-box;
-		width: 100%;
-		padding-left: 2em;
+	.grid-items .tile {
+		width: 46%;
+		margin: 0 2% 5%;
 	}
 }

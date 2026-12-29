@@ -14,6 +14,7 @@ declare global {
 		[K in keyof S]: Exclude<ReturnType<S[K]>, null>;
 	};
 	type StoredValues = Parsed<ReturnType<typeof createBSStorageSchemas>>;
+	type ThemeId = StoredValues['display:theme']['id'];
 	type StoreKey = keyof StoredValues;
 	type ReporterStorageKey = 'bs:errors:reporterId';
 	type DemoParams = Decoded<'demo'>;
@@ -66,6 +67,7 @@ declare global {
 		| 'pause'
 		| 'frame'
 		| 'replay'
+		| 'palette'
 		| 'scenery'
 		| 'guides'
 		| 'sound'
@@ -254,6 +256,7 @@ export interface App {
 		clear: (element: Element) => void;
 		litClass: (lit: Readable<boolean>, classes?: string) => () => string;
 		scope: (node: Node) => Scope;
+		parts: (count: number) => string;
 		setDuration: (element: HTMLElement, seconds: number) => void;
 		setTitle: (...parts: string[]) => void;
 	};
@@ -265,7 +268,9 @@ export interface App {
 	router: AppRouter;
 	routes: RouteDefinition[];
 	renderNotFound: RouterOptions['notFound'];
+	theme: { current: Readable<ThemeId>; choose: (id: ThemeId) => boolean };
 	pages: {
+		themes: { render: Render; open: () => void };
 		home: { render: Render; rememberShow: (show: Show) => void };
 		show: {
 			render: (root: HTMLElement, show: Show) => void;
@@ -286,6 +291,7 @@ export interface App {
 		demo: { render: (root: HTMLElement, params: DemoParams) => Cleanup };
 	};
 	components: {
+		header: HeaderFactory;
 		tile: TileFactory;
 		grid: GridFactory;
 		limitSelect: LimitSelectFactory;

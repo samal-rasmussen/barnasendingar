@@ -1,0 +1,131 @@
+.themes {
+	max-width: 78rem;
+	margin: auto;
+}
+.themes-options {
+	display: flex;
+	margin: 10vh auto 1.5rem;
+	width: 94%;
+}
+.themes-card {
+	box-sizing: border-box;
+	display: block;
+	position: relative;
+	width: 30.66%;
+	margin: 0 1.33%;
+	padding: 0;
+	text-align: left;
+	font: inherit;
+	border: 0;
+	border-radius: 1.2rem;
+	overflow: hidden;
+	box-shadow: 0 0.25rem 0.8rem rgba(16, 28, 60, 0.12);
+	cursor: pointer;
+}
+.themes-picture {
+	display: block;
+	height: 12rem;
+	text-align: center;
+}
+.themes-picture img {
+	height: 75%;
+	margin-top: 1.3rem;
+}
+.themes-hagi {
+	color: #16374a;
+	background: #fff9ed;
+}
+.themes-hagi .themes-picture {
+	background: url(/assets/themes/hagi.svg) 76% center/auto 100% no-repeat;
+}
+.themes-natt {
+	color: #f3faff;
+	background: #10192e;
+}
+.themes-natt .themes-picture {
+	background: url(/assets/themes/sky.svg) center/auto 100% no-repeat;
+}
+.themes-sol {
+	color: #251c42;
+	background: #fff0c9 url(/assets/themes/pappir.svg) center top/cover;
+}
+.themes-name {
+	display: flex;
+	align-items: center;
+	justify-content: space-between;
+	margin: 1rem 1.1rem;
+	font-size: 1.5rem;
+	font-weight: 900;
+	letter-spacing: -0.025em;
+}
+.themes-sol .themes-name {
+	font-family: Lilita, Arial, sans-serif;
+	font-weight: 400;
+}
+.themes-name span {
+	font:
+		900 1.2rem/1.5 Nunito,
+		Arial,
+		sans-serif;
+	text-align: center;
+	width: 1.5em;
+	border-radius: 50%;
+	background: #153748;
+	color: white;
+}
+.themes-natt .themes-name span {
+	background: #87f9dc;
+	color: #12283b;
+}
+.themes-card:focus {
+	outline: 3px solid transparent;
+	box-shadow:
+		0 0 0 0.15rem #fff,
+		0 0 0 0.36rem #16334b,
+		0 0 0 0.56rem #ffbd35;
+}
+.themes p {
+	text-align: center;
+}
+@media (max-width: 900px) {
+	.themes-name {
+		font-size: 1.25rem;
+		margin: 0.8rem;
+	}
+}
+@media (max-width: 760px) {
+	.themes-options {
+		display: block;
+		margin: 1rem auto;
+		width: 88%;
+		max-width: 26rem;
+	}
+	.themes-card {
+		width: 100%;
+		margin: 0 0 1.5rem;
+	}
+	.themes-picture {
+		width: 32%;
+		float: left;
+		height: 6.5rem;
+		margin-right: 0.8rem;
+	}
+	.themes-picture img {
+		height: 70%;
+		max-width: 96%;
+		margin-top: 1rem;
+	}
+	.themes-name {
+		height: 6.5rem;
+		margin: 0 1rem 0 0;
+		font-size: 1.35rem;
+	}
+	.themes-sol {
+		background-image: none;
+	}
+}
+@media (max-width: 370px) {
+	.themes-name {
+		font-size: 1.15rem;
+	}
+}

@@ -84,6 +84,10 @@
 			BS.logEvent('Page: demo');
 			return BS.pages.demo.render(root, params);
 		}),
+		themes: unlessAsleep(function (root) {
+			BS.logEvent('Page: themes');
+			return BS.pages.themes.render(root);
+		}),
 		// Parents can wake the app from here.
 		parents: function (root) {
 			BS.logEvent('Page: parents');

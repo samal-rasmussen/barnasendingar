@@ -1,0 +1,42 @@
+<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" viewBox="0 0 1440 220" preserveAspectRatio="xMidYMax slice">
+<defs>
+<linearGradient id="air" x2="0" y2="1"><stop stop-color="#afe3f6"/><stop offset="1" stop-color="#edfcf8"/></linearGradient>
+<g id="gull" fill="none" stroke="#456d80" stroke-width="3.5" stroke-linecap="round"><path d="M-15 -4 Q-6 -6 0 3 Q3 -7 13 -9"/></g>
+<g id="flower"><path stroke="#507944" stroke-width="2" d="M0 20 Q4 9 0 0"/><path fill="#fffdf6" d="M0 -4C-6 -15 -11 -3 -5 -2C-15 0 -8 9 -3 4C-5 14 6 12 4 4C11 9 14 -3 5 -2C11 -10 0 -12 0 -4"/><circle r="3.5" fill="#ffc742"/></g>
+<g id="grass" stroke="#528f51" stroke-width="3" stroke-linecap="round"><path d="M0 0l-4 -7m11 6l2 -9m4 11l5 -5"/></g>
+</defs>
+<rect width="1440" height="220" fill="url(#air)"/>
+<circle cx="824" cy="97" r="61" fill="#ffe894"/><circle cx="824" cy="97" r="51" fill="#ffcf59"/>
+<path fill="#fffefa" d="M0 75V36Q24 22 43 45Q78 40 85 65Q142 75 0 75M499 38Q501 23 527 24C531 -5 590 -9 599 25Q636 16 652 38ZM696 98Q704 76 737 78C755 40 814 57 809 89Q857 85 863 98ZM1152 60Q1156 44 1191 42C1208 6 1274 8 1275 43Q1329 37 1330 60Z"/>
+<path fill="#8bbdca" d="M0 113L85 146L184 149L276 166L514 163L615 141L681 138L723 123L753 127L794 114L840 119L900 146L1104 94L1200 129L1303 101L1440 109V200H0"/>
+<path fill="#6ca7b5" d="M555 162L719 140L772 145L811 139L857 154L903 135L1066 112L1130 159L1301 147L1440 138V195H555Z"/>
+<path fill="#84cfdd" d="M0 158H1440V220H0Z"/>
+<path d="M692 164h95m21 2h22m-154 12h60m-110 -7h30m107 4h48m-19 9h42" stroke="#e0faf4" stroke-width="3" stroke-linecap="round"/>
+<g transform="translate(922 35) scale(.86)">
+<path fill="#507991" d="M-126 147l35 -14 13 -23 104 2 97 50Z"/>
+<path fill="#85b95d" d="M-92 134Q-67 96 2 99L96 154Z"/>
+<path d="M-23 103L-16 54H16L23 105" fill="#fff8dd"/><path d="M-19 73H19L21 87H-21Z" fill="#e76243"/>
+<path d="M-11 53V31H11V53Z" fill="#fff3ae" stroke="#244457" stroke-width="4"/><path d="M-18 31L0 16L18 31Z" fill="#d85038"/>
+<path d="M-21 54H21M0 16V11" stroke="#244457" stroke-width="5" stroke-linecap="round"/>
+</g>
+<path fill="#75ae60" d="M0 110Q117 133 155 163L532 164Q594 141 673 156L831 200Q926 165 973 145Q1051 100 1136 123Q1204 151 1339 136L1440 98V220H0"/>
+<path fill="#a4cc61" d="M0 166Q225 107 507 165Q621 149 720 206Q1007 197 1118 147Q1290 84 1440 150V220H0Z"/>
+<path fill="#89b94a" d="M0 161Q140 141 285 187Q411 170 559 207H788Q1012 190 1215 154Q1349 120 1440 155V220H0"/>
+<use xlink:href="#gull" x="1106" y="56"/><use xlink:href="#gull" transform="translate(983 41) scale(.7)"/><use xlink:href="#gull" transform="translate(686 46) scale(.68)"/>
+<g transform="translate(1046 118) scale(.92) rotate(-8)">
+<path d="M-65 66 Q-55 56 -45 31L-17 59Z" fill="#142e42"/>
+<path d="M-34 52v12l-19 5H-22L-24 49M1 48L7 66L-7 69H25L12 60V45" fill="#eb7330"/>
+<path d="M-46 39Q-48 -7 -22 -20C-27 -79 50 -83 53 -32Q55 -8 38 -1C50 25 37 59 -1 59Q-31 61 -46 39" fill="#19374e"/>
+<path d="M24 -48C37 -67 64 -35 47 -16Q41 -9 28 -11C50 13 39 52 5 57Q-11 59 -23 51L-5 -5Q-17 -49 7 -51Q15 -52 24 -48" fill="#fff9e8"/>
+<path d="M-7 -10Q-45 1 -55 52Q-4 46 6 9Q8 -3 -7 -10" fill="#284b63"/>
+<path d="M-15 21L-32 37M-27 21L-38 30" stroke="#44657b" stroke-width="4" stroke-linecap="round"/>
+<path d="M45 -30Q70 -28 77 1Q61 -10 40 -9Z" fill="#ffbb32"/>
+<path d="M58 -26Q73 -19 77 1L52 -8Z" fill="#fa6135"/>
+<path d="M40 -24Q65 -18 77 1Q62 -6 42 -9Z" fill="#df4832"/>
+<circle cx="27" cy="-32" r="7" fill="#e48250"/><circle cx="27" cy="-32" r="5" fill="#142d43"/><circle cx="28" cy="-34" r="1.8" fill="#fff"/>
+<ellipse cx="13" cy="-18" rx="8" ry="4" fill="#ffc390"/>
+</g>
+<use xlink:href="#grass" x="28" y="184"/><use xlink:href="#grass" x="193" y="173"/><use xlink:href="#grass" x="645" y="195"/><use xlink:href="#grass" x="1125" y="172"/><use xlink:href="#grass" x="1367" y="168"/>
+<use xlink:href="#flower" x="82" y="167"/><use xlink:href="#flower" x="114" y="179"/><use xlink:href="#flower" x="472" y="183"/><use xlink:href="#flower" x="968" y="173"/><use xlink:href="#flower" x="1304" y="155"/><use xlink:href="#flower" x="1330" y="174"/>
+<path fill="#fff9ed" d="M0 189C194 163 294 211 502 190S843 209 1017 187S1267 198 1440 176V220H0Z"/>
+</svg>

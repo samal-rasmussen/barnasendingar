@@ -8,11 +8,6 @@
 	var page = {};
 	BS.pages.start = page;
 
-	/** @param {number} count */
-	function parts(count) {
-		return count + (count % 10 === 1 && count % 100 !== 11 ? ' partur' : ' partar');
-	}
-
 	/** @param {number} seconds */
 	function duration(seconds) {
 		var minutes = Math.floor(seconds / 60);
@@ -62,7 +57,7 @@
 						{ className: 'start-more' },
 						'… ',
 						h.span(function () {
-							return parts(plan.val.episodes.length - 5);
+							return BS.dom.parts(plan.val.episodes.length - 5);
 						}),
 						' afturat …'
 					);
@@ -101,7 +96,7 @@
 				: 'Seinasti parturin verður vístur liðugur.';
 		});
 		var playButton = h.button(
-			{ className: 'button start-play', hidden: true, onclick: play },
+			{ className: 'button button-primary start-play', hidden: true, onclick: play },
 			h.icon('play'),
 			' Spæl'
 		);
@@ -159,9 +154,9 @@
 		var summary = h.div(
 			{ className: 'start-summary' },
 			h.span(
-				{ className: 'start-runtime' },
+				{ className: 'start-runtime', 'aria-live': 'polite' },
 				h.span(function () {
-					return parts(plan.val.episodes.length);
+					return BS.dom.parts(plan.val.episodes.length);
 				}),
 				h.span({ className: 'start-separator' }, ' · '),
 				h.span({ className: 'start-duration' }, function () {
@@ -187,12 +182,12 @@
 		);
 		var element = h.div(
 			{ className: 'start', onkeydown: BS.input.navigateButtons },
-			h.div({ className: 'start-header' }, back, h.h1({ className: 'start-title' }, show.title)),
+			BS.components.header({ title: show.title, back: back }),
 			h.div(
 				{ className: 'start-body' },
 				h.div({ className: 'start-choices' }, limitSelect.element),
 				h.section(
-					{ className: 'start-preview', 'aria-live': 'polite' },
+					{ className: 'start-preview' },
 					details,
 					h.div(
 						{ className: 'start-end' },

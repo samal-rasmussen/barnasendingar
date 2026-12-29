@@ -57,7 +57,7 @@
 	 */
 	page.render = function (root) {
 		var back = h.iconButton('back', 'Aftur');
-		var step = h.div();
+		var step = h.div({ className: 'parents-panel' });
 		/** @param {HTMLElement} element @param {() => void} onBack */
 		function showStep(element, onBack) {
 			BS.dom.clear(step);
@@ -260,12 +260,8 @@
 		BS.dom.setTitle('Foreldur');
 		root.appendChild(
 			h.div(
-				{ className: 'parents' },
-				h.div(
-					{ className: 'parents-header' },
-					back,
-					h.h1({ className: 'parents-title' }, 'Foreldur')
-				),
+				{ className: 'parents', onkeydown: BS.input.navigateButtons },
+				BS.components.header({ title: 'Foreldur', back: back }),
 				step
 			)
 		);
@@ -356,7 +352,16 @@
 
 		var element = h.div(
 			h.h2({ className: 'parents-question' }, question),
-			h.div({ className: 'parents-dots', 'aria-hidden': true }, dots),
+			h.div(
+				{
+					className: 'parents-dots',
+					role: 'status',
+					'aria-label': function () {
+						return entered.val.length + ' av 4';
+					}
+				},
+				dots
+			),
 			digits,
 			h.p(
 				{ className: 'parents-message' },

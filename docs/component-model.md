@@ -31,4 +31,4 @@ The router and keyed lists dispose removed subtrees. Native removal alone skips 
 
 ## Styles
 
-Styles live beside their component or page. Selectors start with a class named for the folder, such as `.tile` or `.tile-body`. [base.css](../public/core/base.css) records shared colours and breakpoints because the LG lacks CSS variables. The tile’s inner span handles flex layout because old browsers can ignore flex on the button itself.
+Styles live beside their component or page. The [theme sheet](../public/core/themes.css) holds differences between [themes](design.md) that cross component boundaries. Selectors start with a class named for the folder, such as `.tile` or `.tile-body`. [base.css](../public/core/base.css) sets the shared type scale because the LG lacks CSS variables. The tile’s inner span handles flex layout because old browsers can ignore flex on the button itself.

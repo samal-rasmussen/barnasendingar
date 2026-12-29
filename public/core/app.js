@@ -6,6 +6,7 @@ var BS = (function (window) {
 	// The global var is the same window.BS that boot and errors already use.
 	var definitions = /** @type {const} */ ({
 		// The storage readers and controls must agree on the available choices.
+		themes: ['hagi', 'natt', 'sol'],
 		demoSpeeds: ['1', '0.5', '0.25'],
 		demoVolumes: ['0', '0.25', '0.5', '0.75', '1', '1.25'],
 		sceneQuality: {
@@ -37,6 +38,7 @@ var BS = (function (window) {
 			{ name: 'show', path: '/sending/:show' },
 			{ name: 'episode', path: '/sending/:show/partur/:id' },
 			{ name: 'demo', path: '/demo', query: ['scene', 'total', 'time', 'background', 'flowers'] },
+			{ name: 'themes', path: '/snid' },
 			{ name: 'parents', path: '/foreldur' }
 		]
 	});

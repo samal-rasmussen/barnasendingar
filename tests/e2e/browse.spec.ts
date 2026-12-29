@@ -27,7 +27,12 @@ test('browse from the front page to an episode and back with the remote', async 
 	await expect
 		.poll(() => page.evaluate(() => document.fullscreenElement?.className))
 		.toBe('player');
+	const video = page.locator('video');
+	await expect(video).toBeFocused();
+	await expect(video).toHaveCSS('outline-style', 'none');
 	await page.evaluate(() => document.exitFullscreen());
+	await expect(video).toBeFocused();
+	await expect(video).toHaveCSS('outline-style', 'solid');
 
 	await page.getByRole('button', { name: 'Aftur' }).click();
 	await expect(tileTitles(page)).toHaveText(['Partur 1', 'Partur 2', 'Partur 3']);
