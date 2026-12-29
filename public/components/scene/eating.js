@@ -229,6 +229,7 @@
 					16 * gulp -
 					8 * bounce;
 				var eaten = ease(motion.between(time, meal.swallow, 2920));
+				moveTo(front.shadow, puffinX, puffinY + 2, 0.81 + (0.19 * (done + eaten)) / total);
 
 				puffin.pose({
 					x: puffinX,

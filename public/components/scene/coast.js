@@ -1,5 +1,5 @@
 // @ts-check
-/** @typedef {{water:boolean, moonX:number, cliffX:number, bankScale?:number, flowerLayer?:PIXI.Container}} CoastSetting */
+/** @typedef {{water:boolean, moonX:number, cliffX:number, bankScale?:number, village?:boolean, boatY?:number, flowerLayer?:PIXI.Container}} CoastSetting */
 (function (window) {
 	'use strict';
 	/** @type {SceneBS} */
@@ -71,8 +71,13 @@
 				b.path('M-32-18Q-22-35 0-36', null, '#fffef1', 5);
 			})
 		);
-		// The village and Tindhólmur rise into the fish story's usual sky.
-		var moon = group(root, Math.min(setting.moonX, land.maxMoonX || BS.scene.width), 133);
+		// The village and Tindhólmur rise into the fish story's usual sky,
+		// and the fjord's left headland into most of the others.
+		var moonX = Math.max(
+			land.minMoonX || 0,
+			Math.min(setting.moonX, land.maxMoonX || BS.scene.width)
+		);
+		var moon = group(root, moonX, 133, 'moon');
 		sprite(moon, light(132, '255,220,156'), 0, 0, 0.91);
 		sprite(
 			moon,
@@ -211,7 +216,7 @@
 		root.addChild(moon);
 
 		// The windows and lighthouse shine through the dusk wash.
-		var lamps = group(root, cliffs.x, cliffs.y);
+		var lamps = group(root, cliffs.x, cliffs.y, 'lamps');
 		lamps.scale.copy(cliffs.scale);
 		var lit = light(12, '255,192,89');
 		var pane = paint(5, 5, 2.5, 2.5, function (b) {
@@ -246,7 +251,10 @@
 			clouds.alpha = (0.83 - 0.75 * dark) * (1 - 0.23 * low);
 			reflected.x = sun.x;
 			reflected.alpha = (0.24 + 0.58 * low) * (1 - m.ease(m.part(day, 0.41, 0.18)));
-			boat.position.set(land.boatX + 72 * Math.cos(0.08 * t), 300 + 1.5 * Math.sin(2.1 * t));
+			boat.position.set(
+				land.boatX + 72 * Math.cos(0.08 * t),
+				(setting.boatY || 300) + 1.5 * Math.sin(2.1 * t)
+			);
 			boat.rotation = 0.06 * Math.sin(t * 1.84);
 			boat.alpha = water ? 0 : 1 - dark;
 			shade.alpha = dark + 0.22 * low;

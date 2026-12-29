@@ -56,7 +56,12 @@
 		// The cottage sits uphill. The lamb stops in the foreground at its
 		// left edge, clear of the door even when it curls up.
 		var cottageY = baseY - 42 * lambScale;
-		var meadow = BS.scene.coast(stage, scenery, { water: false, cliffX: -53, moonX: 393 });
+		var meadow = BS.scene.coast(stage, scenery, {
+			water: false,
+			cliffX: -53,
+			moonX: 393,
+			village: false
+		});
 		if (!meadow) throw new Error('Missing meadow');
 		var yard = BS.scene.yard(stage, meadow.wall, baseY);
 		var way = layOutWay(total, {
@@ -198,7 +203,9 @@
 				}
 			},
 			bed: {
-				letters: { x: 301, y: 290 },
+				// The lamb is smaller on a long trip. Keep the letters over its back,
+				// clear of the lit cottage.
+				letters: { x: 516 - 118 * lambScale * zoom, y: 453 - 90 * lambScale * zoom },
 				anchorX: stageWidth - margin,
 				ground: baseY,
 				screenY: 453,

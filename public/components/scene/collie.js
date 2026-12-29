@@ -53,7 +53,7 @@
 		var blaze = g(head);
 		s(
 			blaze,
-			paint(42, 81, 21, 52, function (b) {
+			paint(44, 81, 21, 52, function (b) {
 				b.path(
 					'M-7-44L-9-48L-3-46L1-49L4-45L9-43Q6-29 9-15L7-18L22 18L0 26L-19 14Q-5-6-7-21L-4-19Q-3-37-7-44Z',
 					b.wash(-42, 10, ['#f9e0bc', '#fff8e3', cream])
@@ -231,7 +231,7 @@
 			);
 			b.path('M-8 24L-3 27L0 20L4 26L9 19L12 44L-7 44Z', cream, ink, 2);
 		});
-		var paw = paint(45, 24, 14, 17, function (b) {
+		var paw = paint(45, 25, 14, 18, function (b) {
 			b.path(
 				'M-11-4L-7-14Q0-19 12-12Q24-14 27-4Q31 4 15 4L-4 4Q-12 4-11-4Z',
 				b.wash(-15, 6, ['#fff7d9', cream, '#dcb795']),
@@ -258,7 +258,8 @@
 				var vx = foot.x - knee.x,
 					vy = foot.y - knee.y;
 				knee.rotation = -Math.atan2(vx, vy);
-				knee.scale.y = Math.sqrt(vx * vx + vy * vy) / 45;
+				// A folded foreleg is shorter, so its corner stays inside the paw.
+				knee.scale.y = (Math.sqrt(vx * vx + vy * vy) / 45) * (fore ? 1 - 0.2 * tuck : 1);
 			}
 			return { place: place, foot: foot };
 		}
@@ -331,7 +332,7 @@
 				shadow.position.set(x, ground);
 				root.position.set(x, ground);
 				var bob = strength * Math.sin(phase * 2) * 3;
-				chest.position.set(0, -65 + bob + 27 * tuck);
+				chest.position.set(0, -65 + bob + 20 * tuck);
 				chest.rotation = 0.14 * (1 - tuck) + 0.04 * nod;
 				hip.y = -66 + 21 * tuck;
 				hip.rotation = 0.12 * strength * Math.sin(phase);
@@ -359,7 +360,14 @@
 
 	/** @param {number} total @param {PixiStage} stage @param {Scenery} scenery @returns {SceneStory} */
 	function build(total, stage, scenery) {
-		BS.scene.coast(stage, scenery, { water: false, cliffX: -40, moonX: 328, bankScale: 0.58 });
+		// The boat sails clear of the crest of the far slope.
+		BS.scene.coast(stage, scenery, {
+			water: false,
+			cliffX: -40,
+			moonX: 328,
+			bankScale: 0.58,
+			boatY: 293
+		});
 		var flock = BS.scene.flock(stage, total);
 		var collie = dog(stage, flock.scale);
 		var zoom = 2.48 / flock.scale;

@@ -55,7 +55,7 @@
 			})
 		);
 		var prints = group(world);
-		var shadow = group(front);
+		var shadow = group(front, 0, 0, 'shadow');
 		sprite(
 			shadow,
 			paint(184, 26, 92, 13, function (b) {

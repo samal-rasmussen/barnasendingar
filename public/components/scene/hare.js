@@ -74,7 +74,8 @@
 		var arm = paint(35, 76, 17, 23, function (b) {
 			b.path(
 				'M-11-10Q-14 18-9 41Q-1 50 8 42Q9 16 14-6Q3-16-11-10',
-				b.wash(0, 45, ['#9f989f', '#e5e3e2', '#fffcf5'])
+				// The open shoulder fades into the pale chest behind it.
+				b.wash(-12, 45, ['#fffdf4', '#aaa3a9', '#e5e3e2', '#fffcf5'])
 			);
 			b.path('M-11-1Q-14 18-9 41Q-1 50 8 42Q9 16 13 0', null, outline, 2.7);
 		});
@@ -133,7 +134,7 @@
 		var nearHind = hindLeg();
 		var nearFore = foreleg();
 		var head = g(body, 0, 0, 'head');
-		var earArt = paint(43, 109, 19, 104, function (b) {
+		var earArt = paint(46, 111, 21, 105, function (b) {
 			b.path(
 				'M-9 1C-14-32-31-81 1-101Q30-79 14-24Q5 13-9 1Z',
 				b.wash(-94, 3, ['#645966', '#938888', '#d7ccbc']),
@@ -276,7 +277,7 @@
 	function hollow(stage, home) {
 		var stone = stage.paint(150, 106, 70, 92, function (b) {
 			b.path(
-				'M-68 0L-61-43Q-41-85-9-89L44-75L69-39L78-1Q18 19-68 0Z',
+				'M-68 0L-61-43Q-41-85-9-89L44-75L69-39L78-1Q18 7-68 0Z',
 				b.wash(-90, 0, ['#aca298', '#70758b', '#424761']),
 				'#525064',
 				2.5
@@ -290,7 +291,7 @@
 		stage.sprite(home, stone, 753, 435, 0.65);
 		stage.sprite(
 			home,
-			stage.paint(258, 56, 0, 38, function (b) {
+			stage.paint(270, 62, 11, 44, function (b) {
 				for (var i = 0; i < 34; i++) {
 					var x = i * 7,
 						y = 10 * Math.sin(i * 3.5);
@@ -415,7 +416,8 @@
 				ground: ground,
 				screenY: 426,
 				scale: 2.24 / scale,
-				letters: { x: 726, y: 254 }
+				// On a short trip the hare is larger and its forehead lies further left.
+				letters: { x: 590 - 47 * size, y: 290 }
 			},
 			ground: function () {
 				return ground;

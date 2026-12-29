@@ -24,7 +24,7 @@
 			if (kind === 1) {
 				for (var i = 0; i < 3; i++) {
 					ctx.save();
-					ctx.translate(i * 12 - 15, 0);
+					ctx.translate(i * 9 - 10, 0);
 					ctx.rotate(0.31 - 0.16 * i);
 					ctx.scale(1, i === 0 ? 1 : 0.68 + i * 0.05);
 					b.path('M0 0Q-8-38 3-69', null, '#76a441', 1.8);
@@ -198,6 +198,8 @@
 		var clump = stage.group(setting.flowerLayer || stage.foreground, 0, 0, 'meadow');
 		/** @type {PIXI.Container[]} */
 		var heads = [];
+		/** @type {Piece|undefined} */
+		var fringe;
 		var i;
 		if (meadow) {
 			for (i = 0; i < 2; i++)
@@ -218,9 +220,16 @@
 					'#3e8046'
 				);
 			});
+			// The flowers' feet stand above the bottom of the picture here.
+			// A few blades in front root them in the grass.
+			fringe = paint(168, 46, 0, 0, function (b) {
+				b.path(
+					'M0 25L4 20L9 27L18 21L21 28L26 24L31 30L41 24L44 31L52 27L57 33L67 27L71 35L79 30L84 36L94 31L98 38L106 33L111 39L122 35L126 41L134 36L139 43L150 39L154 45L162 41L167 46H0Z',
+					'#3e8046'
+				);
+			});
 			stage.sprite(clump, lip, 0, 496);
-			var right = stage.sprite(clump, lip, 960, 496);
-			right.scale.x *= -1;
+			stage.sprite(clump, lip, 960, 496).scale.x *= -1;
 		}
 		/** @type {Piece[]} */
 		var bunches;
@@ -312,6 +321,10 @@
 					size
 				)
 			);
+		}
+		if (fringe) {
+			stage.sprite(clump, fringe, 0, 496);
+			stage.sprite(clump, fringe, 960, 496).scale.x *= -1;
 		}
 		stage.root.on('pose', function (/** @type {SceneMoment} */ a) {
 			var t = a.seconds;

@@ -81,7 +81,7 @@
 			chest,
 			paint(196, 99, 141, 88, function (b) {
 				b.path(
-					'M-135-26C-93-26-100-57-56-70Q-14-84 18-78Q49-76 49-39Q50-3 14-1Q-47 2-85-8L-135-13Z',
+					'M-135-26C-93-26-100-57-56-70Q-14-84 18-78Q49-76 49-39Q50-3 14-1Q-47 2-85-8L-135-13Q-139-19-135-26Z',
 					b.wash(-78, -3, ['#e0d5d2', '#a89eaa', '#8b8599', '#d7cacf']),
 					outline,
 					3
@@ -202,6 +202,15 @@
 			b.dot(0, 0, 45, 3, '#99e7e8');
 			b.dot(-5, 4, 22, 1.6, '#fff6bf');
 		});
+		// Only the bubble lifts and stretches before it bursts. Its ring
+		// stays flat on the water.
+		/** @param {PIXI.Container} slot @param {number} amount */
+		function swell(slot, amount) {
+			var orb = /** @type {PIXI.Sprite} */ (slot.getChildByName('bubble'));
+			orb.y = -12 * amount;
+			orb.width = (bubble.w * radius * (1 - 0.1 * amount)) / 48;
+			orb.height = (bubble.h * radius * (1 + 0.09 * amount)) / 48;
+		}
 		var trail = BS.scene.markerTrail(
 			stage,
 			total,
@@ -210,12 +219,15 @@
 			function (node) {
 				node.y = water;
 				stage.sprite(node, ring, 0, 0, radius / 48);
-				stage.sprite(node, bubble, 0, 0, radius / 48).name = 'bubble';
+				stage.sprite(node, bubble).name = 'bubble';
+				swell(node, 0);
 			}
 		);
 		skerry(stage, trail.home);
+		// The shadow and the swimmer lie on the water, under the flowers
+		// in the corners and the night wash.
 		var shadow = stage.sprite(
-			stage.front,
+			stage.world,
 			stage.paint(260, 60, 130, 30, function (b) {
 				b.dot(0, 0, 121, 24, 'rgba(26,66,103,.27)');
 				b.dot(8, 0, 91, 16, 'rgba(28,63,106,.43)');
@@ -225,7 +237,7 @@
 		);
 		// Looking down through the water, follow the back and trailing flippers
 		// between the last ripple of the dive and the nose breaking the surface.
-		var swimmer = stage.group(stage.front, 0, 0, 'swimmer');
+		var swimmer = stage.group(stage.world, 0, 0, 'swimmer');
 		var fins = stage.group(swimmer, -83, 1);
 		var blade = stage.paint(60, 20, 54, 10, function (b) {
 			b.path('M4-5Q-16-2-37-8Q-52-10-52-3Q-48 7-31 7L5 4Z', '#225576');
@@ -275,6 +287,8 @@
 			cast.head.rotation = tilt - 0.11 * a.peek + 0.108 * puff;
 			cast.whiskers.rotation =
 				0.04 * Math.sin(a.seconds * 4) * (1 - sleeping) + 0.32 * sleeping - 0.24 * puff;
+			// Under the night wash the dark water hides more of the swimmer.
+			swimmer.alpha *= 1 + 0.6 * a.night;
 		});
 		/** @param {number} x @param {number} depth @param {number} pitch @param {number} ashore @param {number} tuck */
 		function pose(x, depth, pitch, ashore, tuck) {
@@ -299,16 +313,34 @@
 			swimmer.scale.set(landScale, landScale * (0.6 + 0.4 * deep));
 			swimmer.rotation = 0.15 * pitch;
 			fins.rotation = 0;
-			wake.position.set(x - 18 * scale, water);
-			wake.width = 174 * scale;
+			// The ripple marks where the body meets the water. On the way
+			// ashore that point slides back along the belly to the hind
+			// flippers, then the ripple fades as they come out.
+			var lean = 1.24 * (1 - ashore);
+			var belly = 40 - 30 * Math.min(1, 2 * ashore);
+			var along =
+				ashore === 0
+					? 18
+					: lean < 0.1
+						? 200
+						: Math.min(
+								200,
+								((33 * ashore - depth) / landScale + 4 * (1 - ashore) + belly * Math.cos(lean)) /
+									Math.sin(lean)
+							);
+			wake.position.set(
+				x +
+					2 * scale +
+					landScale * (24 * (1 - ashore) - along * Math.cos(lean) - belly * Math.sin(lean)),
+				water
+			);
+			wake.width = 174 * scale * (1 - 0.35 * between(along, 90, 150));
 			wake.height = 17 * scale;
-			wake.alpha = (1 - ashore) * (1 - 0.94 * deep);
+			wake.alpha = (1 - ease(between(along, 150, 200))) * (1 - 0.94 * deep);
 		}
 		/** @param {number} done */
 		function place(done) {
-			var slot = trail.place(done, 0);
-			slot.scale.set(1);
-			slot.y = water;
+			swell(trail.place(done, 0), 0);
 			drip.visible = false;
 			for (var j = 0; j < spray.length; j++) spray[j].visible = false;
 			cast.eye.look(1, 0.6);
@@ -378,8 +410,7 @@
 				);
 				fins.rotation = 0.18 * Math.sin((t - dive) * 0.013);
 				slot.visible = t < pop;
-				slot.y = water - 12 * pulse(t, pop - 146, pop, pop + 5);
-				slot.scale.set(1 - 0.1 * pulse(t, 2330, pop, 2500), 1 + 0.09 * pulse(t, 2330, pop, 2500));
+				swell(slot, pulse(t, 2330, pop, 2500));
 				var f = between(t, pop, pop + 655);
 				for (var j = 0; j < spray.length; j++) {
 					var bead = spray[j];

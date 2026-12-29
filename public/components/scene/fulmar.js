@@ -53,7 +53,7 @@
 		return stage.sprite(
 			home,
 			stage.paint(210, 36, 105, 18, function (b) {
-				b.dot(0, 0, 99, 13, 'rgba(34,34,57,.54)');
+				b.dot(6, 0, 93, 13, 'rgba(34,34,57,.54)');
 			}),
 			784,
 			366
@@ -217,19 +217,38 @@
 
 	// The camera travels with the bird. Keep the horizon level and run the
 	// water past at different speeds, including during the count and hold.
-	/** @param {PixiStage} stage @param {PIXI.Container} parent @param {number} y @param {number} speed @param {Piece} piece */
-	function current(stage, parent, y, speed, piece) {
+	/** @param {PixiStage} stage @param {PIXI.Container} parent @param {number} y @param {number} speed @param {Piece} piece @param {Piece} [dusk] */
+	function current(stage, parent, y, speed, piece, dusk) {
 		var pair = stage.group(parent, 0, y);
 		stage.sprite(pair, piece);
 		stage.sprite(pair, piece, 960);
+		var shade = stage.group(pair);
+		if (dusk) {
+			stage.sprite(shade, dusk);
+			stage.sprite(shade, dusk, 960);
+		}
 		stage.root.on('pose', function (/** @type {SceneMoment} */ a) {
 			pair.x = -Math.floor((a.seconds * speed) % 960);
+			shade.alpha = a.night;
+			shade.visible = !!dusk && a.night > 0;
+		});
+	}
+
+	// The night wash over the foreground is thin this far up the screen,
+	// while the sea behind turns navy. A second coat inside the same
+	// outline lets the upper swells darken with it.
+	/** @param {PixiStage} stage @param {number} h @param {number} y @param {string} outline @param {number} strength */
+	function dusk(stage, h, y, outline, strength) {
+		return stage.paint(960, h, 0, y, function (b) {
+			b.path(outline, b.wash(20, h - y, ['rgba(26,31,84,' + strength + ')', 'rgba(26,31,84,0)']));
 		});
 	}
 
 	/** @param {PixiStage} stage */
 	function sea(stage) {
 		var water = stage.group(stage.world);
+		var far = 'M0 0C59 0 99-23 175-15S299 21 395 5S513-13 609-4S712 8 771-2S880 0 960 0V100H0Z',
+			near = 'M0 0C85 0 129 17 218 1S360-12 479 2S614 9 740-6S866 0 960 0V131H0Z';
 		current(
 			stage,
 			water,
@@ -237,16 +256,14 @@
 			104,
 			// The next swell always covers the sea below y = 427.
 			stage.paint(960, 102, 0, 32, function (b) {
-				b.path(
-					'M0 0C59 0 99-23 175-15S299 21 395 5S513-13 609-4S712 8 771-2S880 0 960 0V100H0Z',
-					b.wash(-16, 78, ['#5cbfc3', '#268ca4', '#17678e'])
-				);
+				b.path(far, b.wash(-16, 78, ['#5cbfc3', '#268ca4', '#17678e']));
 				b.path(
 					'M37 2Q143-26 226-3Q159-12 98 1ZM350 13Q426-7 529-5Q439-1 407 9ZM692 10L822-2Q773 11 692 10Z',
 					'#7cd2cf'
 				);
 				b.path('M78 10L157 6M164 5L183 6M496 2L569 6M760 3L803 0', null, '#a4e2d9', 2);
-			})
+			}),
+			dusk(stage, 102, 32, far, 0.46)
 		);
 		current(
 			stage,
@@ -254,10 +271,7 @@
 			399,
 			243,
 			stage.paint(960, 151, 0, 20, function (b) {
-				b.path(
-					'M0 0C85 0 129 17 218 1S360-12 479 2S614 9 740-6S866 0 960 0V131H0Z',
-					b.wash(-10, 119, ['#53c2c6', '#148bad', '#174c7b'])
-				);
+				b.path(near, b.wash(-10, 119, ['#53c2c6', '#148bad', '#174c7b']));
 				b.path(
 					'M0 7C115 7 123 23 233 5S362 0 475 8S615 17 736 0S862 7 960 7V50H0Z',
 					b.wash(0, 50, ['#2285a2', 'rgba(28,131,157,0)'])
@@ -271,7 +285,8 @@
 						i % 3 ? '#4aafbf' : '#91d7d6',
 						0.05 * Math.cos(i * 3)
 					);
-			})
+			}),
+			dusk(stage, 100, 20, near, 0.26)
 		);
 		return water;
 	}
@@ -472,7 +487,8 @@
 			bird.far.scale.y -= (0.04 - 0.08 * roll) * open;
 			bird.tail.rotation -= pitch * 0.44;
 			nod -= pitch * 0.55;
-			bird.gaze.look(1, 0.14 - 0.45 * pitch);
+			// Arrive at the standing gaze instead of snapping to it on touchdown.
+			bird.gaze.look(1, (0.14 - 0.45 * pitch) * open - 0.42 * landing);
 			reflection.x = x;
 			nearWater = (1 - between(low - y, 0, 63)) * open;
 		}

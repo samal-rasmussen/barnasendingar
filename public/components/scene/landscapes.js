@@ -3,7 +3,7 @@
  * One still shoreline per trip. Positions of lights and falling water are
  * local to the drawing so they stay with it when the story shifts the view.
  * @typedef {{cliffs:Piece, x:number, y:number, scaleX?:number, scaleY:number, distant?:Piece,
- *   lamps:number[][], boatX:number, maxMoonX?:number, fall?:{x:number,y:number,height:number}}} Landscape
+ *   lamps:number[][], boatX:number, minMoonX?:number, maxMoonX?:number, fall?:{x:number,y:number,height:number}}} Landscape
  */
 (function (window) {
 	'use strict';
@@ -30,6 +30,9 @@
 				'#517d90'
 			);
 		});
+		// The lamb's cottage stands in front of this slope. Roofs and the
+		// spire poking out around it would look like parts of the cottage.
+		var village = setting.village !== false;
 		var cliffs = paint(1060, 287, 0, 0, function (b) {
 			var p = b.path,
 				ctx = b.ctx;
@@ -133,7 +136,7 @@
 				'M843 176L903 154L921 152L949 135L1002 121L976 140L968 151L908 169Z M933 97L999 76L1060 75L1058 86L1011 83L973 93Z M797 146L844 133L881 120L851 135L841 146L803 152Z',
 				'#426f70'
 			);
-			p('M1060 89Q1004 146 933 159Q851 177 807 194L754 225L862 246L1060 264Z', '#4b866c');
+			p('M1060 89Q1004 146 933 159Q851 177 807 194L754 224L862 238L1060 262Z', '#4b866c');
 			p('M1060 115Q975 134 931 169Q847 177 763 219Q879 210 914 216L1060 198Z', '#96b95e');
 			p(
 				'M1060 151Q994 171 920 178L862 194L842 194L804 206Q881 188 942 194L1060 177ZM1060 188Q1014 184 972 194Q839 192 784 223L1060 235Z',
@@ -157,26 +160,29 @@
 				ctx.fillRect(-2, -6, 4, 7);
 				ctx.restore();
 			}
-			house(896, 184, 0.62, 1);
-			house(918, 181, 0.73, 0);
-			house(858, 198, 0.68, 0);
-			house(885, 205, 0.85, 4);
-			house(926, 205, 1, 2);
-			house(964, 211, 0.8, 0);
-			house(796, 224, 0.78, 3);
-			house(820, 219, 1, 1);
-			house(845, 225, 0.96, 4);
-			house(874, 229, 1.1, 2);
-			house(912, 231, 1.3, 0);
-			p('M932 233V199H945L962 208V233Z', '#ffefce');
-			p('M929 201L938 178L947 201ZM944 210L956 196H973L984 210Z', '#284e60');
-			p('M944 211H980V233H944Z', '#ead1a0');
-			ctx.fillStyle = '#415161';
-			for (var i = 0; i < 4; i++) ctx.fillRect(937 + 11 * i, 215, 4, 9);
+			if (village) {
+				house(896, 184, 0.62, 1);
+				house(918, 181, 0.73, 0);
+				house(858, 198, 0.68, 0);
+				house(885, 205, 0.85, 4);
+				house(926, 205, 1, 2);
+				house(796, 221.5, 0.78, 3);
+				house(820, 219, 1, 1);
+				house(845, 225, 0.96, 4);
+				house(874, 229, 1.1, 2);
+				house(912, 231, 1.3, 0);
+				p('M932 233V199H945L962 208V233Z', '#ffefce');
+				p('M929 201L938 178L947 201ZM944 210L956 196H973L984 210Z', '#284e60');
+				p('M944 210H980V233H944Z', '#ead1a0');
+				ctx.fillStyle = '#415161';
+				for (var i = 0; i < 4; i++) ctx.fillRect(937 + 11 * i, 215, 4, 9);
+			}
 			p('M725 220L769 218L874 230L981 232L1060 222V270L975 253L887 242L781 231Z', '#2e5962');
 			p('M726 220L783 218L828 226L884 227L970 231L1060 220V237L860 233Z', '#b2c865');
-			house(1004, 238, 1.1, 1);
-			house(1035, 237, 1, 4);
+			if (village) {
+				house(1004, 235, 1.1, 1);
+				house(1035, 234, 1, 4);
+			}
 			// Reflections below the foot of the cliffs.
 			b.path(
 				'M0 281L111 270L199 263L268 251L350 240L494 221L436 231L354 245L276 255L207 267L119 273L0 286Z',
@@ -196,7 +202,7 @@
 			[854, 194],
 			[880, 200],
 			[921, 199],
-			[790, 219],
+			[791, 217],
 			[815, 213],
 			[853, 220],
 			[867, 222],
@@ -211,8 +217,10 @@
 			x: setting.cliffX,
 			y: setting.water ? 52 : 47,
 			scaleY: setting.water ? 0.98 : 1,
-			lamps: houses,
+			lamps: village ? houses : [],
 			boatX: 555,
+			// The left headland climbs into the moon's part of the sky.
+			minMoonX: 455 + setting.cliffX,
 			fall: { x: 111, y: 113, height: 154 }
 		};
 	}
@@ -295,41 +303,33 @@
 				'M516 228L564 220L545 224L530 227ZM718 191L735 184L748 184L732 191ZM564 219L605 213L613 216L590 220Z',
 				'#73ab78'
 			);
-			// The upper houses sit further up the slope, above the church.
-			ctx.save();
-			ctx.translate(78, 9);
-			ctx.scale(0.87, 0.87);
-			p('M516 251V239L524 231L539 240V251Z', '#ce5e4e');
-			p('M512 241L524 228H536L546 241H531L524 234L518 241Z', '#386968');
-			p('M521 241h4v6h-4zM533 243h4v4h-4z', '#fff6db');
-			ctx.restore();
-			ctx.save();
-			ctx.translate(90, 3);
-			ctx.scale(0.86, 0.86);
-			p('M564 254V239L573 230L591 238V254Z', '#e6e4d9');
-			p('M561 239L573 225H584L595 239H580L573 231L567 239Z', '#b55046');
-			p('M571 235h4v5h-4zM583 241h4v5h-4z', '#506077');
-			ctx.restore();
-			ctx.save();
-			ctx.translate(112, 4);
-			ctx.scale(0.84, 0.84);
-			p('M670 246V231L679 222L697 231V246Z', '#3c495b');
-			p('M666 233L679 219H693L702 233H685L679 225L672 233Z', '#557b58');
-			p('M676 232h5v5h-5zM687 235h4v5h-4z', '#fff6db');
-			ctx.restore();
-			ctx.save();
-			ctx.translate(155, -2);
-			ctx.scale(0.79, 0.79);
-			p('M716 244V230L724 222L735 230V244Z', '#f7edda');
-			p('M712 232L724 219H733L741 232H730L724 225L718 232Z', '#c65348');
-			p('M722 231h4v7h-4z', '#506077');
-			ctx.restore();
 			p('M435 264Q489 227 584 219Q680 224 777 175Q773 216 743 240L627 271Z', '#90c280');
 			p('M467 252Q533 225 607 232Q676 237 767 205Q706 237 623 257Z', '#a3ce77');
 			p(
 				'M528 259L555 253L573 256L556 260ZM569 270L650 258L708 262L685 268ZM700 249L722 242L742 243L718 249Z',
 				'#75a675'
 			);
+			// The upper houses stand on their own terraces further up the
+			// slope, above the church. Each roof covers a gable and a side wall.
+			/**
+			 * @param {number} x @param {number} y @param {number} size
+			 * @param {string} wall @param {string} side @param {string} roof @param {string} pane
+			 */
+			function cottage(x, y, size, wall, side, roof, pane) {
+				ctx.save();
+				ctx.translate(x, y);
+				ctx.scale(size, size);
+				p('M-18 1L-8-1L20-1L27 1L4 3Z', '#75a675');
+				p('M-11 1V-11L-3-20L5-11V1Z', wall);
+				p('M5 1V-11H18V1Z', side);
+				p('M-14-10L-3-23H11L21-10H4L-3-18L-10-10Z', roof);
+				p('M-6-9h5v6h-5zM9-8h5v5h-5z', pane);
+				ctx.restore();
+			}
+			cottage(537, 226, 0.8, '#ce5e4e', '#aa4c46', '#386968', '#fff6db');
+			cottage(585, 219, 0.84, '#e6e4d9', '#c3c5c2', '#b55046', '#506077');
+			cottage(684, 209, 0.8, '#3c495b', '#2f3a4b', '#557b58', '#fff6db');
+			cottage(727, 190, 0.7, '#f7edda', '#d6ccb9', '#c65348', '#506077');
 			// White clapboard church with a copper-green spire.
 			p('M618 265V233H631V249H656V265Z', '#fff9e7');
 			p('M615 234L624 209L634 234ZM631 237H649L660 250H631Z', '#397376');
@@ -373,14 +373,15 @@
 			boatX: 316,
 			// Keep the lights clear of the sleeping puffin's letters.
 			scaleX: setting.bankScale ? 1.1 : 1,
+			minMoonX: setting.bankScale ? 355 : 0,
 			maxMoonX: 480,
 			lamps: [
-				[533, 221],
-				[544, 222],
-				[583, 207],
-				[682, 201],
-				[691, 203],
-				[728, 184],
+				[534, 221],
+				[546, 222],
+				[582, 214],
+				[681, 204],
+				[693, 205],
+				[725, 186],
 				[542, 250],
 				[550, 250],
 				[595, 257],
@@ -485,12 +486,12 @@
 				ctx.restore();
 			}
 			gable(18, 221, 0.86, '#f5ddad');
-			gable(61, 235, 0.72, '#b54f37');
+			gable(61, 228, 0.72, '#b54f37');
 			gable(108, 242, 0.65, '#2a4755');
 			p('M0 211Q71 241 139 240L184 257L243 271L0 289Z', '#669352');
 			gable(1, 262, 1.26, '#b44936');
 			gable(58, 264, 1.13, '#2b4352');
-			gable(108, 268, 0.81, '#fff1cb');
+			gable(108, 268, 0.81, '#f5ddad');
 			gable(150, 273, 0.96, '#984134');
 			p('M0 251Q66 262 120 265T239 277L267 288L190 292L0 311Z', '#305967');
 			p('M0 248L94 262L152 264L246 279L209 279L174 274L100 277L36 263L0 266Z', '#9eba56');
@@ -595,7 +596,7 @@
 			p('M222 167V163H248V167M235 160V165', null, '#485866', 1.4);
 			p('M195 203Q238 194 268 201L246 205L229 203Z', '#abc859');
 			p(
-				'M8 322L124 311M148 310L183 309M201 309L267 306M287 301L335 294M349 294H386M680 266H799M846 273H958',
+				'M8 322L124 311M148 310L183 309M201 309L267 306M287 301L335 294M349 294H386M680 266H799M846 267L958 274',
 				null,
 				'#cef2da',
 				2

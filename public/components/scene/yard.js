@@ -134,6 +134,44 @@
 				});
 			})
 		);
+		// The night wash over the meadow thins out towards the top of the
+		// screen, where the roof is. One flat silhouette, faded towards the
+		// footing, keeps overlapping shapes from darkening twice.
+		var dusk = sprite(
+			home,
+			paint(246, 196, 123, 181, function (b) {
+				var p = b.path,
+					ctx = b.ctx,
+					night = '#232261';
+				p('M-81-167H-51V-159H-55V-111H-77V-159H-81Z', night, night, 2.5);
+				p('M-108 0V-81L37-161L109-85V0Z', night, night, 3.4);
+				p('M-107-15H109L112 1H-110Z', night, night, 2);
+				p('M-116-85L-27-85L39-159L113-84', null, night, 12);
+				p(
+					'M-119-93L-68-152Q-59-165-43-164L40-170L115-92L106-95L39-159L-20-96L-27-94L-39-92L-54-95L-63-91L-84-95L-95-91Z',
+					night
+				);
+				p(
+					'M-65-159l-2-10m7 8l7-11M24-168l3-9m1 8l7-8M86-120l3-9m2 14l6-7M-109-99l-4-9M-71-98l-7-9M-31-98l6-16',
+					null,
+					night,
+					3.2
+				);
+				p('M-108-94l12-2 1 8 8-7 10 3 13-5 4 8 8-7 11 4 7-7', null, night, 3.9);
+				p(
+					'M-118-99Q-103-116-84-135L-92-124L-42-134L-50-128L-21-139L-34-122L-52-122L-72-110L-76-116Z',
+					night
+				);
+				p('M-112-100L-102-114M-78-137L-66-151M-23-142L-15-151', null, night, 3.4);
+				ctx.globalCompositeOperation = 'destination-in';
+				ctx.fillStyle = b.wash(-170, 0, ['rgba(0,0,0,.56)', 'rgba(0,0,0,.42)', 'rgba(0,0,0,.14)']);
+				ctx.fillRect(-123, -181, 246, 196);
+			})
+		);
+		stage.root.on('pose', function (/** @type {SceneMoment} */ a) {
+			dusk.alpha = a.night;
+			dusk.visible = a.night > 0;
+		});
 		sprite(
 			lights,
 			paint(244, 169, 122, 151, function (b) {

@@ -346,6 +346,26 @@ test('the sun travels down and right before disappearing behind the hills', asyn
 	expect((await at(2)).lit).toBe(false);
 });
 
+test('the fjord village makes way for the cottage in the lamb story', async ({ page }) => {
+	// Its roofs and spire would poke out around the cottage in front.
+	const villageLamps = async (scene: string) => {
+		await mount(page, scene, 3, 3, 0, { background: 1, flowers: 1 });
+		return page.evaluate(() => window.testParts('lamps')[0].children.length);
+	};
+	expect(await villageLamps('collie')).toBeGreaterThan(0);
+	expect(await villageLamps('lamb')).toBe(0);
+});
+
+test('the moon rises in open sky beside the headland', async ({ page }) => {
+	// The collie asks for a moon further left than the fjord's headland allows.
+	const moonX = async (background: number) => {
+		await mount(page, 'collie', 3, 3, 0, { background, flowers: 1 });
+		return page.evaluate(() => window.testParts('moon')[0].x);
+	};
+	expect(await moonX(1)).toBeGreaterThan(400);
+	expect(await moonX(3)).toBeLessThan(340);
+});
+
 test('the finished step matches reopening the next interlude, including a pan', async ({
 	page
 }) => {
@@ -682,6 +702,58 @@ test('the belly grows by one fish each step and waiting fish slide in', async ({
 	for (let i = 1; i < counts.length - 1; i++)
 		expect(counts[i].width).toBeGreaterThan(counts[i - 1].width);
 	expect(counts.at(-1)).toEqual(counts[0]);
+});
+
+test('the supper shadow has widened with the belly by the end of the step', async ({ page }) => {
+	await mount(page, 'fish', 3);
+	const widths = await page.evaluate(() => {
+		const trip = window.testScene;
+		const shadow = window.testParts('shadow')[0];
+		const last = window.BS.scene.stories.fish.timing.step - 1;
+		const at = (action: 'hold' | 'step' | 'rest', done: number, time: number) => {
+			trip.draw({ action, done, time });
+			return shadow.scale.x;
+		};
+		return [at('hold', 0, 0), at('step', 0, last), at('rest', 1, 0)];
+	});
+	expect(widths[1]).toBeGreaterThan(widths[0]);
+	expect(widths[1]).toBeCloseTo(widths[2], 3);
+});
+
+test('the puffin keeps its pupil inside the eye ring and its cheek crease on an open eye', async ({
+	page
+}) => {
+	await mount(page, 'fish', 3);
+	const eye = () =>
+		page.evaluate(() => {
+			const pupil = window.testParts('pupil')[0];
+			const disc = pupil.children[0] as PIXI.Sprite;
+			const rim = window.testParts('eye-rim')[0];
+			return {
+				glance: Math.abs(pupil.y),
+				// Room left between the pupil's painted box and the rim's.
+				room: Math.min(
+					(rim.width - disc.width) / 2 - Math.abs(pupil.x),
+					(rim.height - disc.height) / 2 - Math.abs(pupil.y)
+				),
+				rim: rim.visible,
+				crease: window.testParts('crease')[0].visible
+			};
+		});
+	// The widest glances follow the fish on the grass and then the toss.
+	for (const time of [500, 1290]) {
+		await page.evaluate((time) => {
+			const trip = window.testScene;
+			trip.seek(trip.timeline.start(0) + trip.timeline.hold + time);
+		}, time);
+		const open = await eye();
+		expect(open.glance).toBeGreaterThan(2);
+		expect(open.room).toBeGreaterThanOrEqual(0);
+		expect(open).toMatchObject({ rim: true, crease: true });
+	}
+	// From the eye's ring to the bill. On a sleeping face it would hang from the cheek.
+	await mount(page, 'fish', 3, 3);
+	expect(await eye()).toMatchObject({ rim: false, crease: false });
 });
 
 test('a fish turns nose down and follows the moving bill from either row', async ({ page }) => {
@@ -1038,6 +1110,30 @@ test.describe('bedtime', () => {
 		await page.clock.fastForward(25000);
 		expect(await calls(page)).toEqual(stopped);
 	});
+});
+
+test('the sleep letters keep their place beside the lamb and the hare on long trips', async ({
+	page
+}) => {
+	// Both sleepers change size or place as the trip grows.
+	for (const scene of ['lamb', 'hare']) {
+		const offsets = [];
+		for (const total of [1, 12]) {
+			await mount(page, scene, total, total);
+			offsets.push(
+				await page.evaluate(() => {
+					const letters = window.testParts('sleep')[0].getGlobalPosition();
+					const head = window.testParts('head')[0].getBounds();
+					return {
+						x: (letters.x - head.left) / head.width,
+						y: (letters.y - head.top) / head.height
+					};
+				})
+			);
+		}
+		expect(offsets[1].x, scene).toBeCloseTo(offsets[0].x, 1);
+		expect(offsets[1].y, scene).toBeCloseTo(offsets[0].y, 1);
+	}
 });
 
 test('its sounds are real Web Audio, and quiet', async ({ page }) => {

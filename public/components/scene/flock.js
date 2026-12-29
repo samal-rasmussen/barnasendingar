@@ -18,44 +18,56 @@
 		var warm = pie ? '#f7d99f' : brown ? '#c96b34' : '#cecad1';
 		var deep = pie ? '#bd8158' : brown ? '#864030' : '#858499';
 		var face = BS.scene.sheepHead(paint, colour);
-		var coat = paint(124, 104, 63, 53, function (b) {
+		// Faroese ewes carry a long outer coat that hangs from the spine in
+		// straight locks, and ends in a ragged hem at about the knees.
+		var coat = paint(132, 108, 66, 53, function (b) {
+			var top = 'M-57-14Q-58-30-45-35L-43-39Q-38-36-31-38Q-20-42-8-40L-5-44Q0-40 7-41';
+			var rump = 'Q-61 8-60 0Q-61-8-57-14Z';
 			var fleece =
-				'M-54-9Q-53-27-41-31Q-37-41-24-40Q-14-47-4-43Q9-48 19-42Q36-45 43-33Q55-31 54-14Q62-3 54 6Q55 23 45 30L43 25Q39 38 23 40L26 34Q14 43 1 39L4 35Q-10 44-25 37L-22 33Q-35 38-46 32L-42 28Q-51 32-58 27Q-52 21-55 11Q-60 1-54-9Z';
-			b.path(fleece, b.wash(-43, 42, [light, light, warm, warm, deep]));
+				top +
+				'Q22-43 34-36Q46-31 52-17Q58-4 55 10Q57 24 51 34Q49 28 45 24Q46 37 38 45Q36 36 32 30Q33 40 27 44Q25 38 22 33Q23 43 14 50Q12 40 8 32Q8 41 2 45Q0 38-4 31Q-4 42-13 49Q-15 40-19 33Q-20 41-27 44Q-29 37-32 31Q-33 41-42 48Q-44 38-46 30Q-48 38-55 42Q-60 34-60 22' +
+				rump;
+			b.path(fleece, b.wash(-43, 50, [light, light, warm, warm, deep]));
 			var saddle = pie
 				? ['#876153', '#61434a', '#392f3e']
 				: brown
 					? ['#e88644', '#ad522f', '#81352a']
 					: ['#a3a1b0', '#726f86', '#55546c'];
+			// The pale under-fleece lies in the shade of the outer coat.
 			b.path(
-				'M-54-9Q-53-27-41-31Q-37-41-24-40Q-14-47-4-43Q9-48 19-42Q5-31 12-22Q10-12 1-10Q3 4-9 8Q-13 19-27 21L-23 13Q-34 23-47 22Q-42 15-49 8Q-61 8-54-9Z',
-				b.wash(-40, 25, saddle)
+				'M13-12Q17 6 11 23Q9 15 5 10Q6 22-3 33Q-6 23-9 17Q-10 27-15 31Q-18 23-21 19Q-23 30-31 39Q-34 28-37 21Q-40 31-46 35Q-48 28-50 22L-52 10Z',
+				deep
 			);
 			b.path(
-				'M-47-24Q-20-34-28-9Q-34 9-44 11Q-36 2-42-6Q-48-11-47-24M-28-33Q-11-45-7-33Q-16-32-18-22Q-19-16-24-13Q-19-29-28-33',
-				saddle[0]
+				top +
+					'Q19-30 14-14Q17 2 10 16Q8 9 4 4Q5 16-4 26Q-6 17-10 11Q-10 21-16 24Q-18 17-22 13Q-23 24-32 32Q-34 22-38 15Q-40 25-47 28Q-48 22-50 17Q-52 26-58 30Q-60 27-60 22' +
+					rump,
+				b.wash(-40, 32, saddle)
 			);
+			// Sun-bleached strands fall from the spine and part into locks.
 			b.path(
-				'M-38-21q8 5 0 18t3 17M-22-9q2 13-8 18M-13-29q9 9-1 20M-5-3q2 9-7 14',
+				'M-46-30q-7 16-3 30t0 22M-30-34q-6 16-2 32t-1 26M-15-37q-5 14-2 30t0 22M-1-38q-5 16-1 32t-2 24M9-34q4 14 2 26t-1 16',
 				null,
-				'rgba(255,223,184,.42)',
-				2.6
+				'rgba(255,223,184,.4)',
+				2.4
 			);
 			b.path(
-				'M-16 21Q-2 14-3 3Q14-1 10-16Q14-28 22-30Q17-19 24-8Q29 4 16 16Q24 5 17-4Q15 6 6 14Q9 23-3 30L-2 22Q-9 28-16 21',
-				warm
+				'M-38 15q3-12 0-24M-22 13q3-14 0-28M-10 11q3-12 1-26M4 4q3-10 1-22',
+				null,
+				saddle[2],
+				1.9
 			);
 			b.path(
-				'M-1 14Q9 6 9-6M17 30Q32 16 26 5M36 20Q46 16 43 5M-35 29Q-23 29-19 21M-14 33Q-6 31-5 25M2 35Q11 32 13 23',
+				'M45 24q5-14 1-30M32 30q5-16 1-34M24-34q8 16 3 34M22 33q3-8 1-14M8 32q2-5 1-9M-4 31q2-4 1-7M-19 33q2-4 1-6M-32 31q2-4 1-7M-46 30q1-3 0-5',
 				null,
 				deep,
-				2.2
+				2
 			);
 			b.path(
-				'M-42-25Q-39-36-29-35M-23-37Q-15-43-6-38M11-32q6-9 15-5M-4 11Q4 4 4-6M10 25Q18 16 15 10M31 26q7-4 8-11',
+				'M39 39q5-16 2-36M27 39q3-10 2-20M41-29q8 14 7 32M14 44q2-7 1-12',
 				null,
-				'rgba(255,245,216,.68)',
-				2.6
+				'rgba(255,250,228,.75)',
+				2.4
 			);
 			b.path(fleece, null, ink, 2.9);
 		});
@@ -79,13 +91,19 @@
 			b.dot(3, -4, 4, 4, '#fff');
 			b.dot(-3, 5, 1.7, 1.7, '#ffe1bf');
 		});
-		var ruff = paint(61, 71, 33, 35, function (b) {
+		// The mane hangs over the chest in the same pointed locks.
+		var ruff = paint(61, 75, 33, 35, function (b) {
 			b.path(
-				'M-30-10Q-30-31-6-32Q11-31 21-16Q28 2 20 24L16 17L11 32L6 26Q-1 36-9 32L-3 20L-12 25Q-2 9-13 4L-25-3',
+				'M-30-10Q-30-31-6-32Q11-31 21-16Q28 0 24 16Q23 26 17 32Q17 25 14 20Q13 31 5 37Q5 29 3 24Q0 32-8 34Q-6 27-6 21Q-9 27-15 27Q-6 12-14 4L-25-3Z',
 				b.wash(-30, 35, [light, light, warm, deep])
 			);
-			b.path('M19-14Q28 5 20 24L16 17L11 32L6 26Q2 33-6 34', null, ink, 2.6);
-			b.path('M-19-14Q-4-9-11 6M-4 3Q4 9-2 17M9 12Q14 18 9 23', null, deep, 1.9);
+			b.path(
+				'M19-14Q28 0 24 16Q23 26 17 32Q17 25 14 20Q13 31 5 37Q5 29 3 24Q0 32-8 34',
+				null,
+				ink,
+				2.6
+			);
+			b.path('M-19-14q12 6 8 22M-2-8q8 12 4 28M10-10q8 12 4 26', null, deep, 1.9);
 		});
 		return {
 			coat: coat,
@@ -225,7 +243,7 @@
 			);
 		}
 		var wall = stage.detail(216, 225, 6, 210, stonework, 'fold');
-		stage.sprite(stage.background, wall, 573, 333, 0.39).width = 167;
+		stage.sprite(stage.background, wall, 573, 333, 0.33).width = 167;
 		stage.sprite(
 			stage.background,
 			stage.paint(366, 61, 0, 0, function (b) {

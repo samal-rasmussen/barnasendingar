@@ -21,11 +21,11 @@
 		var eye = stage.group(parent, x, y, 'eye');
 		eye.scale.set(size);
 		var lids = stage.frames(eye, [
-			stage.detail(31, 32, 15, 16, function (b) {
+			stage.detail(32, 32, 16, 16, function (b) {
 				b.dot(0, 0, 13.4, 14, '#422c3b');
 				b.dot(0, 0.9, 11.6, 12, '#fff9e0');
 			}),
-			stage.detail(31, 32, 15, 16, function (b) {
+			stage.detail(32, 32, 16, 16, function (b) {
 				b.path('M-13-3Q-3 10 13-3Q3 15-13-3', '#382436', '#382436', 2.6);
 				b.path('M-12-3l-2-2', null, '#382436', 2.5);
 				if (lidColour) b.path('M-12-3Q-1 10 12-3', null, lidColour, 2.4);

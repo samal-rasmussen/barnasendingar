@@ -41,8 +41,10 @@
 				'M16 8Q23-2 34-3Q50-6 55 3Q61 14 48 21Q38 25 16 17L9 14Z',
 				b.wash(0, 23, [light, light, wool])
 			);
+			// The shade under the jaw follows the profile, so that none of
+			// it hangs below the outline.
 			p(
-				'M-28 1L-32 8L-28 8L-32 15Q-25 15-20 11Q-10 19 3 19L-1 16Q5 16 13 11L9 17L23 21L3 22Q-17 23-29 14Z',
+				'M3 20Q-14 20-22 12Q-27.6 10.4-30.6 5.9Q-24 8-20 11Q-10 16 3 18L-1 15Q5 16 13 11L9 17L23 21L23 23.6Z',
 				shade
 			);
 			p('M-29-2L-24 4M-22 3L-17 7M-19 0L-14 4', null, mid, 1.9);
@@ -100,40 +102,52 @@
 		var shadow = paint(168, 24, 84, 12, function (b) {
 			b.dot(0, 0, 82, 11, '#30592c');
 		});
-		var coat = paint(152, 127, 78, 63, function (b) {
+		// The same shaggy coat as the collie's ewes. Long locks hang from the
+		// spine and end in a ragged hem at about the knees.
+		var coat = paint(152, 131, 78, 63, function (b) {
 			var p = b.path;
+			var top = 'M-66-8Q-70-30-52-38L-50-42Q-44-41-38-44Q-22-54-4-52';
+			var back = 'L-1-56Q4-53 10-54Q30-54 44-44Q58-36 62-20Q70-6 65 8';
+			var rump = 'Q-69 21-68 12Q-74 2-66-8Z';
 			var fleece =
-				'M-65-10Q-72-30-54-35Q-52-51-32-49Q-20-62-5-52Q14-62 29-48Q50-50 52-32Q72-26 64-5Q76 12 59 24Q60 44 38 43Q25 60 7 50Q-7 62-25 50Q-43 57-50 40Q-69 40-66 22Q-82 6-65-10Z';
-			p(fleece, b.wash(-50, 55, ['#fffbea', '#fff7de', '#ffe5bc', '#efb57e']));
+				top +
+				back +
+				'Q67 22 61 34Q59 28 56 24Q57 40 49 48Q47 40 43 34Q44 46 37 52Q35 45 32 39Q33 52 23 60Q21 50 17 41Q16 50 10 55Q8 47 4 40Q4 52-6 60Q-8 50-12 41Q-13 49-20 54Q-22 46-26 39Q-27 50-36 58Q-38 48-42 39Q-44 46-51 51Q-53 44-56 37Q-59 44-66 47Q-70 38-72 28' +
+				rump;
+			p(fleece, b.wash(-50, 62, ['#fffbea', '#fff7de', '#ffe5bc', '#efb57e']));
+			// A piebald saddle. Its locks part over the pale under-fleece,
+			// which lies in their shade.
+			var saddle =
+				top +
+				'Q-10-42-6-30Q-3-14-9 0Q-11-7-15-11Q-14 4-23 14Q-25 5-29 0Q-30 12-37 17Q-39 9-43 5Q-44 17-54 25Q-56 16-59 11Q-62 18-69 20L-68 12Q-74 2-66-8Z';
+			b.ctx.save();
+			b.ctx.translate(3, 7);
+			p(saddle, '#e9b684');
+			b.ctx.restore();
+			p(saddle, b.wash(-50, 24, ['#866052', '#63454a', '#483945']));
 			p(
-				'M-62-12Q-67-30-50-33Q-47-49-30-44Q-19-58-5-48Q15-58 26-42Q50-44 48-24Q68-17 58 0Q60 21 40 16Q40 32 20 31Q10 48-10 35Q-27 46-33 29Q-52 34-51 17Q-70 12-62-12',
-				'#fff9e3'
+				'M-53-34q-6 14-3 27t0 16M-37-40q-5 14-2 28t-1 18M-21-46q-5 14-2 28t0 16',
+				null,
+				'rgba(255,223,184,.4)',
+				2.6
 			);
+			p('M-43 5q3-10 1-20M-29 0q3-12 1-24M-15-11q3-10 1-20', null, '#3d3040', 2.1);
+			// Sun-bleached strands fall from the spine and part into locks.
 			p(
-				'M-39 14Q-38 23-29 20M-12 26Q-3 34 3 24M20 37Q31 38 31 29M-49 30Q-57 31-57 23',
+				'M8-49q5 16 2 32t-1 26M24-48q6 16 3 32t-1 24M41-40q6 14 4 28t-1 18M55-26q5 12 3 24',
 				null,
 				'#ebc395',
-				3.2
-			);
-			p('M-34 28Q-31 32-25 29', null, '#fff', 4.4);
-			// A piebald saddle. Follow the silhouette of the locks at the back,
-			// then break up the edge of the dark fleece as it meets the flank.
-			p(
-				'M-65-10Q-72-30-54-35Q-52-51-32-49Q-20-62-5-52Q-14-45-9-36Q-4-20-18-17Q-16-3-29-1Q-38 2-38 13Q-44 23-55 19Q-54 30-66 25L-66 22Q-82 6-65-10Z',
-				b.wash(-48, 26, ['#866052', '#63454a', '#483945'])
+				2.5
 			);
 			p(
-				'M-63-13Q-67-28-51-32Q-48-49-30-46Q-21-56-10-51Q-20-49-23-40Q-36-44-42-27Q-56-24-63-13',
-				'#a77a60'
-			);
-			p(
-				'M-48-14Q-54-23-40-25M-33-33Q-24-38-22-29M-66 7Q-64 1-58 1M-53 4Q-50 12-43 6',
+				'M49 48q4-10 2-20M23 60q4-12 2-24M10 55q2-6 1-10M-6 60q3-10 1-20M-20 54q2-6 1-10M-36 58q3-10 1-18M-51 51q2-6 1-10',
 				null,
-				'#9a6c59',
-				3.2
+				'#d99a63',
+				2.2
 			);
-			p('M-22-3Q-15-8-9-1Q-2 1-6 9Q-10 17-18 13Q-28 15-28 6Q-29 0-22-3Z', '#745052');
-			p('M-24 6Q-25 1-20 1', null, '#ac7760', 2.5);
+			p('M37 52q4-12 2-26M-12 41q-2-8 1-14M-56 37q-1-5 1-9', null, '#fffdf2', 2.4);
+			p('M-12 14Q-5 9 1 16Q7 19 4 27Q2 32-4 36Q-4 31-7 30Q-17 32-18 23Q-19 17-12 14Z', '#745052');
+			p('M-11 22q-1-5 4-5', null, '#ac7760', 2.5);
 			p(fleece, null, cocoa, 3.7);
 		});
 		var tail = paint(42, 44, 37, 29, function (b) {

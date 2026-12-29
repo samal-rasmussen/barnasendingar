@@ -34,7 +34,7 @@
 			b.path('M-31-12L-11-6H29L20 0H-19Z', '#b14733', '#314966', 2);
 			b.path('M-2-55V-13H-28ZM3-49L24-15L4-13Z', '#fff9dc');
 			b.path('M0-8V-58L13-54L0-50', '#db5240', '#714836', 1.7);
-			b.path('M-31 1H32M-20-7H22', null, '#fff5c5', 2);
+			b.path('M-31 1H31M-20-7H22', null, '#fff5c5', 2);
 		});
 		var ripple = paint(38, 6, 19, 3, function (b) {
 			b.dot(0, 0, 18, 1.3, '#fffbdd');

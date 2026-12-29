@@ -138,7 +138,7 @@
 			})
 		]);
 		lids.name = 'eyelids';
-		var gaze = group(eye);
+		var gaze = group(eye, 0, 0, 'pupil');
 		sprite(
 			gaze,
 			paint(22, 24, 11, 12, function (b) {
@@ -148,6 +148,19 @@
 				b.dot(-3.6, 2.9, 1.73, 1.73, '#fffbd7');
 			})
 		);
+		// The rim lies over the pupil, so that a glance never breaks the ring.
+		var rim = sprite(
+			eye,
+			paint(28, 30, 14, 15, function (b) {
+				b.path(
+					'M-11.65 0A11.65 12.6 0 1 0 11.65 0A11.65 12.6 0 1 0-11.65 0Z',
+					null,
+					'#ce5634',
+					1.7
+				);
+			})
+		);
+		rim.name = 'eye-rim';
 		var grip = group(head, 60, -3);
 		var fish = group(grip, 0, 0, 'catch');
 		if (catchFish) {
@@ -171,6 +184,15 @@
 				b.path('M12 0H21L20 12L13 13Z', '#ffb73a');
 			})
 		);
+		// The crease runs from the open eye's ring to the rosette. On a shut
+		// eye it would hang from the cheek.
+		var crease = sprite(
+			head,
+			paint(24, 17, -22, 14, function (b) {
+				b.path('M25-11Q29 0 42-5', null, '#81323b', 3.3);
+			})
+		);
+		crease.name = 'crease';
 		sprite(
 			head,
 			paint(69, 53, -20, 39, function (b) {
@@ -184,20 +206,24 @@
 				b.path('M48-31L56-30Q62-22 60-9L52-8Q55-22 48-31Z', '#ffd75b');
 				b.path('M62-24Q68-22 72-17', null, '#ffd36e', 3.2);
 				b.path('M64-20Q66-16 66-11', null, '#db532b', 1.65);
-				b.path('M25-11Q29 0 42-5', null, '#81323b', 3.3);
 				b.dot(36, -3, 5.3, 5.3, '#ffae27');
 				b.dot(35, -5, 2.3, 1.8, '#ffe979');
 			})
 		);
 		var happy = false;
 		stage.root.on('pose', function (/** @type {SceneMoment} */ a) {
-			var inhale = catchFish || a.frame.action === 'settle' ? a.breath : 0;
+			// The supper story holds its breath until bedtime, then eases in.
+			var inhale = catchFish
+				? a.breath
+				: a.frame.action === 'settle'
+					? a.breath * Math.min(1, 10 * a.settled)
+					: 0;
 			breath.scale.set(1 + 0.016 * inhale, 1 + 0.046 * inhale);
 			head.y = -6 * a.peek;
 			head.rotation = -0.17 * a.peek;
 			var shut = (a.shut || (!happy && a.blink > 0.69)) && a.peek < 0.18;
 			lids.gotoAndStop(shut ? 1 : happy ? 2 : 0);
-			gaze.visible = lids.currentFrame === 0;
+			gaze.visible = rim.visible = crease.visible = lids.currentFrame === 0;
 			eye.scale.y = !gaze.visible ? 1 : a.peek > 0 ? 0.55 + 0.4 * a.peek : 1 - 0.94 * a.blink;
 		});
 		var stride = 32;
@@ -297,7 +323,8 @@
 			);
 			moveTo(primaries, -27, 25, spread * (0.76 + 0.24 * flight), pose.wrist || 0);
 			moveTo(neck, neckX, neckY, 1, nod);
-			moveTo(gaze, 1.6 * Math.abs(look), 3 * look);
+			var glance = Math.max(-0.8, Math.min(0.8, look));
+			moveTo(gaze, 1.6 * Math.abs(glance), 3 * glance);
 			moveTo(jaw, 36, -7, 1, 32 * (pose.gape || 0));
 			if (catchFish) {
 				var left = pose.catchLeft === undefined ? 1 : pose.catchLeft;
