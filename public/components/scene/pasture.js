@@ -1,7 +1,7 @@
 // @ts-check
 /**
- * @typedef {{cloud:Piece, cliffs:Piece, boat:Piece, ripple:Piece, gull:Piece}} CoastPieces
- * @typedef {{field:Piece, wall:Piece, bank:Piece, bunches:Piece[]}} MeadowPieces
+ * @typedef {{cloud:Piece, boat:Piece, ripple:Piece, gull:Piece}} CoastPieces
+ * @typedef {{field:Piece, wall:Piece, bank:Piece}} MeadowPieces
  */
 (function (window) {
 	'use strict';
@@ -30,155 +30,6 @@
 				'#fffce8'
 			);
 		});
-		// The two sides of the sound slide more slowly than the pasture.
-		var cliffs = paint(1060, 282, 0, 0, function (b) {
-			var p = b.path,
-				ctx = b.ctx;
-			// The far shoulder of the valley is in haze. Each nearer spur
-			// hides the foot of the last, right down to the water.
-			var ridge =
-				'M0 2Q42 13 110 16L153 14Q164 16 166 21L170 33L214 40L249 43L260 58L290 64L304 75L363 87Q370 88 375 101Q383 111 410 117L441 127L455 145';
-			p(
-				ridge + 'L466 147L474 168L489 179L492 195L501 208L501 217L385 232L0 276Z',
-				b.wash(60, 230, ['#679286', '#4b7e80', '#406e81'])
-			);
-			p(
-				ridge +
-					'L466 147L474 168L489 179Q459 160 428 155L411 145Q359 132 325 127L276 109L173 98L94 54Z',
-				'#86ac69'
-			);
-			p(ridge + 'Q431 131 399 127L363 114L357 103L286 89L256 72L202 57L178 56L150 39Z', '#bdd273');
-			p(
-				'M153 14Q164 16 166 21L170 33L195 38L213 39L249 43L252 48L216 45L206 47L187 42L154 39L144 32L139 26L150 29ZM263 78L312 84L339 89L362 92L368 91L375 101L362 98L355 96L320 91L312 88ZM310 113L387 124L401 132L356 125ZM375 158L428 163L444 166L462 182L439 176Z',
-				'#4c7970'
-			);
-			// A grassy bench over broken horizontal shelves of basalt.
-			var spur =
-				'M0 52L167 67L211 77L246 79L264 89L283 115L331 125L346 139L397 151L402 168L422 173L427 194L454 217';
-			p(spur + 'L450 225L273 247L0 275Z', '#385f73');
-			p(spur + 'Q390 197 363 170L304 158L250 130Z', '#578e72');
-			p(
-				'M206 103L260 111L283 115L331 125L346 139L397 151L402 168L383 157L335 150L319 142L289 136L295 144L265 129ZM354 175L395 184L411 192L382 184ZM382 205L415 209L428 215L404 214Z',
-				'#466d71'
-			);
-			var ledge = 'M0 8Q52 20 112 20Q144 22 164 45L177 63L209 72Q233 94 265 107';
-			p(
-				ledge +
-					'L285 117L297 137L332 147L345 171L363 179L365 201L386 224L388 234L351 238L297 240L269 251L222 253L198 261L120 268L100 265L69 274L0 279Z',
-				b.wash(80, 277, ['#476a73', '#30556b', '#264962'])
-			);
-			p(
-				ledge +
-					'L285 117L297 137L332 147L345 171Q296 152 264 151L244 144Q185 135 143 116L96 108L80 112L24 107L0 113Z',
-				'#609362'
-			);
-			p(ledge + 'Q230 102 201 87L144 72L108 58Q63 51 0 48Z', '#85b15f');
-			p(
-				'M0 33Q61 41 99 41L136 51L158 53L170 68L209 78L222 93L196 84L160 79L150 68L112 63L67 55L11 55L0 59ZM0 82L76 74L98 77L82 81L43 82ZM139 94L171 96L190 103L240 111L251 121L211 112L187 111L171 104Z',
-				'#406f66'
-			);
-			p(
-				'M0 95Q49 81 93 85L122 89Q166 95 203 117L249 126L273 140L315 148L325 156L266 147L207 142L149 124L84 116L0 128Z',
-				'#72a559'
-			);
-			p(
-				'M0 109L52 99L73 101L110 96L151 104L192 119L225 135L265 140L298 153L331 158L351 176L310 165L254 161L202 150L170 150L113 137L53 136L0 144Z',
-				'#35576a'
-			);
-			p(
-				'M0 109Q40 94 75 95L110 91L151 99Q175 105 192 119L226 132L266 138L293 150L241 140L204 138L189 129L159 119L121 109L91 105L55 112L30 109Z',
-				'#95bc61'
-			);
-			p(
-				'M0 148L49 141L87 143L107 139L142 141Q168 152 197 158L252 162L281 170L303 169L350 183L315 177L277 179L254 175L211 173L205 171L192 172L172 167L157 158L122 151L98 151L67 159L59 156L53 159L0 158Z',
-				'#528371'
-			);
-			p(
-				'M0 168L47 166L74 160L91 163L49 171L23 170ZM136 175L162 181L176 190L193 193L201 190L230 202L260 200L272 203L292 202L311 208L272 206L211 211L189 201L161 199L158 192L145 189ZM212 178L261 184L298 182L341 193L362 195L365 201L329 199L299 189L263 191ZM8 207L45 202L63 205L97 198L85 207L63 212L31 209ZM51 237L75 228L101 229L84 235ZM166 237L220 225L250 227L281 224L253 231L205 230Z',
-				'#426979'
-			);
-			p(
-				'M0 217L51 214L53 226L37 233L33 256L55 254L73 248L81 252L100 253L102 265L69 274L0 279ZM129 256L143 246L166 245L171 250L195 248L210 243L221 253L198 261L121 268ZM235 251L263 239L293 238L269 251Z',
-				'#203f57'
-			);
-			// The stream turns over two turf lips before the long drop.
-			p(
-				'M182 81Q169 87 143 86L128 89L143 91Q113 94 115 110L113 124Q119 131 116 139L115 157Q115 223 122 265L95 267Q108 219 107 157L111 135L106 125L110 97L131 91L121 89L139 85Z',
-				'#8ad1d8'
-			);
-			p(
-				'M182 81L163 86L139 86L126 89L142 91Q112 95 113 101L111 122Q117 132 114 140L112 154Q112 228 117 261L101 264Q109 220 109 155Q115 132 108 125L111 97L134 91L121 89L139 85Z',
-				'#d2f3e2'
-			);
-			p(
-				'M112 99L110 124L115 133L110 169L111 155L112 211L114 256L107 259L110 203L109 167L113 134L108 125Z',
-				'#fffbe0'
-			);
-			b.dot(108, 267, 30, 3.3, '#87d5da');
-			b.dot(108, 266, 19, 2, '#e2f6d8');
-			p('M89 265Q91 259 98 260Q99 252 108 256Q119 249 120 259Q126 257 130 264Z', '#b2e8e0');
-			// The sun catches the grassy treads on the village side of the sound.
-			var slope =
-				'M1060 0Q1017 5 978 23L928 28L913 34L909 46L891 55L881 75Q862 92 822 97L802 106L795 125L771 144L751 150L740 169L710 188L702 205';
-			p(slope + 'L704 220L868 237L1060 252Z', '#3b6977');
-			p(slope + 'Q780 176 826 171L918 148L1060 138Z', '#7eaa65');
-			p(
-				slope + 'Q719 183 760 167L784 148L816 137L828 119Q897 94 917 69L934 48L1012 32Z',
-				'#bfd373'
-			);
-			p(
-				'M892 81L923 54L965 52L1012 38L1054 38L1006 49L974 58L939 59L913 76ZM799 148L838 126L858 109L894 104L929 86L974 82L1060 63L1038 82L962 95L948 93L911 102L885 117L861 123L846 136ZM713 205L792 178L841 169L866 152L912 143L946 126L1060 99L1058 141L906 167L798 190Z',
-				'#508771'
-			);
-			p(
-				'M843 176L903 154L921 152L949 135L1002 121L976 140L968 151L908 169Z M933 97L999 76L1060 75L1058 86L1011 83L973 93Z M797 146L844 133L881 120L851 135L841 146L803 152Z',
-				'#426f70'
-			);
-			p('M1060 89Q1004 146 933 159Q851 177 807 194L754 225L862 246L1060 264Z', '#4b866c');
-			p('M1060 115Q975 134 931 169Q847 177 763 219Q879 210 914 216L1060 198Z', '#96b95e');
-			p(
-				'M1060 151Q994 171 920 178L862 194L842 194L804 206Q881 188 942 194L1060 177ZM1060 188Q1014 184 972 194Q839 192 784 223L1060 235Z',
-				'#70a254'
-			);
-			// Tiny turf roofs and the church by the landing stage.
-			var colours = ['#f7dec1', '#bd523c', '#ffbc58', '#fff2cf', '#314c61'];
-			/** @param {number} left @param {number} top @param {number} size @param {number} n */
-			function house(left, top, size, n) {
-				ctx.save();
-				ctx.translate(left, top);
-				ctx.scale(size, size);
-				p('M-10 1V-10L-3-18L4-10V1Z', colours[n % 5]);
-				p('M4 1V-10H16V1Z', n % 2 ? '#884c3f' : '#83745f');
-				p('M-13-9L-3-20H10L19-9H3L-3-16L-10-9Z', n % 3 ? '#2d5361' : '#ae4536');
-				ctx.fillStyle = '#fff8b7';
-				ctx.fillRect(-8, -8, 3, 4);
-				ctx.fillRect(7, -8, 3, 4);
-				ctx.fillRect(12, -8, 2, 4);
-				ctx.fillStyle = '#4c4e4a';
-				ctx.fillRect(-2, -6, 4, 7);
-				ctx.restore();
-			}
-			house(896, 184, 0.62, 1);
-			house(918, 181, 0.73, 0);
-			house(858, 198, 0.68, 0);
-			house(885, 205, 0.85, 4);
-			house(926, 205, 1, 2);
-			house(964, 211, 0.8, 0);
-			house(796, 224, 0.78, 3);
-			house(820, 219, 1, 1);
-			house(845, 225, 0.96, 4);
-			house(874, 229, 1.1, 2);
-			house(912, 231, 1.3, 0);
-			p('M932 233V199H945L962 208V233Z', '#ffefce');
-			p('M929 201L938 178L947 201ZM944 210L956 196H973L984 210Z', '#284e60');
-			p('M944 211H980V233H944Z', '#ead1a0');
-			ctx.fillStyle = '#415161';
-			for (var i = 0; i < 4; i++) ctx.fillRect(937 + 11 * i, 215, 4, 9);
-			p('M725 220L769 218L874 230L981 232L1060 222V270L975 253L887 242L781 231Z', '#2e5962');
-			p('M726 220L783 218L828 226L884 227L970 231L1060 220V237L860 233Z', '#b2c865');
-			house(1004, 238, 1.1, 1);
-			house(1035, 237, 1, 4);
-		});
 		var boat = paint(66, 64, 33, 61, function (b) {
 			b.path('M-31-12L-11-6H29L20 0H-19Z', '#b14733', '#314966', 2);
 			b.path('M-2-55V-13H-28ZM3-49L24-15L4-13Z', '#fff9dc');
@@ -192,7 +43,7 @@
 			b.path('M-25-6Q-7-10 0 4Q7-9 25-6Q8-5 0 10Q-11-4-25-6Z', '#fffadb');
 		});
 
-		return { cloud: cloud, cliffs: cliffs, boat: boat, ripple: ripple, gull: gull };
+		return { cloud: cloud, boat: boat, ripple: ripple, gull: gull };
 	}
 	/** @param {Paint} paint @param {()=>number} random @returns {MeadowPieces} */
 	function meadow(paint, random) {
@@ -312,59 +163,7 @@
 				b.ctx.restore();
 			}
 		});
-		/** @param {number} kind */
-		function flowers(kind) {
-			return paint(86, 105, 43, 89, function (b) {
-				var ctx = b.ctx;
-				/** @param {number} x @param {number} y @param {number} size @param {number} lean */
-				function cup(x, y, size, lean) {
-					b.path('M0 0 Q' + (x - 13) + ' -39 ' + x + ' ' + y, null, '#306f41', 1.8);
-					ctx.save();
-					ctx.translate(x, y);
-					ctx.rotate(lean);
-					ctx.scale(size, size);
-					b.path('M-6 0Q-13-10-4-8Q0-13 5-8Q13-10 7 0Z', '#ffe85d');
-					b.path('M-8-3Q-5-4 0 0Q4-4 9-4Q8 4 1 5Q-7 5-8-3Z', '#ffbf1d');
-					b.dot(0, -2, 4, 1.8, '#f79622');
-					b.path('M-6-2Q-3-3 0 0Q3-3 6-1Q4 5 0 5Q-5 5-6-2Z', '#ffda32');
-					b.dot(-4, -6, 1.6, 1, '#fff9af');
-					ctx.restore();
-				}
-				if (kind === 1) {
-					for (var i = 0; i < 3; i++) {
-						ctx.save();
-						ctx.translate(i * 12 - 15, 0);
-						ctx.rotate(0.31 - 0.16 * i);
-						ctx.scale(1, i === 0 ? 1 : 0.68 + i * 0.05);
-						b.path('M0 0Q-8-38 3-69', null, '#76a441', 1.8);
-						for (var j = 0; j < 6; j++)
-							b.dot(
-								3 + Math.floor(j / 2) * 2 + (j % 2 ? -1 : 1),
-								-67 - 2.7 * j,
-								1.55,
-								4.1,
-								j % 2 ? '#b8bd53' : '#e0d671',
-								j % 2 ? -0.16 : 0.84
-							);
-						ctx.restore();
-					}
-				} else if (kind === 0) {
-					cup(-15, -37, 0.65, -0.1);
-					cup(19, -49, 0.85, 0.48);
-					cup(2, -65, 1, 0.27);
-				} else {
-					cup(10, -45, 0.81, 0.22);
-				}
-				b.path(
-					'M-12 5Q-12-18-30-28Q-10-23-5-6Q-7-27-12-36Q0-29 0-9Q13-30 30-30Q17-22 8 5Z',
-					'#377d41'
-				);
-				b.path('M-9 7Q-10-9-22-15Q-9-13-2-1Q-4-15 9-37Q3-16 4-7Q12-19 26-20Q15-14 9 6Z', '#94bb47');
-			});
-		}
-		var bunches = [flowers(0), flowers(1), flowers(2)];
-
-		return { field: field, wall: wall, bank: bank, bunches: bunches };
+		return { field: field, wall: wall, bank: bank };
 	}
 
 	// The interludes have a changing sky and only the land stories need grass.

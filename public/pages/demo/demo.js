@@ -50,7 +50,7 @@
 		 * docs/scene-animation.md).
 		 *
 		 * @param {HTMLElement} root
-		 * @param {{ scene?: string, total?: string, time?: string }} at
+		 * @param {{ scene?: string, total?: string, time?: string, background?:string, flowers?:string }} at
 		 *   The frame the address names. With a time the trip opens paused
 		 *   there, and without one it plays from the beginning.
 		 */
@@ -77,6 +77,8 @@
 			var stretches = [];
 
 			if (at.scene !== undefined) pick(refs.scene, at.scene);
+			if (at.background !== undefined) pick(refs.background, at.background);
+			if (at.flowers !== undefined) pick(refs.flowers, at.flowers);
 			if (at.total !== undefined) pick(refs.total, at.total);
 			levels.forEach(function (name) {
 				if (typeof stored[name] === 'string') pick(refs[name], stored[name]);
@@ -90,6 +92,10 @@
 			function create() {
 				return BS.components.scene({
 					scene: refs.scene.value,
+					scenery: {
+						background: Number(refs.background.value),
+						flowers: Number(refs.flowers.value)
+					},
 					quality: BS.sceneQuality(false),
 					total: Number(refs.total.value),
 					done: 0
@@ -215,15 +221,15 @@
 			function remember() {
 				window.clearTimeout(addressTimer);
 				addressTimer = window.setTimeout(function () {
-					BS.router.go(
-						'demo',
-						{
-							scene: refs.scene.value,
-							total: refs.total.value,
-							time: String(Math.round(paused))
-						},
-						{ replace: true, render: false }
-					);
+					/** @type {Params} */
+					var frame = {
+						scene: refs.scene.value,
+						total: refs.total.value,
+						time: String(Math.round(paused))
+					};
+					if (refs.background.selectedIndex) frame.background = refs.background.value;
+					if (refs.flowers.selectedIndex) frame.flowers = refs.flowers.value;
+					BS.router.go('demo', frame, { replace: true, render: false });
 				}, addressMs);
 			}
 
@@ -254,17 +260,26 @@
 				save();
 			}
 
-			function restart() {
+			function rebuild() {
 				scene.destroy();
 				BS.dom.clear(refs.stage);
 				scene = create();
 				mount();
+			}
+			refs.scene.onchange = refs.total.onchange = function () {
+				rebuild();
 				position = paused = 0;
 				remember();
 				play(0);
-			}
-
-			refs.scene.onchange = refs.total.onchange = restart;
+			};
+			// Switch just the scenery at the same point in the action.
+			refs.background.onchange = refs.flowers.onchange = function () {
+				rebuild();
+				if (playing) {
+					play(position, until);
+					remember();
+				} else seek(position);
+			};
 			refs.toggle.onclick = function () {
 				if (playing) seek(position);
 				else play(position === scene.timeline.duration ? 0 : position);
@@ -376,6 +391,15 @@
 				refs.sound.setAttribute('aria-expanded', String(on.sound));
 			}
 
+			/** @param {boolean} open */
+			function showScenery(open) {
+				refs.choices.hidden = !open;
+				refs.scenery.classList.toggle('button-lit', open);
+				refs.scenery.setAttribute('aria-expanded', String(open));
+			}
+			refs.scenery.onclick = function () {
+				showScenery(!!refs.choices.hidden);
+			};
 			refs.guides.onclick = function () {
 				flip('guides', showGuides);
 			};
@@ -392,7 +416,11 @@
 			// can also close it from inside.
 			/** @param {KeyboardEvent} event */
 			view.element.onkeydown = function (event) {
-				if (event.keyCode === 27 && on.sound) {
+				if (event.keyCode !== 27) return;
+				if (!refs.choices.hidden) {
+					showScenery(false);
+					refs.scenery.focus();
+				} else if (on.sound) {
 					flip('sound', showMixer);
 					refs.sound.focus();
 				}

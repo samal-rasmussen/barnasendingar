@@ -96,7 +96,7 @@
 			name: 'demo',
 			path: '/demo',
 			// The frame it shows, so that a reload or a link returns to it.
-			query: ['scene', 'total', 'time'],
+			query: ['scene', 'total', 'time', 'background', 'flowers'],
 			render: unlessAsleep(function (root, params) {
 				BS.logEvent('Page: demo');
 				return BS.pages.demo.render(root, params);

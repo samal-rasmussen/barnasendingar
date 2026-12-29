@@ -88,6 +88,24 @@ test('the address keeps the frame, so a reload returns to it', async ({ page }) 
 	await expect(clock).toHaveText('0:00,000');
 });
 
+test('the demo compares scenery at the same frame and keeps both choices in its link', async ({
+	page
+}) => {
+	await page.goto('/#/demo?scene=fish&total=7&time=6000');
+	const scenery = page.getByRole('button', { name: 'Lendi' });
+	await scenery.click();
+	await page.getByLabel('Bakgrund').selectOption({ label: 'Kallurin' });
+	await page.getByLabel('Blómur').selectOption({ label: 'Sóljur og summardáar' });
+	await expect(page).toHaveURL(/time=6000&background=4&flowers=2$/);
+	await page.reload();
+	await scenery.click();
+	await expect(page.getByLabel('Bakgrund')).toHaveValue('4');
+	await expect(page.getByLabel('Blómur')).toHaveValue('2');
+	await page.keyboard.press('Escape');
+	await expect(scenery).toBeFocused();
+	await expect(page.locator('.demo-time-current')).toHaveText('0:06,000');
+});
+
 // The red contact dots are drawn inside the actual frame, in front of
 // the scene. Read their centres without depending on the canvas resolution.
 const contacts = (page: Page) =>

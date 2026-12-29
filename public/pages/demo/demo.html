@@ -263,8 +263,17 @@
 		width: 5.4rem;
 	}
 
+	/* Keep the flower border visible while comparing it. */
+	.demo-scenery {
+		position: fixed;
+		top: 0.4rem;
+		bottom: auto;
+	}
+	.demo-scenery .select {
+		width: auto;
+	}
 	/* Too narrow for one row: the transport first, the rest under it. */
-	@media screen and (max-width: 1230px) {
+	@media screen and (max-width: 1260px) {
 		.demo-transport {
 			order: -1;
 			width: 100%;
@@ -434,6 +443,15 @@
 					</select>
 				</div>
 				<div class="demo-group">
+					<button
+						type="button"
+						class="button"
+						data-ref="scenery"
+						aria-expanded="false"
+						aria-controls="demo-scenery"
+					>
+						Lendi
+					</button>
 					<button type="button" class="button" data-ref="guides" aria-pressed="false">
 						Hjálparlinjur
 					</button>
@@ -447,6 +465,26 @@
 						Ljóð
 					</button>
 				</div>
+			</div>
+			<div class="demo-panel demo-scenery" data-ref="choices" id="demo-scenery" hidden>
+				<label class="demo-level"
+					><span class="select-label">Bakgrund</span>
+					<select class="select" data-ref="background">
+						<option value="1">Fjørðurin</option>
+						<option value="2">Bygdin</option>
+						<option value="3">Tindhólmur</option>
+						<option value="4">Kallurin</option>
+					</select>
+				</label>
+				<label class="demo-level"
+					><span class="select-label">Blómur</span>
+					<select class="select" data-ref="flowers">
+						<option value="1">Sóljur</option>
+						<option value="2">Sóljur og summardáar</option>
+						<option value="3">Tjaldursbørkubóndi</option>
+						<option value="4">Mýrifípa</option>
+					</select>
+				</label>
 			</div>
 			<div class="demo-panel" data-ref="mixer" id="demo-mix" hidden>
 				<label class="demo-level"

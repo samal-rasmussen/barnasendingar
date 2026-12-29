@@ -6,7 +6,8 @@
  * @typedef {{initial: LimitChoice, episodes: number[], minutes: number[]}} LimitChoices
  * @typedef {LimitChoice & {askAtStart: boolean}} LimitSettings
  * @typedef {{episodes: Episode[], seconds: number, estimated: boolean}} ViewingPlan
- * @typedef {{scene: string|undefined, episodes: number, total?: number, isNew: boolean, asleepMs: number|undefined}} TripProgress
+ * @typedef {{background:number, flowers:number}} Scenery
+ * @typedef {{scene: string|undefined, scenery?:Scenery, episodes: number, total?: number, isNew: boolean, asleepMs: number|undefined}} TripProgress
  */
 (function (window) {
 	'use strict';
@@ -51,6 +52,7 @@
 	/**
 	 * @typedef {object} Trip
 	 * @property {string=} scene missing without a limit
+	 * @property {Scenery=} scenery
 	 * @property {number} episodes counted so far
 	 * @property {string[]=} queue IDs still to play, including the current episode
 	 * @property {number} playedSeconds
@@ -106,6 +108,11 @@
 		};
 	}
 
+	/** @param {unknown} value */
+	function variant(value) {
+		return value === 1 || value === 2 || value === 3 || value === 4 ? value : 1;
+	}
+
 	/**
 	 * @param {any} stored unvalidated trip data from localStorage
 	 * @returns {Trip|undefined}
@@ -118,6 +125,13 @@
 		asleep = stored.asleep === true;
 		return {
 			scene: text(stored.scene),
+			// Trips saved before scenery varied keep the original view.
+			scenery: stored.scene
+				? {
+						background: variant(stored.scenery && stored.scenery.background),
+						flowers: variant(stored.scenery && stored.scenery.flowers)
+					}
+				: undefined,
 			queue:
 				Array.isArray(stored.queue) &&
 				stored.queue.every(function (/** @type {unknown} */ id) {
@@ -195,11 +209,16 @@
 		}
 		if (state.unit === 'none') {
 			state.trip.scene = undefined;
+			state.trip.scenery = undefined;
 			state.trip.extraEpisodes = 0;
 			setAsleep(state.trip, false);
 		} else if (!state.trip.scene) {
 			state.trip.scene = pickScene(state.lastScene);
 			state.lastScene = state.trip.scene;
+			state.trip.scenery = {
+				background: 1 + Math.floor(limit.random() * 4),
+				flowers: 1 + Math.floor(limit.random() * 4)
+			};
 			return true;
 		}
 		return false;
@@ -435,6 +454,7 @@
 		}
 		return {
 			scene: trip.scene,
+			scenery: trip.scenery,
 			episodes: trip.episodes,
 			total: trip.queue ? trip.episodes + trip.queue.length : undefined,
 			isNew: isNew(trip),

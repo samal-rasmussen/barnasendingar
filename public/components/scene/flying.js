@@ -28,10 +28,11 @@
 	 *
 	 * @param {number} total
 	 * @param {PixiStage} stage
+	 * @param {Scenery} scenery
 	 * @returns {SceneStory}
 	 */
-	function drawPuffin(total, stage) {
-		BS.scene.coast(stage, { water: true, cliffX: -47, moonX: 431 });
+	function drawPuffin(total, stage, scenery) {
+		BS.scene.coast(stage, scenery, { water: true, cliffX: -47, moonX: 431 });
 		var world = BS.scene.roost(stage, flight.touchdown);
 		var shown = Math.min(total, maxSteps);
 		// Everything shrinks as the islets do.

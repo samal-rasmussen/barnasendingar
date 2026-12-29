@@ -61,6 +61,59 @@ test('the fitted stage drops resolution in place and hands off the episode once'
 	await expect(canvas).toHaveAttribute('width', '0');
 });
 
+test('each story can change the distant shore and near flowers independently', async ({ page }) => {
+	for (const scene of ['lamb', 'fish', 'puffin']) {
+		const counts = await page.evaluate((scene) => {
+			const shores = new Set<string>();
+			const borders = new Set<string>();
+			function picture(background: number, flowers: number) {
+				const trip = window.BS.components.scene({
+					scene,
+					total: 3,
+					done: 0,
+					scenery: { background, flowers }
+				});
+				trip.seek(0);
+				const canvas = trip.element.querySelector('canvas')!;
+				const strip = document.createElement('canvas');
+				strip.width = 480;
+				strip.height = 48;
+				const context = strip.getContext('2d')!;
+				function band(top: number) {
+					context.drawImage(
+						canvas,
+						0,
+						(top * canvas.height) / 540,
+						canvas.width,
+						(96 * canvas.height) / 540,
+						0,
+						0,
+						480,
+						48
+					);
+					return strip.toDataURL();
+				}
+				const result = { shore: band(158), border: band(444) };
+				trip.destroy();
+				return result;
+			}
+			const first = picture(1, 1);
+			shores.add(first.shore);
+			borders.add(first.border);
+			for (let n = 2; n <= 4; n++) {
+				const coast = picture(n, 1);
+				const meadow = picture(1, n);
+				if (coast.border !== first.border || meadow.shore !== first.shore)
+					throw new Error('Changing one layer changed the other');
+				shores.add(coast.shore);
+				borders.add(meadow.border);
+			}
+			return [shores.size, borders.size];
+		}, scene);
+		expect(counts, scene).toEqual([4, 4]);
+	}
+});
+
 test('all three stories can seek back through bedtime to the same moving picture', async ({
 	page
 }) => {

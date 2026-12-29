@@ -34,9 +34,10 @@
 	 * A lamb jumps over stone walls to the house with the turf roof.
 	 * @param {number} total
 	 * @param {PixiStage} stage
+	 * @param {Scenery} scenery
 	 * @returns {SceneStory}
 	 */
-	function drawLamb(total, stage) {
+	function drawLamb(total, stage, scenery) {
 		var shown = Math.min(total, maxSteps);
 		var size = sizeFor(shown);
 		// On crowded trips, scale the lamb and stones together so the feet
@@ -48,7 +49,7 @@
 		// The cottage sits uphill. The lamb stops in the foreground at its
 		// left edge, clear of the door even when it curls up.
 		var cottageY = baseY - 42 * lambScale;
-		var meadow = BS.scene.coast(stage, { water: false, cliffX: -53, moonX: 393 });
+		var meadow = BS.scene.coast(stage, scenery, { water: false, cliffX: -53, moonX: 393 });
 		if (!meadow) throw new Error('Missing meadow');
 		var yard = BS.scene.yard(stage, meadow.wall, baseY);
 		var way = layOutWay(total, {

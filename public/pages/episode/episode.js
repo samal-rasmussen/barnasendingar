@@ -145,6 +145,7 @@
 			if (trip && trip.scene) {
 				var overlay = BS.components.scene({
 					scene: trip.scene,
+					scenery: trip.scenery,
 					quality: BS.sceneQuality(true),
 					total: trip.total || trip.episodes,
 					done: trip.episodes - stepsToTake

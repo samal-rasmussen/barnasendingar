@@ -17,7 +17,7 @@
  *   playFrom: (time: number, rate: number, onTime: (time: number) => void, until?:number) => void,
  *   guides: (show: boolean) => void
  * }} ScenePlayer
- * @typedef {{scene: string|undefined, total: number, done: number, asleepMs?: number, quality?:SceneQuality}} SceneOptions
+ * @typedef {{scene: string|undefined, scenery?:Scenery, total: number, done: number, asleepMs?: number, quality?:SceneQuality}} SceneOptions
  */
 (function (window, document) {
 	'use strict';
@@ -459,7 +459,7 @@
 
 		try {
 			stage = BS.scene.stage(canvas, resolution);
-			story = definition.build(total, stage);
+			story = definition.build(total, stage, options.scenery || { background: 1, flowers: 1 });
 			drawFrame = BS.scene.direct(stage, definition, story, timeline, total);
 			stage.app.ticker.add(function () {
 				// Pixi caps deltaTime on slow frames. Keep the actual interval

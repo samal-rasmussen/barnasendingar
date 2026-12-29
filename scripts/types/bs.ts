@@ -211,7 +211,14 @@ interface Scene {
 		ground: number,
 		darkness: number
 	) => void;
-	coast: (stage: PixiStage, setting: CoastSetting) => MeadowPieces | undefined;
+	landscape: (paint: Paint, background: number, setting: CoastSetting) => Landscape;
+	flowers: (
+		stage: PixiStage,
+		flowers: number,
+		setting: CoastSetting,
+		meadow?: MeadowPieces
+	) => void;
+	coast: (stage: PixiStage, scenery: Scenery, setting: CoastSetting) => MeadowPieces | undefined;
 	puffin: (stage: PixiStage, scale: number, catchFish: boolean) => Puffin;
 	roost: (stage: PixiStage, touchdown: number) => Roost;
 	yard: (stage: PixiStage, wall: Piece, baseY: number) => Yard;

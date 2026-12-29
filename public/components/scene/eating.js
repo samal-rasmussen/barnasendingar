@@ -25,12 +25,13 @@
 	 *
 	 * @param {number} total
 	 * @param {PixiStage} stage
+	 * @param {Scenery} scenery
 	 * @returns {SceneStory}
 	 */
-	function drawFish(total, stage) {
+	function drawFish(total, stage, scenery) {
 		var perRow = 6;
 		// Leave the lower row of fish clear of the tallest blades, even in a gust.
-		BS.scene.coast(stage, {
+		BS.scene.coast(stage, scenery, {
 			water: false,
 			moonX: 679,
 			cliffX: -29,

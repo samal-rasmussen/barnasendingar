@@ -4,7 +4,7 @@
  * @typedef {{label:string, time:number}} SceneBeat
  * @typedef {{anchorX:number,ground:number,screenY:number,scale:number,letters:ScenePoint}} SceneBed
  * @typedef {{title:string, night:string, asleepText:string, timing:SceneTiming, beats:SceneBeat[],
- *   build:(total:number,stage:PixiStage)=>SceneStory}} SceneDefinition
+ *   build:(total:number,stage:PixiStage,scenery:Scenery)=>SceneStory}} SceneDefinition
  * @typedef {{
  *   bed: SceneBed,
  *   ground: (done:number)=>number,

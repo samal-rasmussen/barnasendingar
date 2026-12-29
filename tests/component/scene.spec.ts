@@ -37,14 +37,21 @@ test.beforeEach(async ({ page }) => {
 	});
 });
 
-const mount = (page: Page, scene: string, total: number, done = 0, asleepMs = 0) =>
+const mount = (
+	page: Page,
+	scene: string,
+	total: number,
+	done = 0,
+	asleepMs = 0,
+	scenery?: Scenery
+) =>
 	page.evaluate(
 		(options) => {
 			window.testScene?.destroy();
 			const trip = (window.testScene = window.BS.components.scene(options));
 			document.getElementById('root')!.replaceChildren(trip.element);
 		},
-		{ scene, total, done, asleepMs }
+		{ scene, total, done, asleepMs, scenery }
 	);
 
 const seek = (page: Page, time: number) => page.evaluate((t) => window.testScene.seek(t), time);
@@ -436,8 +443,17 @@ test('the fish land one at a time on arrival', async ({ page }) => {
 });
 
 test('the two rows of fish fit beyond the bill and above the grass', async ({ page }) => {
-	for (const total of [1, 2, 6, 7, 12]) {
-		await mount(page, 'fish', total);
+	for (const [total, flowers] of [
+		[1, 1],
+		[2, 1],
+		[6, 1],
+		[7, 1],
+		[12, 1],
+		[7, 2],
+		[7, 3],
+		[7, 4]
+	]) {
+		await mount(page, 'fish', total, 0, 0, { background: 1, flowers });
 		const result = await page.evaluate(() => {
 			const head = window.testParts('head')[0].getBounds();
 			const tufts = window

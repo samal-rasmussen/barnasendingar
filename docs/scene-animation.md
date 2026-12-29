@@ -24,7 +24,9 @@ Aim for a calm, affectionate picture book. Let a child follow one small event at
 ### How the current scenes use the references
 
 - **Coast.** Compare [the valley at Saksun](https://commons.wikimedia.org/wiki/File:Saksun.Streymoy.fo.1.jpg) with [grazed hillsides](https://www.andthenimetyoko.com/travel-blog/faroe-islands-sheep-photography). Carry grass over the tops of long, broken basalt ledges. Follow the slope with the rock layers. In the current south-facing view the sun moves right as it sets. The small houses climb the opposite shore.
+- **Views across the water.** Compare [Gásadalur and Múlafossur](https://guidetofaroeislands.fo/travel-faroe-islands/drive/gasadalur) with the stream falling down the dark cliff in the first view. The second restores the old sea arch and hillside village. In the third, look out from [Bøur](https://guidetofaroeislands.fo/travel-faroe-islands/drive/boeur) past Drangarnir to the five points and sloping green back of [Tindhólmur](https://guidetofaroeislands.fo/travel-faroe-islands/drive/tindholmur/). In the fourth, a little white lighthouse sits on the green ridge in front of the sheer rock at [Kallur](https://guidetofaroeislands.fo/travel-faroe-islands/drive/kallur-lighthouse). The compositions leave space for the animal and the moon.
 - **Pasture.** Distinguish the [cultivated bøur from the grazed hagi](https://trap.fo/en/society-and-business/landbrug-pa-faeroerne/). Compare a [flowering field](https://www.tlotravels.com/travel/faroeislands) with [open grazing land](https://visitfaroeislands.com/en/see-do/cultural-experiences/heim-experiences/the-faroese-wool). Leave open grass between loose patches of buttercups and seed heads. Keep the ground under the hooves clear.
+- **Flower borders.** The [Faroese field guide](https://provstovan.fo/uploads/tx_tcresources/Dyr_og_plantur_handbok1.pdf#page=75) describes daisies, buttercups and marsh marigolds in cultivated fields. Compare the [five open petals](https://www.wildflowersofireland.net/plants/buttercup-meadow/) with [the common daisy’s fine white rays](https://www.wildflowersofireland.net/plants/daisy/). The [Skúgvoy field study](https://www.tandfonline.com/doi/full/10.1080/00063657.2024.2419093) places heath spotted-orchids in the infield and cotton-grass with marsh marigolds in wet ground. Draw the [orchid’s patterned lower lip](https://commons.wikimedia.org/wiki/File:Orchidaceae_-_Dactylorhiza_maculata-2.JPG) in pink spikes. The [white tufts of mýrifípa](https://trap.fo/en/nature-and-landscape/planteliv-pa-faeroerne/) are seed heads. Let them hang on thin stems. See [Tjóðsavnið](https://www.tjodsavnid.fo/vernacular-species-names) for the names.
 - **Lamb.** Compare [Faroese lambs](https://the-faroe-islands.com/blog/tag/Lambs) and [the breed's range of colours](https://www.nordgen.org/our-work/farm-animals/nordic-native-breeds/the-faroese-sheep/). Our lamb has a cream blaze, dark patches and wool down to the hooves. The red scarf simplifies the repeating stars seen in a [Faroese sweater](https://www.ravelry.com/projects/Figaro123/faroe-sweater-with-stars) and [a knitted band from Navia](https://www.navia.fo/en/accessories/2287-offwhite-and-green-headband.html). Its ends tuck inside the wrap. The bell swings from a loop on the lower edge, even as the lamb lifts its chin or curls up.
 
 ## Make one step easy to read
@@ -49,21 +51,23 @@ Check the wide view, the closest view and the final sleeping picture. Keep the r
 
 The episode overlay, sleep page and demo play the same PixiJS story. [scene.html](../public/components/scene/scene.html) supplies the canvas and a Faroese error message. Everything in the picture, down to the captions, guides and sleeping letters, belongs to one PixiJS display tree. The [local PixiJS 4.8.9 bundle](../public/vendor/pixi/pixi.min.js) ([licence](../public/vendor/pixi/LICENSE)) runs directly in the browser. The matching types are for development only. Write the art and motion in the project in [Chrome 38 JavaScript](chrome38-features.md). Use features that work with `PIXI.CanvasRenderer`. WebGL filters and shaders are unavailable on this path.
 
-| Change                                        | Start here                                                                                              |
-| --------------------------------------------- | ------------------------------------------------------------------------------------------------------- |
-| Sky, mountains, sea, village or shared meadow | [coast.js](../public/components/scene/coast.js) and [pasture.js](../public/components/scene/pasture.js) |
-| Puffin, wing joints, bill and catch           | [puffin.js](../public/components/scene/puffin.js)                                                       |
-| Islets, chick, foam and burrow                | [roost.js](../public/components/scene/roost.js)                                                         |
-| Supper, fish, tails and spray                 | [supper.js](../public/components/scene/supper.js)                                                       |
-| Lamb, hooves, scarf and gaze                  | [lamb.js](../public/components/scene/lamb.js) and [lamb-art.js](../public/components/scene/lamb-art.js) |
-| Cottage, walls and butterfly                  | [yard.js](../public/components/scene/yard.js)                                                           |
-| Acting and bedtime framing                    | The [three stories](#make-one-step-easy-to-read)                                                        |
-| Spacing and scrolling on long trips           | [journey.js](../public/components/scene/journey.js)                                                     |
-| Easing, curves or transforms                  | [motion.js](../public/components/scene/motion.js)                                                       |
-| Trip time, action boundaries or pauses        | [timeline.js](../public/components/scene/timeline.js)                                                   |
-| Camera, guides, caption or dimming            | [stage.js](../public/components/scene/stage.js)                                                         |
-| What moves on a frame and in what order       | [director.js](../public/components/scene/director.js)                                                   |
-| Playback, sound handoff or cleanup            | [scene.js](../public/components/scene/scene.js)                                                         |
+| Change                                  | Start here                                                                                                  |
+| --------------------------------------- | ----------------------------------------------------------------------------------------------------------- |
+| Sky, sea and light                      | [coast.js](../public/components/scene/coast.js)                                                             |
+| Mountains, villages and lighthouse      | [landscapes.js](../public/components/scene/landscapes.js)                                                   |
+| Shared meadow and flowers               | [pasture.js](../public/components/scene/pasture.js) and [flowers.js](../public/components/scene/flowers.js) |
+| Puffin, wing joints, bill and catch     | [puffin.js](../public/components/scene/puffin.js)                                                           |
+| Islets, chick, foam and burrow          | [roost.js](../public/components/scene/roost.js)                                                             |
+| Supper, fish, tails and spray           | [supper.js](../public/components/scene/supper.js)                                                           |
+| Lamb, hooves, scarf and gaze            | [lamb.js](../public/components/scene/lamb.js) and [lamb-art.js](../public/components/scene/lamb-art.js)     |
+| Cottage, walls and butterfly            | [yard.js](../public/components/scene/yard.js)                                                               |
+| Acting and bedtime framing              | The [three stories](#make-one-step-easy-to-read)                                                            |
+| Spacing and scrolling on long trips     | [journey.js](../public/components/scene/journey.js)                                                         |
+| Easing, curves or transforms            | [motion.js](../public/components/scene/motion.js)                                                           |
+| Trip time, action boundaries or pauses  | [timeline.js](../public/components/scene/timeline.js)                                                       |
+| Camera, guides, caption or dimming      | [stage.js](../public/components/scene/stage.js)                                                             |
+| What moves on a frame and in what order | [director.js](../public/components/scene/director.js)                                                       |
+| Playback, sound handoff or cleanup      | [scene.js](../public/components/scene/scene.js)                                                             |
 
 ### Prefer the PixiJS 4.8.9 API
 
@@ -76,7 +80,7 @@ Check the [4.8.9 reference](https://pixijs.download/v4.8.9/docs/index.html) firs
 
 ### Build a story
 
-Register a `SceneDefinition` under a unique key in `BS.scene.stories`. Give it a Faroese title and bedtime caption, a sound setting (`night`), timing, named beats and a `build(total, stage)` function. See [the lamb](../public/components/scene/jumping.js) for a complete example. Load new scripts in [index.html](../public/index.html) after `motion.js` creates the namespace and before `scene.js`. Add shared helper types in [bs.ts](../scripts/types/bs.ts). Add the story to the [demo selector](../public/pages/demo/demo.html) and the [trip choices](../public/core/limit.js).
+Register a `SceneDefinition` under a unique key in `BS.scene.stories`. Give it a Faroese title and bedtime caption, a sound setting (`night`), timing, named beats and a `build(total, stage, scenery)` function. See [the lamb](../public/components/scene/jumping.js) for a complete example. Load new scripts in [index.html](../public/index.html) after `motion.js` creates the namespace and before `scene.js`. Add shared helper types in [bs.ts](../scripts/types/bs.ts). Add the story to the [demo selector](../public/pages/demo/demo.html) and the [trip choices](../public/core/limit.js).
 
 Build the cast and set once per interlude. Return a `SceneStory` with its poses, ground, contact points, sound cues and bedtime framing. The player owns the clock and the renderer. A story can use PixiJS directly, including these patterns from the current stories.
 
@@ -148,7 +152,9 @@ Use `node --run serve` and open `#/demo` while the app is awake. No limit is nee
 
 For a missed contact, choose a numbered moment under **Vel løtu**. Try **Lambið → 2 · Yvir garðinum**. Step either way in 1/60 s increments. **Hjálparlinjur** shows the ground, blue pivots and red contact points. Drag the timeline or press OK on it and use left and right to move by a second. Press OK again to leave it. Play at quarter or half speed, then check the rhythm at normal speed.
 
-The address names the frame: the scene, the number of episodes and the time of the last pause, as in `#/demo?scene=lamb&total=3&time=23662`. Reload after a change to see the same frame again, or open such an address to screenshot a moment. The dock stays as you set it up, on this device and for every frame: speed, guides, cue marks, the sound panel and its mix.
+A limited trip picks its story, background and flower border once. The last story is excluded from the next draw. The two scenery choices are independent and can repeat. The sleep page uses the same pair.
+
+In the demo, open **Lendi** to change **Bakgrund** or **Blómur** without losing your place. The address keeps the story, episode count, last pause and both choices, as in `#/demo?scene=lamb&total=3&time=23662&background=3&flowers=4`. Both numbers run from 1 to 4 in menu order. Omitting either opens its first option. Reload after a change to see the same frame again, or open such an address to screenshot a moment. The dock stays as you set it up, on this device and for every frame: speed, guides, cue marks, the sound panel and its mix.
 
 In a component test, `scene.seek(ms)` pauses at a time in the whole trip. For an action alone, `scene.draw({ done: 1, action: 'step', time: 1862 })` draws the second jump 1862 ms into its movement, after the hold. Both stop sound. The canvas derives even its ambient motion from the frame time. Use the [scene tests](../tests/component/scene.spec.ts) for pose, contact, camera and bedtime checks. The [canvas tests](../tests/component/scene-canvas.spec.ts) cover resolution, seeking, failure and cleanup.
 

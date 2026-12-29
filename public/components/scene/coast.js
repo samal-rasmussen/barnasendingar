@@ -24,8 +24,8 @@
 		return strip;
 	}
 
-	/** @param {PixiStage} stage @param {Paint} paint @param {CoastPieces} art @param {CoastSetting} setting */
-	function inlet(stage, paint, art, setting) {
+	/** @param {PixiStage} stage @param {Paint} paint @param {CoastPieces} art @param {Landscape} land @param {CoastSetting} setting */
+	function inlet(stage, paint, art, land, setting) {
 		var group = stage.group,
 			sprite = stage.sprite,
 			root = stage.background;
@@ -65,7 +65,8 @@
 				b.path('M-32-18Q-22-35 0-36', null, '#fffef1', 5);
 			})
 		);
-		var moon = group(root, setting.moonX, 133);
+		// The village and Tindhólmur rise into the fish story's usual sky.
+		var moon = group(root, Math.min(setting.moonX, land.maxMoonX || BS.scene.width), 133);
 		sprite(moon, light(132, '255,220,156'), 0, 0, 0.91);
 		sprite(
 			moon,
@@ -111,30 +112,7 @@
 		sprite(clouds, art.cloud, 23, 32, 0.92);
 		sprite(clouds, art.cloud, 680, 7, 0.82);
 		sprite(clouds, art.cloud, 365, 121, 0.41);
-		var coast = group(root);
-		sprite(
-			coast,
-			paint(960, 160, 0, 0, function (b) {
-				b.path(
-					'M0 146L199 32L258 29Q295 79 347 81L371 95L436 108L455 118Q482 111 513 93L537 91L549 81L564 77L575 64L587 63L602 56L617 59L624 73L639 80L654 94L674 98L701 72L714 53L863 27L960 32V156H0Z',
-					'#92aaaf'
-				);
-				b.path(
-					'M494 112Q555 95 573 79L603 77L621 72L627 78L605 85L559 93L538 106ZM568 112L614 93L642 89L658 97L620 99Z',
-					'#839fab'
-				);
-				b.path(
-					'M409 154L476 131Q504 123 524 111L561 106L589 92L633 90L656 99L699 83L787 54L960 33V160H0Z',
-					'#6c909e'
-				);
-				b.path(
-					'M482 155Q509 147 544 130L569 128Q581 120 594 118L614 115L634 103L662 103L717 85L777 85L960 38V160H0Z',
-					'#517d90'
-				);
-			}),
-			0,
-			112
-		);
+		if (land.distant) sprite(root, land.distant, 0, 112);
 		// The fixed meadow covers the shore below y=395. Stop the sea,
 		// reflection and shade there, keeping the original gradient stops.
 		var sea = group(root, 0, 263);
@@ -176,45 +154,10 @@
 				}
 			})
 		);
-		var cliffs = group(root, setting.cliffX, water ? 52 : 47);
-		cliffs.scale.set(1, water ? 0.98 : 1);
-		sprite(cliffs, art.cliffs);
-		// A narrow line below the waterfall and a broken reflection tuck the
-		// cliffs into the sea, without moving the basalt itself.
-		var washLine = group(root, cliffs.x, cliffs.y);
-		washLine.scale.set(1, water ? 0.98 : 1);
-		sprite(
-			washLine,
-			paint(1060, 83, 0, -207, function (b) {
-				b.path(
-					'M0 281L111 270L199 263L268 251L350 240L494 221L436 231L354 245L276 255L207 267L119 273L0 286Z',
-					'rgba(38,91,106,.28)'
-				);
-				b.path(
-					'M125 270L159 267M172 267L213 262M282 254L338 245M368 240L404 235M718 222L771 230M802 234L856 241M875 243L933 251',
-					null,
-					'rgba(230,255,232,.71)',
-					1.45
-				);
-				b.path('M776 238L839 242L905 254L965 262L952 265L867 249Z', 'rgba(26,102,119,.28)');
-			})
-		);
-		// Broken highlights run down the fall, fading into the little pool.
-		var stream = group(washLine, 111, 113);
-		var streak = paint(6, 29, 3, 0, function (b) {
-			b.path('M0 2Q-1 10 0 25', null, '#ffffff', 2.25);
-		});
-		var waterA = sprite(stream, streak),
-			waterB = sprite(stream, streak);
-		var mist = group(washLine, 108, 267);
-		sprite(
-			mist,
-			paint(57, 16, 28, 10, function (b) {
-				b.dot(-12, -3, 7, 2, '#dbffe5');
-				b.dot(5, -4, 10, 4, '#ecffe8');
-				b.dot(0, 0, 26, 1.3, '#f9ffed');
-			})
-		);
+		var cliffs = group(root, land.x, land.y);
+		cliffs.scale.set(land.scaleX || 1, land.scaleY);
+		sprite(cliffs, land.cliffs);
+		if (land.fall) waterfall(stage, cliffs, land.fall);
 		var boat = group(root);
 		sprite(boat, art.boat, 0, 0, 0.58);
 		/** @type {PIXI.Container[]} */
@@ -227,7 +170,7 @@
 		/** @type {PIXI.Container[]} */
 		var glints = [];
 		for (i = 0; i < (water ? 20 : 8); i++) {
-			var glint = group(root, (i * 83 + 125) % 960, water ? 335 + i * 9 : 290 + i * 6);
+			var glint = group(root, (i * 83 + 125) % 960, water ? 335 + i * 9 : 314 + i * 5);
 			sprite(glint, art.ripple, 0, 0, 0.7);
 			glints.push(glint);
 		}
@@ -236,7 +179,7 @@
 			465,
 			water ? 540 : 396
 		);
-		var trail = group(root, moon.x, 274);
+		var trail = group(root, moon.x, 300);
 		var silver = paint(135, 182, 67, 0, function (b) {
 			for (var j = 0; j < 43; j++)
 				b.dot(
@@ -248,30 +191,16 @@
 				);
 		});
 		sprite(trail, silver);
-		root.addChild(stars);
 		root.addChild(moon);
-		// These are the window positions in the distant village, in cliff coordinates.
+
+		// The windows and lighthouse shine through the dusk wash.
 		var lamps = group(root, cliffs.x, cliffs.y);
-		lamps.scale.set(1, water ? 0.98 : 1);
+		lamps.scale.copy(cliffs.scale);
 		var lit = light(12, '255,192,89');
 		var pane = paint(5, 5, 2.5, 2.5, function (b) {
 			b.dot(0, 0, 1.7, 1.9, '#fff1a8');
 		});
-		var houses = [
-			[892, 180],
-			[913, 176],
-			[854, 194],
-			[880, 200],
-			[921, 199],
-			[790, 219],
-			[815, 213],
-			[853, 220],
-			[867, 222],
-			[903, 224],
-			[924, 224],
-			[939, 219]
-		];
-		houses.forEach(function (p) {
+		land.lamps.forEach(function (p) {
 			sprite(lamps, lit, p[0], p[1], 0.8);
 			sprite(lamps, pane, p[0], p[1]);
 		});
@@ -295,15 +224,7 @@
 			clouds.alpha = (0.83 - 0.75 * dark) * (1 - 0.23 * low);
 			reflected.x = sun.x;
 			reflected.alpha = (0.24 + 0.58 * low) * (1 - m.ease(m.part(day, 0.41, 0.18)));
-			var fall = (t * 0.91) % 1,
-				behind = (fall + 0.5) % 1;
-			waterA.position.set(1 - 3 * fall, 124 * fall);
-			waterB.position.set(1 - 3 * behind, 124 * behind);
-			waterA.alpha = 0.85 * Math.sin(Math.PI * fall);
-			waterB.alpha = 0.85 * Math.sin(Math.PI * behind);
-			mist.scale.set(1 + 0.12 * Math.sin(t * 3.7), 0.84 + 0.28 * Math.sin(t * 4.6));
-			mist.alpha = 0.6 + 0.21 * Math.sin(t * 3.1);
-			boat.position.set(555 + 72 * Math.cos(0.08 * t), 300 + 1.5 * Math.sin(2.1 * t));
+			boat.position.set(land.boatX + 72 * Math.cos(0.08 * t), 300 + 1.5 * Math.sin(2.1 * t));
 			boat.rotation = 0.06 * Math.sin(t * 1.84);
 			boat.alpha = water ? 0 : 1 - dark;
 			shade.alpha = dark + 0.22 * low;
@@ -334,54 +255,56 @@
 		});
 	}
 
-	/** @param {PixiStage} stage @param {MeadowPieces} art @param {number} bankScale */
-	function flowers(stage, art, bankScale) {
-		var clump = stage.group(stage.foreground, 0, 0, 'meadow');
-		/** @type {PIXI.Container[]} */
-		var heads = [];
-		var i;
-		for (i = 0; i < 2; i++) stage.sprite(clump, art.bank, 547 * i, bankScale < 1 ? 473 : 449);
-		// Denser at the sides, low and sparse in front of the stepping stones.
-		var tufts = [
-			[18, 1, 1.05],
-			[53, 0, 1.1],
-			[88, 2, 0.97],
-			[134, 1, 0.69],
-			[213, 2, 0.74],
-			[243, 1, 0.64],
-			[310, 0, 0.61],
-			[429, 1, 0.58],
-			[514, 2, 0.76],
-			[585, 1, 0.5],
-			[675, 2, 0.75],
-			[711, 0, 0.95],
-			[756, 1, 0.78],
-			[876, 2, 0.86],
-			[910, 0, 0.75],
-			[942, 1, 1.09]
-		];
-		for (i = 0; i < tufts.length; i++) {
-			var tuft = tufts[i];
-			var size = tuft[2] * (tuft[0] > 280 ? bankScale : 1);
-			heads.push(stage.sprite(clump, art.bunches[tuft[1]], tuft[0], 545, size));
-		}
-		stage.root.on('pose', function (/** @type {SceneMoment} */ a) {
-			var t = a.seconds;
-			for (var i = 0; i < heads.length; i++)
-				heads[i].rotation =
-					0.082 * Math.sin(i * 1.3 + t * 1.65) + 0.04 * Math.sin(t * 2.7 - i * 0.7);
+	/** @param {PixiStage} stage @param {PIXI.Container} cliffs @param {{x:number,y:number,height:number}} drop */
+	function waterfall(stage, cliffs, drop) {
+		var group = stage.group,
+			sprite = stage.sprite,
+			paint = stage.paint;
+		var washLine = group(cliffs, drop.x, drop.y);
+		washLine.scale.set(drop.height / 154);
+		// Broken highlights run down the fall, fading into the little pool.
+		var stream = group(washLine);
+		var streak = paint(6, 29, 3, 0, function (b) {
+			b.path('M0 2Q-1 10 0 25', null, '#ffffff', 2.25);
+		});
+		var waterA = sprite(stream, streak),
+			waterB = sprite(stream, streak);
+		var mist = group(washLine, -3, 154);
+		sprite(
+			mist,
+			paint(57, 16, 28, 10, function (b) {
+				b.dot(-12, -3, 7, 2, '#dbffe5');
+				b.dot(5, -4, 10, 4, '#ecffe8');
+				b.dot(0, 0, 26, 1.3, '#f9ffed');
+			})
+		);
+		stage.root.on('pose', function (/** @type {SceneMoment} */ moment) {
+			var t = moment.seconds;
+			var fall = (t * 0.91) % 1,
+				behind = (fall + 0.5) % 1;
+			waterA.position.set(1 - 3 * fall, 124 * fall);
+			waterB.position.set(1 - 3 * behind, 124 * behind);
+			waterA.alpha = 0.85 * Math.sin(Math.PI * fall);
+			waterB.alpha = 0.85 * Math.sin(Math.PI * behind);
+			mist.scale.set(1 + 0.12 * Math.sin(t * 3.7), 0.84 + 0.28 * Math.sin(t * 4.6));
+			mist.alpha = 0.6 + 0.21 * Math.sin(t * 3.1);
 		});
 	}
-
-	BS.scene.coast = function (stage, setting) {
+	BS.scene.coast = function (stage, scenery, setting) {
 		var paint = stage.paint;
 		var layers = BS.scene.coastalPieces(paint, !setting.water);
-		inlet(stage, paint, layers.shore, setting);
+		inlet(
+			stage,
+			paint,
+			layers.shore,
+			BS.scene.landscape(paint, scenery.background, setting),
+			setting
+		);
 		var meadow = layers.meadow;
 		if (meadow) {
 			stage.sprite(stage.background, meadow.field, 0, 310);
-			flowers(stage, meadow, setting.bankScale || 1);
 		}
+		BS.scene.flowers(stage, scenery.flowers, setting, meadow);
 		var tint = washStrip(
 			stage,
 			stage.foreground,

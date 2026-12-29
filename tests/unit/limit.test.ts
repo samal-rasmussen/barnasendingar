@@ -445,14 +445,15 @@ test('hasTrip() from the first episode until the trip is cleared or the rest is 
 test('getTrip() gives the scene, the count and whether anything has played', () => {
 	const { limit, clock, watch } = setup(episodes(1));
 	const trip = () => plain(limit.getTrip());
+	const scenery = { background: 1, flowers: 1 };
 	assert.equal(limit.getTrip(), null);
 	limit.started(ep(600));
-	assert.deepEqual(trip(), { scene: 'puffin', episodes: 0, isNew: true });
+	assert.deepEqual(trip(), { scene: 'puffin', scenery, episodes: 0, isNew: true });
 	watch(5);
-	assert.deepEqual(trip(), { scene: 'puffin', episodes: 0, isNew: false });
+	assert.deepEqual(trip(), { scene: 'puffin', scenery, episodes: 0, isNew: false });
 	limit.ended(600);
 	limit.sleep();
-	assert.deepEqual(trip(), { scene: 'puffin', episodes: 1, isNew: false, asleepMs: 0 });
+	assert.deepEqual(trip(), { scene: 'puffin', scenery, episodes: 1, isNew: false, asleepMs: 0 });
 	clock.now += 2 * hourMs + 1;
 	assert.equal(limit.getTrip(), null);
 
@@ -533,6 +534,43 @@ test('each trip gets a random scene, never the same twice in a row', () => {
 	assert.equal(limit.getTrip().scene, last);
 });
 
+test('the shore and flowers are drawn separately and stay through reload and sleep', () => {
+	const storage = fakeStorage();
+	const { limit, playWhole } = setup(episodes(2), storage);
+	const draws = [0.5, 0.99, 0.27];
+	limit.random = () => draws.shift() ?? 0;
+	playWhole(600);
+	const first = limit.getTrip();
+	assert.equal(first.scene, 'fish');
+	assert.deepEqual(plain(first.scenery), { background: 4, flowers: 2 });
+	const again = setup(undefined, storage).limit;
+	again.sleep();
+	assert.deepEqual(plain(again.getTrip().scenery), { background: 4, flowers: 2 });
+	again.reset();
+	again.random = () => 0.6;
+	again.started(ep(600));
+	assert.deepEqual(plain(again.getTrip().scenery), { background: 3, flowers: 3 });
+});
+
+test('old trips keep their view and invalid choices fall back independently', () => {
+	for (const scenery of [
+		undefined,
+		{ background: 0, flowers: 9 },
+		{ background: 1.5, flowers: '3' },
+		{ background: 2, flowers: null }
+	]) {
+		const storage = fakeStorage({
+			...episodes(1),
+			trip: { scene: 'lamb', lastPlayedAt: 1_798_380_000_000, scenery }
+		});
+		const { limit } = setup(undefined, storage);
+		assert.deepEqual(plain(limit.getTrip().scenery), {
+			background: scenery?.background === 2 ? 2 : 1,
+			flowers: 1
+		});
+	}
+});
+
 test('a stored trip keeps its scene, and one without gets one that stays', () => {
 	const trip = { episodes: 1, lastPlayedAt: 1_798_380_000_000, asleep: true };
 	const stored = (scene?: string) =>
@@ -595,6 +633,7 @@ test('the stored format, which a reload picks up', () => {
 		lastScene: 'puffin',
 		trip: {
 			scene: 'puffin',
+			scenery: { background: 1, flowers: 1 },
 			episodes: 1,
 			playedSeconds: 645,
 			lastPlayedAt: clock.now,
