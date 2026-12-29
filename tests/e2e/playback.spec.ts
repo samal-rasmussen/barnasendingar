@@ -14,7 +14,7 @@ test('loads the playlist by mediaId and advances in the same player', async ({
 	page,
 	playlistRequests
 }) => {
-	await page.goto('/' + episodeHash(show, 'Partur 1'));
+	await page.goto('/' + episodeHash(show, 'episode-alfa-1'));
 	await expect(qualityOptions(page)).toHaveText(['Auto', '360p', '720p']);
 	expect(playlistRequests).toEqual([
 		'https://vod.kringvarp.fo/redirect/video/_definst_/smil:smil/video/alfa-1.smil?type=m3u8'
@@ -26,8 +26,8 @@ test('loads the playlist by mediaId and advances in the same player', async ({
 	await endVideo(page);
 
 	await expect(page).toHaveTitle('Partur 2 - Alfa og Beta - Barnasendingar');
-	expect(await page.evaluate(() => location.hash)).toBe(episodeHash(show, 'Partur 2'));
-	expect(await storedWatched(page)).toEqual({ [show]: { '1': true } });
+	expect(await page.evaluate(() => location.hash)).toBe(episodeHash(show, 'episode-alfa-2'));
+	expect(await storedWatched(page)).toEqual({ [show]: { 'id:episode-alfa-1': true } });
 	await expect.poll(() => playlistRequests.at(-1)).toContain('/alfa-2.smil');
 	await expect(qualityOptions(page)).toHaveCount(3);
 	// The player's container keeps fullscreen, so it must stay in the page, and
@@ -38,18 +38,18 @@ test('loads the playlist by mediaId and advances in the same player', async ({
 });
 
 test('stays on the last episode when it ends', async ({ page }) => {
-	await page.goto('/' + episodeHash(show, 'Partur 3'));
+	await page.goto('/' + episodeHash(show, 'episode-alfa-3'));
 	await expect(qualityOptions(page)).toHaveCount(3);
 
 	await endVideo(page);
 
-	expect(await storedWatched(page)).toEqual({ [show]: { '3': true } });
-	expect(await page.evaluate(() => location.hash)).toBe(episodeHash(show, 'Partur 3'));
+	expect(await storedWatched(page)).toEqual({ [show]: { 'id:episode-alfa-3': true } });
+	expect(await page.evaluate(() => location.hash)).toBe(episodeHash(show, 'episode-alfa-3'));
 	await expect(page).toHaveTitle('Partur 3 - Alfa og Beta - Barnasendingar');
 });
 
 test('explains when an episode has no video', async ({ page }) => {
-	await page.goto('/' + episodeHash('Einki video', 'Tómur partur'));
+	await page.goto('/' + episodeHash('Einki video', 'einki-1'));
 
 	await expect(page.locator('.player-message')).toHaveText('Hesin parturin hevur einki video.');
 	await expect(page.locator('video')).toHaveCount(0);
@@ -61,7 +61,7 @@ test('only the fullscreen request at render may be refused without a report', as
 	await page.addInitScript(() => {
 		Element.prototype.requestFullscreen = () => Promise.reject(new TypeError('noktað'));
 	});
-	await page.goto('/?debug' + episodeHash(show, 'Partur 1'));
+	await page.goto('/?debug' + episodeHash(show, 'episode-alfa-1'));
 	const refusals = page.locator('#errors-list li', { hasText: 'Could not request fullscreen.' });
 	await expect(qualityOptions(page)).toHaveCount(3);
 	// The player's own, once the stream is ready.
@@ -78,7 +78,7 @@ test('the header and the video fill the screen without scrolling', async ({ page
 		{ width: 400, height: 700 }
 	]) {
 		await page.setViewportSize(size);
-		await page.goto('/' + episodeHash(show, 'Partur 1'));
+		await page.goto('/' + episodeHash(show, 'episode-alfa-1'));
 		await expect(page.locator('video')).toBeVisible();
 
 		const layout = await page.evaluate(() => ({

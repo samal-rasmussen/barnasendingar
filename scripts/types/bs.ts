@@ -64,7 +64,7 @@ interface App {
 		load: (callback: Loaded) => void;
 		getShows: () => Show[];
 		getShow: (title: string) => Show | undefined;
-		getEpisode: (show: Show, title: string) => Episode | undefined;
+		getEpisode: (show: Show, id: string) => Episode | undefined;
 		getNextEpisode: (show: Show, episode: Episode) => Episode | undefined;
 		playlistUrl: (mediaId: string) => string;
 	};

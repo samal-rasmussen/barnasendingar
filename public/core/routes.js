@@ -68,11 +68,11 @@
 		},
 		{
 			name: 'episode',
-			path: '/sending/:show/partur/:episode',
+			path: '/sending/:show/partur/:id',
 			render: unlessAsleep(function (root, params) {
 				var show = BS.data.getShow(params.show);
-				var episode = show ? BS.data.getEpisode(show, params.episode) : undefined;
-				BS.logEvent('Page: episode ' + params.show + ' / ' + params.episode);
+				var episode = show ? BS.data.getEpisode(show, params.id) : undefined;
+				BS.logEvent('Page: episode ' + params.show + ' / ' + params.id);
 				if (!show || !episode) {
 					return BS.pages.notFound.render(root);
 				}

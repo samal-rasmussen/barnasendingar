@@ -47,7 +47,7 @@ A framework-free single-page app. [`docs/component-model.md`](docs/component-mod
 - **Namespace:** everything hangs on one global, `window.BS`. Each core file adds its own part (`BS.http`, `BS.data`, `BS.limit` and so on), components are functions on `BS.components`, and pages are objects on `BS.pages`. [The shared type](scripts/types/bs.ts) connects the runtime JSDoc to callers and Playwright tests.
 - **Folders:** each component and page has a folder with one `.js` and one `.html`. The [scene component](docs/scene-animation.md#change-the-right-layer) splits its drawings, stories and playback across several files in its own folder.
 - **Layers:** components take data in and give callbacks out. They never read `BS.data` or call the router. Pages decide what happens. `core/router.js` is a generic hash router, and `core/routes.js` is this app's route table.
-- **Pages:** front page (`#/`), show (`#/sending/<show>`), episode (`#/sending/<show>/partur/<episode>`), parents (`#/foreldur`), scene demo (`#/demo`, with the frame it shows as query params) and not-found. The route table shows the start screen and the sleep page in place of another page. Neither has its own address.
+- **Pages:** front page (`#/`), show (`#/sending/<show>`), episode (`#/sending/<show>/partur/<id>`), parents (`#/foreldur`), scene demo (`#/demo`, with the frame it shows as query params) and not-found. The route table shows the start screen and the sleep page in place of another page. Neither has its own address.
 - **Video** is HLS from `vod.kringvarp.fo`, played by the `player` component through hls.js, or the browser's own HLS support.
 - **State** lives only in `localStorage`, and `BS.storage` (`core/storage.js`) is the one way to it. Each key has one owner: `watched` (`core/watched.js`), `limit` (`core/limit.js`: the parents' settings, their code and the current trip), `sceneQuality` (`core/scene-quality.js`, the canvas height and a counter for smooth interludes) and `demo` (the demo page: how its dock was last set up). The error reporter keeps `errorReporterId` itself, because it loads first. There are no accounts and no server. Removing a key resets it.
 - **What a page needs to keep** has three shared homes: path params for which page it is, query params for what it shows of itself, and `BS.storage` for what the device should remember. The [component model](docs/component-model.md#where-a-page-keeps-things) says which to use. Pages don't invent address formats or touch `localStorage`.
@@ -159,6 +159,10 @@ Adding `?debug` to the address, before the `#`, lists errors on screen, on any h
 The user deploys by pushing. `master` goes to production through Vercel's Git integration, and other branches get preview deployments. Nothing is built, and there is no Vercel CLI workflow.
 
 ## Working With The User
+
+### Backwards compatibility
+
+Prefer a clean implementation over backwards compatibility. When changing a data format, address or internal API, remove the old implementation unless there is a specific reason to preserve it. Explain any user-visible consequences before making the change.
 
 ### Git belongs to the user
 

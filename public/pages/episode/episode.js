@@ -108,10 +108,10 @@
 
 		/**
 		 * @param {Episode} episode
-		 * @returns {{show: string, episode: string}}
+		 * @returns {{show: string, id: string}}
 		 */
 		function episodeParams(episode) {
-			return { show: show.title, episode: episode.title };
+			return { show: show.title, id: episode.id };
 		}
 
 		/**

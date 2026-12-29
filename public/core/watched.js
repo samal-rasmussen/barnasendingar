@@ -9,7 +9,7 @@
 
 	/**
 	 * @typedef {Object<string, Object<string, boolean>>} WatchedState
-	 *   Show title to episode sortKey to true.
+	 *   Show title to prefixed episode ID to true.
 	 */
 
 	/**
@@ -35,7 +35,7 @@
 		if (watched[show.title] == null) {
 			watched[show.title] = {};
 		}
-		watched[show.title][episode.sortKey] = true;
+		watched[show.title]['id:' + episode.id] = true;
 		saveAll(watched);
 	};
 
@@ -46,7 +46,8 @@
 	 */
 	history.isWatched = function (show, episode) {
 		var watched = getAll();
-		return watched[show.title] != null && watched[show.title][episode.sortKey] === true;
+		var entries = watched[show.title];
+		return entries != null && entries['id:' + episode.id] === true;
 	};
 
 	/**

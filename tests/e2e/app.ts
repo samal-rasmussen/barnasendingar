@@ -34,8 +34,8 @@ export const test = base.extend<{ playlistRequests: string[] }>({
 export { expect };
 
 export const showHash = (show: string) => `#/sending/${encodeURIComponent(show)}`;
-export const episodeHash = (show: string, episode: string) =>
-	`${showHash(show)}/partur/${encodeURIComponent(episode)}`;
+export const episodeHash = (show: string, id: string) =>
+	`${showHash(show)}/partur/${encodeURIComponent(id)}`;
 
 export const tileTitles = (page: Page) => page.locator('.tile-title');
 export const qualityOptions = (page: Page) => page.locator('#quality-selector option');

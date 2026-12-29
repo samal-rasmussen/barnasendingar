@@ -57,25 +57,19 @@
 	};
 
 	/**
-	 * The first episode in the show with the given title.
-	 *
 	 * @param {Show} show
-	 * @param {string} title
+	 * @param {string} id
 	 * @returns {Episode|undefined}
 	 */
-	data.getEpisode = function (show, title) {
-		var i;
-		for (i = 0; i < show.episodes.length; i += 1) {
-			if (show.episodes[i].title === title) {
-				return show.episodes[i];
-			}
+	data.getEpisode = function (show, id) {
+		for (var i = 0; i < show.episodes.length; i += 1) {
+			if (show.episodes[i].id === id) return show.episodes[i];
 		}
 		return undefined;
 	};
 
 	/**
-	 * The episode after the given one in the show, matched by identity or
-	 * sortKey.
+	 * The episode after the given one in the show, matched by ID.
 	 *
 	 * @param {Show} show
 	 * @param {Episode} episode
@@ -84,7 +78,7 @@
 	data.getNextEpisode = function (show, episode) {
 		var i;
 		for (i = 0; i < show.episodes.length; i += 1) {
-			if (show.episodes[i] === episode || show.episodes[i].sortKey === episode.sortKey) {
+			if (show.episodes[i].id === episode.id) {
 				return show.episodes[i + 1];
 			}
 		}

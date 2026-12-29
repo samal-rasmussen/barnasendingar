@@ -157,7 +157,7 @@ test('two episodes set on the parents page make a trip of two', async ({ page })
 test('"Ein partur afturat" plays exactly one more', async ({ page, playlistRequests }) => {
 	await withoutFullscreen(page);
 	await setLimit(page, { ...sleepingTrip(), code });
-	await page.goto('/' + episodeHash(show, 'Partur 2'));
+	await page.goto('/' + episodeHash(show, 'episode-alfa-2'));
 	await openSettings(page);
 	await button(page, 'Ein partur afturat').click();
 	await expect(button(page, 'Ein partur afturat')).toBeHidden();
@@ -178,7 +178,7 @@ test('"Byrja av nýggjum" wakes the app, and gives the full limit again', async 
 }) => {
 	await withoutFullscreen(page);
 	await setLimit(page, { ...sleepingTrip(), code });
-	await page.goto('/' + episodeHash(show, 'Partur 2'));
+	await page.goto('/' + episodeHash(show, 'episode-alfa-2'));
 	await openSettings(page);
 	await button(page, 'Byrja av nýggjum').click();
 	await expect(button(page, 'Byrja av nýggjum')).toBeHidden();
@@ -289,6 +289,6 @@ test('the start screen does not ask again when the answer cannot be saved', asyn
 
 test('the start screen does not ask before an episode without video', async ({ page }) => {
 	await setLimit(page, { unit: 'episodes', amount: 1, askAtStart: true });
-	await page.goto('/' + episodeHash('Einki video', 'Tómur partur'));
+	await page.goto('/' + episodeHash('Einki video', 'einki-1'));
 	await expect(page.getByText('Hesin parturin hevur einki video.')).toBeVisible();
 });

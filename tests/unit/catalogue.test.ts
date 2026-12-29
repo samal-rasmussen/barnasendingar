@@ -37,6 +37,17 @@ test('every episode has a title, an image and a sortKey unique within its show',
 	}
 });
 
+test('every episode has an ID unique within its show', () => {
+	for (const show of shows) {
+		const ids = new Set<string>();
+		for (const episode of show.episodes) {
+			assert.ok(episode.id, `${show.title} / ${episode.title}: missing ID`);
+			assert.ok(!ids.has(episode.id), `${show.title}: duplicate ID ${episode.id}`);
+			ids.add(episode.id);
+		}
+	}
+});
+
 test('episode lengths are positive when available', (t) => {
 	for (const show of shows) {
 		for (const { title, durationSec, mediaId } of show.episodes) {

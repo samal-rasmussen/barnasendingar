@@ -20,7 +20,10 @@ test('the show page focuses the first unwatched episode, or the one you came bac
 }) => {
 	await withoutFullscreen(page);
 	await page.addInitScript(() => {
-		localStorage.setItem('watched', JSON.stringify({ 'Alfa og Beta': { '1': true } }));
+		localStorage.setItem(
+			'watched',
+			JSON.stringify({ 'Alfa og Beta': { 'id:episode-alfa-1': true } })
+		);
 	});
 	await page.goto('/' + showHash(show));
 	await expect(episode(page, 'Partur 2')).toBeFocused();

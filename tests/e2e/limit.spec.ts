@@ -115,7 +115,7 @@ test('a missing PixiJS script leaves both episodes playable and the limit in for
 	await page.route('**/vendor/pixi/pixi.min.js', (route) => route.abort());
 	await setLimit(page, { unit: 'episodes', amount: 2 });
 	await withoutFullscreen(page);
-	await page.goto('/' + episodeHash(show, 'Partur 1'));
+	await page.goto('/' + episodeHash(show, 'episode-alfa-1'));
 	await expect(qualityOptions(page)).toHaveCount(3);
 	await endVideo(page);
 	await expect(heading(page)).toHaveText('Partur 2');
@@ -158,7 +158,7 @@ test('the scene shows before the first episode and between two, which then play 
 	await withoutFullscreen(page);
 	await pauseClock(page);
 	await setLimit(page, { unit: 'episodes', amount: 2 });
-	await page.goto('/' + episodeHash(show, 'Partur 1'));
+	await page.goto('/' + episodeHash(show, 'episode-alfa-1'));
 
 	// The arrival has sound, so the first stream must wait.
 	await expect(scene(page)).toBeVisible();
@@ -211,7 +211,7 @@ test('the scene shows before the first episode only, also after leaving the arri
 	await setSceneSpeed(page, 1);
 	await setLimit(page, { unit: 'episodes', amount: 3 });
 	const back = page.getByRole('button', { name: 'Aftur' });
-	await page.goto('/' + episodeHash(show, 'Partur 1'));
+	await page.goto('/' + episodeHash(show, 'episode-alfa-1'));
 	await expect(scene(page)).toBeVisible();
 	await back.click();
 	// Nothing has played, so the animal still has to arrive.
@@ -266,7 +266,7 @@ test('a six-episode limit with only two left shows two steps and sleeps after th
 }) => {
 	await setSceneSpeed(page, 20);
 	await setLimit(page, { unit: 'episodes', amount: 6, askAtStart: true });
-	await page.goto('/' + episodeHash(show, 'Partur 2'));
+	await page.goto('/' + episodeHash(show, 'episode-alfa-2'));
 	await expect(page.locator('.start-runtime')).toHaveText('2 partar · 15 min 55 sek');
 	await expect(page.getByRole('group', { name: 'Partar' }).getByRole('button')).toHaveText([
 		'1',
@@ -293,7 +293,7 @@ test('previewing minutes or no limit with the remote starts nothing until OK', a
 	playlistRequests
 }) => {
 	await setLimit(page, { unit: 'episodes', amount: 1, askAtStart: true });
-	await page.goto('/' + episodeHash(show, 'Partur 1'));
+	await page.goto('/' + episodeHash(show, 'episode-alfa-1'));
 	await expect(page.getByRole('button', { name: '1', exact: true })).toBeFocused();
 	await page.keyboard.press('ArrowDown');
 	await expect(page.getByRole('button', { name: '15', exact: true })).toBeFocused();
@@ -318,7 +318,7 @@ test.describe('touch preview', () => {
 		playlistRequests
 	}) => {
 		await setLimit(page, { unit: 'episodes', amount: 1, askAtStart: true });
-		await page.goto('/' + episodeHash(show, 'Partur 1'));
+		await page.goto('/' + episodeHash(show, 'episode-alfa-1'));
 		const button = (name: string) => page.getByRole('button', { name, exact: true });
 		const play = button('Spæl');
 		await expect(play).toBeInViewport();
@@ -363,7 +363,7 @@ test.describe('touch preview', () => {
 	test('a tablet can preview and go back without saving', async ({ page }) => {
 		await page.setViewportSize({ width: 1024, height: 768 });
 		await setLimit(page, { unit: 'episodes', amount: 2, askAtStart: true });
-		await page.goto('/' + episodeHash(show, 'Partur 1'));
+		await page.goto('/' + episodeHash(show, 'episode-alfa-1'));
 		await page.getByRole('button', { name: '1', exact: true }).tap();
 		await expect(page.locator('.start-name')).toHaveCount(1);
 		await page.getByRole('button', { name: 'Aftur' }).tap();
@@ -380,7 +380,7 @@ test('every address shows the sleep page while asleep, except the parents page',
 	for (const hash of [
 		'#/',
 		showHash(show),
-		episodeHash(show, 'Partur 1'),
+		episodeHash(show, 'episode-alfa-1'),
 		'#/demo',
 		'#/demo?scene=lamb&total=3&time=0',
 		'#/einki/her'
@@ -409,13 +409,13 @@ test('the page is back after the rest', async ({ page }) => {
 	await expect(page.getByRole('button', { name: 'Partur 1' })).toBeFocused();
 });
 
-test('after the rest, an episode address gives way to its show, so nothing plays by itself', async ({
+test('after the rest, an episode address gives way to its show without playing', async ({
 	page,
 	playlistRequests
 }) => {
 	await page.clock.install();
 	await setLimit(page, sleepingTrip());
-	await page.goto('/' + episodeHash(show, 'Partur 2'));
+	await page.goto('/' + episodeHash(show, 'episode-alfa-2'));
 	await expect(sleepText(page)).toBeVisible();
 
 	await page.clock.fastForward(restMs + 60_000);
@@ -440,7 +440,7 @@ test('a minute plan allows the grace period but seeking cannot add a third episo
 	page
 }) => {
 	await setLimit(page, { unit: 'minutes', amount: 15 });
-	await page.goto('/' + episodeHash(show, 'Partur 1'));
+	await page.goto('/' + episodeHash(show, 'episode-alfa-1'));
 	await playPart(page, 0, 420);
 	await endVideo(page);
 	// 420 played and 615 to come is within the 5 minutes past the limit.
@@ -458,7 +458,7 @@ test('a minute plan allows the grace period but seeking cannot add a third episo
 test('picking an episode that does not fit ends the trip', async ({ page }) => {
 	await withoutFullscreen(page);
 	await setLimit(page, { unit: 'minutes', amount: 15 });
-	await page.goto('/' + episodeHash(show, 'Partur 1'));
+	await page.goto('/' + episodeHash(show, 'episode-alfa-1'));
 	await playPart(page, 0, 350);
 	await playPart(page, 0, 350);
 
@@ -480,7 +480,7 @@ test('replaying the last few seconds of an unlimited show counts its end only on
 }) => {
 	await withoutFullscreen(page);
 	await setLimit(page, { unit: 'none', amount: 0, askAtStart: true });
-	await page.goto('/' + episodeHash(show, 'Partur 3'));
+	await page.goto('/' + episodeHash(show, 'episode-alfa-3'));
 	await expect(page.getByRole('button', { name: 'Einki mark' })).toBeFocused();
 	await expect(page.getByRole('group', { name: 'Minuttir' })).toHaveCount(0);
 	await page.keyboard.press('Enter');
@@ -497,7 +497,7 @@ test('replaying the last few seconds of an unlimited show counts its end only on
 test('leaving after more than half spends one of the planned steps', async ({ page }) => {
 	await withoutFullscreen(page);
 	await setLimit(page, { unit: 'episodes', amount: 12 });
-	await page.goto('/' + episodeHash(show, 'Partur 2'));
+	await page.goto('/' + episodeHash(show, 'episode-alfa-2'));
 	const leave = async () => {
 		await page.getByRole('button', { name: 'Aftur' }).click();
 		await expect(tileTitles(page)).toHaveCount(3);
@@ -525,7 +525,7 @@ test('plays on as without a limit when the end of the trip cannot be saved', asy
 		},
 		{ failWrites: true }
 	);
-	await page.goto('/' + episodeHash(show, 'Partur 1'));
+	await page.goto('/' + episodeHash(show, 'episode-alfa-1'));
 	await expect(heading(page)).toHaveText('Partur 1');
 	expect(await page.evaluate(() => window.testFailedLimits)).toContainEqual(
 		expect.objectContaining({ trip: expect.objectContaining({ asleep: true }) })

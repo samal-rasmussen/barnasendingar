@@ -2,7 +2,12 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { loadRuntime, plain } from './runtime.ts';
 
-const episode = (title: string, sortKey: string) => ({ title, sortKey, mediaId: sortKey });
+const episode = (title: string, sortKey: string) => ({
+	title,
+	id: 'id-' + sortKey,
+	sortKey,
+	mediaId: sortKey
+});
 
 /** Each test gets its own catalogue, served in non-alphabetical order. */
 function setup() {
@@ -51,19 +56,18 @@ test('finds shows by title', () => {
 	assert.equal(data.getShow('constructor'), undefined);
 });
 
-test('finds episodes by title, preferring the first of duplicate titles', () => {
+test('episode IDs distinguish identical titles and a missing ID never falls back to a title', () => {
 	const { data, alfa } = setup();
-	assert.equal(data.getEpisode(alfa, 'Partur 2'), alfa.episodes[1]);
-	assert.equal(data.getEpisode(alfa, 'Partur 1'), alfa.episodes[0]);
-	assert.equal(data.getEpisode(alfa, 'Partur 9'), undefined);
+	assert.equal(data.getEpisode(alfa, 'id-3'), alfa.episodes[2]);
+	assert.equal(data.getEpisode(alfa, 'Partur 1'), undefined);
 });
 
-test('finds the next episode by identity or sortKey', () => {
+test('finds the next episode by ID', () => {
 	const { data, alfa } = setup();
 	assert.equal(data.getNextEpisode(alfa, alfa.episodes[0]), alfa.episodes[1]);
-	assert.equal(data.getNextEpisode(alfa, { sortKey: '2' }), alfa.episodes[2]);
+	assert.equal(data.getNextEpisode(alfa, { id: 'id-2' }), alfa.episodes[2]);
 	assert.equal(data.getNextEpisode(alfa, alfa.episodes[2]), undefined);
-	assert.equal(data.getNextEpisode(alfa, { sortKey: 'x' }), undefined);
+	assert.equal(data.getNextEpisode(alfa, { id: 'missing', sortKey: '1' }), undefined);
 });
 
 test('builds the playlist address from a mediaId', () => {

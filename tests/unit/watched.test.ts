@@ -17,9 +17,9 @@ function setup(storage: object) {
 
 const alfa = { title: 'Alfa' };
 const beta = { title: 'Beta' };
-const ep = (sortKey: string) => ({ sortKey });
+const ep = (sortKey: string) => ({ id: 'ep-' + sortKey, sortKey });
 
-test('stores watched episodes in the established localStorage format', () => {
+test('tracks watched episodes by ID even when their sort order changes', () => {
 	const storage = fakeStorage();
 	const watched = setup(storage);
 
@@ -27,17 +27,16 @@ test('stores watched episodes in the established localStorage format', () => {
 	watched.setWatched(alfa, ep('2'));
 	watched.setWatched(beta, ep('1'));
 
-	// The format must stay the same, or existing watch history on the TV is lost.
 	assert.deepEqual(JSON.parse(storage.items.get('watched')!), {
-		Alfa: { '1': true, '2': true },
-		Beta: { '1': true }
+		Alfa: { 'id:ep-1': true, 'id:ep-2': true },
+		Beta: { 'id:ep-1': true }
 	});
-	assert.equal(watched.isWatched(alfa, ep('2')), true);
-	assert.equal(watched.isWatched(alfa, ep('3')), false);
+	assert.equal(watched.isWatched(alfa, { ...ep('2'), sortKey: 'changed' }), true);
+	assert.equal(watched.isWatched(alfa, { ...ep('3'), sortKey: '1' }), false);
 });
 
 test('clearing a show leaves other shows alone', () => {
-	const storage = fakeStorage({ watched: '{"Alfa":{"1":true},"Beta":{"1":true}}' });
+	const storage = fakeStorage({ watched: '{"Alfa":{"id:ep-1":true},"Beta":{"id:ep-1":true}}' });
 	const watched = setup(storage);
 
 	watched.clearWatched(alfa);

@@ -12,7 +12,7 @@
 	// The episode that was open last, so coming back focuses its tile. The
 	// episode page sets it, which also covers moving on to the next episode
 	// and opening an episode by its address.
-	/** @type {?{show: string, episode: string}} */
+	/** @type {?{show: string, id: string}} */
 	var lastEpisode = null;
 
 	/**
@@ -22,7 +22,7 @@
 	 * @param {Episode} episode
 	 */
 	page.rememberEpisode = function (show, episode) {
-		lastEpisode = { show: show.title, episode: episode.title };
+		lastEpisode = { show: show.title, id: episode.id };
 	};
 
 	/**
@@ -78,7 +78,7 @@
 
 		if (lastEpisode && lastEpisode.show === show.title) {
 			for (i = 0; i < episodes.length; i += 1) {
-				if (episodes[i].title === lastEpisode.episode) {
+				if (episodes[i].id === lastEpisode.id) {
 					return i;
 				}
 			}
@@ -102,7 +102,7 @@
 			durationSec: episode.durationSec,
 			watched: BS.watched.isWatched(show, episode),
 			onActivate: function () {
-				BS.router.go('episode', { show: show.title, episode: episode.title });
+				BS.router.go('episode', { show: show.title, id: episode.id });
 			}
 		});
 	};
