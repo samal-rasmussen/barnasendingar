@@ -39,7 +39,7 @@ One episode advances the trip by one visible step. Choose the moment that proves
 | Fish   | The bird leans in and opens its bill. The fish follows the moving mouth nose first. The gulp and satisfied look come after contact.               | [eating.js](../public/components/scene/eating.js)   |
 | Lamb   | The hooves stay planted through the crouch. The forelegs reach over the wall, the hind legs trail, and the body absorbs the landing.              | [jumping.js](../public/components/scene/jumping.js) |
 | Seal   | A shadow slips under one bubble. The nose lifts it, the bubble bursts and the seal surfaces in the gap.                                           | [seal.js](../public/components/scene/seal.js)       |
-| Fulmar | The face disappears into one cloud. The bird shakes a tuft off its bill as it rises.                                                              | [fulmar.js](../public/components/scene/fulmar.js)   |
+| Fulmar | A low glide through the trough, a last-moment lift over the foam and a fast descent behind it. Keep the wings clear of the water.                 | [fulmar.js](../public/components/scene/fulmar.js)   |
 | Hare   | The feet land before the nose brushes the flower. The loose seeds can catch on an ear.                                                            | [hare.js](../public/components/scene/hare.js)       |
 | Collie | A paw comes down. One ewe passes behind the wall. The others wait until the last lock of fleece has gone.                                         | [collie.js](../public/components/scene/collie.js)   |
 
@@ -57,25 +57,25 @@ Check the wide view, the closest view and the final sleeping picture. Keep the r
 
 The episode overlay, sleep page and demo play the same PixiJS story. [scene.js](../public/components/scene/scene.js) creates the canvas and a Faroese error message. Everything in the picture, down to the captions, guides and sleeping letters, belongs to one PixiJS display tree. The [local PixiJS 4.8.9 bundle](../public/vendor/pixi/pixi.min.js) ([licence](../public/vendor/pixi/LICENSE)) runs directly in the browser. The matching types are for development only. Write the art and motion in the project in [Chrome 38 JavaScript](chrome38-features.md). Use features that work with `PIXI.CanvasRenderer`. WebGL filters and shaders are unavailable on this path.
 
-| Change                                                    | Start here                                                                                                  |
-| --------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------- |
-| Sky, sea and light                                        | [coast.js](../public/components/scene/coast.js)                                                             |
-| Mountains, villages and lighthouse                        | [landscapes.js](../public/components/scene/landscapes.js)                                                   |
-| Shared meadow and flowers                                 | [pasture.js](../public/components/scene/pasture.js) and [flowers.js](../public/components/scene/flowers.js) |
-| Puffin, wing joints, bill and catch                       | [puffin.js](../public/components/scene/puffin.js)                                                           |
-| Islets, chick, foam and burrow                            | [roost.js](../public/components/scene/roost.js)                                                             |
-| Supper, fish, tails and spray                             | [supper.js](../public/components/scene/supper.js)                                                           |
-| Lamb, hooves, scarf and gaze                              | [lamb.js](../public/components/scene/lamb.js) and [lamb-art.js](../public/components/scene/lamb-art.js)     |
-| Cottage, walls and butterfly                              | [yard.js](../public/components/scene/yard.js)                                                               |
-| Eyes, contact points and rows of bubbles, mist or flowers | [storybook.js](../public/components/scene/storybook.js)                                                     |
-| Faroese ewes, their queue and the fold                    | [flock.js](../public/components/scene/flock.js)                                                             |
-| Acting and bedtime framing                                | The [seven stories](#make-one-step-easy-to-read)                                                            |
-| Spacing and scrolling on long trips                       | [journey.js](../public/components/scene/journey.js)                                                         |
-| Easing, curves or transforms                              | [motion.js](../public/components/scene/motion.js)                                                           |
-| Trip time, action boundaries or pauses                    | [timeline.js](../public/components/scene/timeline.js)                                                       |
-| Camera, guides, caption or dimming                        | [stage.js](../public/components/scene/stage.js)                                                             |
-| What moves on a frame and in what order                   | [director.js](../public/components/scene/director.js)                                                       |
-| Playback, sound handoff or cleanup                        | [scene.js](../public/components/scene/scene.js)                                                             |
+| Change                                              | Start here                                                                                                  |
+| --------------------------------------------------- | ----------------------------------------------------------------------------------------------------------- |
+| Sky, sea and light                                  | [coast.js](../public/components/scene/coast.js)                                                             |
+| Mountains, villages and lighthouse                  | [landscapes.js](../public/components/scene/landscapes.js)                                                   |
+| Shared meadow and flowers                           | [pasture.js](../public/components/scene/pasture.js) and [flowers.js](../public/components/scene/flowers.js) |
+| Puffin, wing joints, bill and catch                 | [puffin.js](../public/components/scene/puffin.js)                                                           |
+| Islets, chick, foam and burrow                      | [roost.js](../public/components/scene/roost.js)                                                             |
+| Supper, fish, tails and spray                       | [supper.js](../public/components/scene/supper.js)                                                           |
+| Lamb, hooves, scarf and gaze                        | [lamb.js](../public/components/scene/lamb.js) and [lamb-art.js](../public/components/scene/lamb-art.js)     |
+| Cottage, walls and butterfly                        | [yard.js](../public/components/scene/yard.js)                                                               |
+| Eyes, contact points and rows of bubbles or flowers | [storybook.js](../public/components/scene/storybook.js)                                                     |
+| Faroese ewes, their queue and the fold              | [flock.js](../public/components/scene/flock.js)                                                             |
+| Acting and bedtime framing                          | The [seven stories](#make-one-step-easy-to-read)                                                            |
+| Spacing and scrolling on long trips                 | [journey.js](../public/components/scene/journey.js)                                                         |
+| Easing, curves or transforms                        | [motion.js](../public/components/scene/motion.js)                                                           |
+| Trip time, action boundaries or pauses              | [timeline.js](../public/components/scene/timeline.js)                                                       |
+| Camera, guides, caption or dimming                  | [stage.js](../public/components/scene/stage.js)                                                             |
+| What moves on a frame and in what order             | [director.js](../public/components/scene/director.js)                                                       |
+| Playback, sound handoff or cleanup                  | [scene.js](../public/components/scene/scene.js)                                                             |
 
 ### Prefer the PixiJS 4.8.9 API
 

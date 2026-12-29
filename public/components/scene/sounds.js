@@ -3,7 +3,7 @@
  * Cues use milliseconds from the movement, independent of any hold before
  * it. The reaction belongs to the same step. Arrival and bedtime each have
  * their own local clock.
- * @typedef {'sniff'|'nibble'|'seeds'|'dive'|'burst'|'glide'|'hoof'|'wool'|'spring'|'land'|'baa'|'flap'|'skid'|'foot'|'peep'|'drop'|'toss'|'catch'|'gulp'|'pat'|'sigh'|'hum'|'yawn'|'tuck'|'heart'} SceneEffect
+ * @typedef {'sniff'|'nibble'|'seeds'|'dive'|'burst'|'surf'|'glide'|'hoof'|'wool'|'spring'|'land'|'baa'|'flap'|'skid'|'foot'|'peep'|'drop'|'toss'|'catch'|'gulp'|'pat'|'sigh'|'hum'|'yawn'|'tuck'|'heart'} SceneEffect
  * @typedef {{time:number, name:SceneEffect, volume:number, pitch:number}} SceneCue
  * @typedef {(ms:number, name:SceneEffect, volume?:number, pitch?:number)=>void} SceneAddCue
  * @typedef {{arrive:(add:SceneAddCue, duration:number)=>void,step:(add:SceneAddCue,done:number)=>void,settle:(add:SceneAddCue, duration:number)=>void}} SceneCues
@@ -155,6 +155,11 @@
 			case 'flap':
 				sample('wing', 0.079, 1.24);
 				air(0, 0.27, 0.069, 1100, 340, 0.067);
+				break;
+			case 'surf':
+				// A soft rush of water recedes as the crest slips behind.
+				air(0, 0.92, 0.108, 1850, 410, 0.095);
+				air(0.035, 0.61, 0.061, 3420, 970, 0.16);
 				break;
 			case 'glide':
 				air(0, 1.04, 0.082, 1250, 425, 0.18);

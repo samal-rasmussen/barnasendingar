@@ -1,5 +1,5 @@
 // @ts-check
-/** @typedef {{water:boolean, moonX:number, cliffX:number, bankScale?:number}} CoastSetting */
+/** @typedef {{water:boolean, moonX:number, cliffX:number, bankScale?:number, flowerLayer?:PIXI.Container}} CoastSetting */
 (function (window) {
 	'use strict';
 	/** @type {SceneBS} */

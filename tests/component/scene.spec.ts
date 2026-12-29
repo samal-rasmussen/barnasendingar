@@ -836,7 +836,7 @@ test('its sounds are real Web Audio, and quiet', async ({ page }) => {
 
 for (const [scene, marker] of [
 	['seal', 'bubble'],
-	['fulmar', 'mist'],
+	['fulmar', 'wave'],
 	['hare', 'dandelion'],
 	['collie', 'ewe']
 ]) {
@@ -951,33 +951,66 @@ test('the hare bounds in from the left and plants all four feet before it sniffs
 	}
 });
 
-test('the fulmar flies face first through one cloud and out above the mist', async ({ page }) => {
+test('the fulmar lifts out of a trough, clears one crest and drops back to the water', async ({
+	page
+}) => {
 	for (const total of [1, 3, 6, 12, 14]) {
 		await mount(page, 'fulmar', total);
-		const dives = await page.evaluate((total) => {
+		const passes = await page.evaluate((total) => {
 			const trip = window.testScene;
+			const [approach, over, clear] = trip.beats;
+			const waves = window.testParts('wave');
 			return [0, total - 1].map((done) => {
-				const [approach, dive, clear] = trip.beats;
-				return [approach, dive, clear].map((beat) => {
-					trip.seek(trip.timeline.start(done) + beat.time);
-					const { eye } = window.testStory.anchors();
-					const point = window.testStage.front.toGlobal(new PIXI.Point(eye.x, eye.y));
-					const clouds = window.testParts('mist').filter((node) => node.worldVisible);
+				const start = trip.timeline.start(done);
+				trip.seek(start + approach.time);
+				const lead = waves.filter((w) => w.worldVisible).sort((a, b) => a.x - b.x)[0];
+				const surface = lead.y;
+				function sample(time: number) {
+					trip.seek(start + time);
+					const { origin, contact } = window.testStory.anchors();
 					return {
-						covered: clouds.filter((node) => node.getBounds().contains(point.x, point.y)).length,
-						height: eye.y
+						ahead: lead.x - origin.x,
+						height: surface - origin.y,
+						span: origin.x - contact.x,
+						gap: lead.getBounds().top - origin.y
 					};
-				});
+				}
+				const before = sample(approach.time);
+				const rising = sample(over.time - 250);
+				const peak = sample(over.time);
+				const falling = sample(over.time + 250);
+				const after = sample(over.time + 0.69 * (clear.time - over.time));
+				return { before, rising, peak, falling, after };
 			});
 		}, total);
-		for (const [before, inCloud, after] of dives) {
-			expect([before.covered, inCloud.covered, after.covered], total + ' episodes').toEqual([
-				0, 1, 0
-			]);
-			expect(inCloud.height).toBeGreaterThan(before.height + 65);
-			expect(inCloud.height).toBeGreaterThan(after.height + 65);
+		for (const { before, rising, peak, falling, after } of passes) {
+			// The chest passes over the foam at speed, with the wing swept back.
+			expect(before.height).toBeLessThan(76);
+			expect(after.height).toBeLessThan(76);
+			expect(rising.ahead).toBeGreaterThan(70);
+			expect(Math.abs(peak.ahead)).toBeLessThan(12);
+			expect(falling.ahead).toBeLessThan(-80);
+			expect(peak.span).toBeGreaterThan(85);
+			expect(peak.gap).toBeGreaterThan(19);
+			expect(peak.gap).toBeLessThan(45);
+			expect(peak.height).toBeGreaterThan(Math.max(before.height, after.height) + 40);
 		}
 	}
+});
+
+test('the fulmar follows the smaller swells between passes and on replay', async ({ page }) => {
+	await mount(page, 'fulmar', 3);
+	const points = await page.evaluate(() => {
+		const trip = window.testScene;
+		const start = trip.timeline.arrive;
+		return [0, 370, 750, 1150, 0].map((ms) => {
+			trip.seek(start + ms);
+			return window.testStory.anchors().origin.y;
+		});
+	});
+	expect(points[4]).toBeCloseTo(points[0]);
+	expect(Math.max(...points) - Math.min(...points)).toBeGreaterThan(10);
+	expect(Math.max(...points) - Math.min(...points)).toBeLessThan(23);
 });
 
 test('the fulmar touches down with wings open and folds them on the ledge', async ({ page }) => {
@@ -1013,7 +1046,7 @@ test('the seal can be followed underwater until its nose breaks the surface', as
 	expect(path[1].x).toBeGreaterThan(path[0].x);
 });
 
-test('the first leap and dive leave room for the trailing feet and raised wings', async ({
+test('the first leap and glide leave room for the trailing feet and raised wings', async ({
 	page
 }) => {
 	for (const scene of ['hare', 'fulmar']) {
@@ -1043,7 +1076,7 @@ test('long trips show twelve complete markers before and after scrolling', async
 		['fish', 'fish'],
 		['collie', 'ewe'],
 		['hare', 'dandelion'],
-		['fulmar', 'mist'],
+		['fulmar', 'wave'],
 		['seal', 'bubble']
 	]) {
 		await mount(page, name, 68);

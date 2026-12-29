@@ -79,7 +79,7 @@
 		};
 	};
 
-	// Unlike a wall, a bubble, puff or flower disappears completely on contact.
+	// Unlike a wall, a bubble or flower disappears completely on contact.
 	// Line up the next marker with the actor's reach. Slide the scenery only
 	// until the destination fits. One spare marker can enter during a pan.
 	BS.scene.markerTrail = function (stage, total, first, last, draw) {

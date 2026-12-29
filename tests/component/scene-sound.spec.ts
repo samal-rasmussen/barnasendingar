@@ -6,11 +6,11 @@ for (const [name, beat] of [
 	['lamb', 'Lendir'],
 	['hare', 'Fræini flúgva'],
 	['seal', 'Bløðran brestur'],
-	['fulmar', 'Ígjøgnum mjørkan'],
+	['fulmar', 'Yvir alduni'],
 	['collie', 'Setur labban niður']
 ]) {
 	test(
-		name + ' sounds on contact without recordings and cancels the cue on seek',
+		name + ' sounds on its cue without recordings and cancels the cue on seek',
 		async ({ page }) => {
 			await pauseClock(page);
 			await page.route('**/assets/sounds/**', (route) => route.abort());

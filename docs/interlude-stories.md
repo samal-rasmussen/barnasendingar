@@ -7,13 +7,15 @@ These wordless scripts and concept paintings guided four of the [interludes](sce
 | Story                           | What can a child point to? | What happens just once, at the very end? |
 | ------------------------------- | -------------------------- | ---------------------------------------- |
 | [Kópurin](#kópurin)             | Big bubbles on the water   | The seal leaves the water.               |
-| [Havhesturin](#havhesturin)     | Separate puffs of mist     | The wings fold.                          |
+| [Havhesturin](#havhesturin)     | White wave crests          | The wings fold.                          |
 | [Haran](#haran)                 | White dandelion heads      | Both ears lie down.                      |
 | [Seyðahundurin](#seyðahundurin) | Sheep outside the fold     | The dog's chin touches its paws.         |
 
 ## By the sea
 
 ![Above, a spotted grey seal faces three bubbles and later sleeps on a skerry. Below, a fulmar glides towards three wisps of mist and sleeps on a ledge.](interludes/coast.png)
+
+The early painting uses mist. In the animation the fulmar skims one wave per episode.
 
 ### Kópurin
 
@@ -36,22 +38,22 @@ These wordless scripts and concept paintings guided four of the [interludes](sce
 
 ### Havhesturin
 
-**A cloud on the end of my bill.** On the west side of Sandoy in late spring, a breeze has teased the low cloud into little tufts. The fulmar dives through them one by one, trailing a ribbon of mist. By bedtime the whole sea has a blanket.
+**Will it clear the wave?** On the west side of Sandoy in late spring, a fulmar races home just above the water. The camera flies alongside it. The distant cliffs stay still as the nearest swells hurry past.
 
-**Before the first episode.** Look along the cliff, high enough to see the water far below. A white face rises into view from below the left edge. The bird banks, levels its long wings and hangs in the updraft. Leave the rounded puffs bright against the blue flank of a headland. A bare shelf projects from the right.
+**Before the first episode.** Come down low enough to see the bird's reflection under its belly. It rises and falls with the sea, wings outstretched. Count the whitecaps ahead. The smaller blue swells keep moving between them.
 
-**One puff per episode.** Allow 4 seconds for the movement.
+**One wave per episode.** Allow 4 seconds for the movement.
 
-- **0–0.9 s** · The bird leans up into the wind and looks down at the next puff.
-- **0.9–2.2 s** · The puff floats up. The fulmar banks and plunges into it. **Where did the face go?** The wings and tail still show. A soft rush of air follows.
-- **2.2–3.2 s** · The bird bursts out the other side with a dab of white on its bill. A blink and a quick shake send it flying. The rest of the puff unfurls into the low bank of mist below.
-- **3.2–4 s** · The bird levels off in the updraft. Keep the other puffs still and clearly separated.
+- **0–1.2 s** · The fulmar banks gently and dips into a trough. The next wave steepens until the foam is almost level with the bird's face.
+- **1.2–1.9 s** · The air rushes past. The bird lifts its bill and rides up the steep face. Keep a sliver of daylight under its breast as the white lip slips beneath it.
+- **1.9–2.85 s** · Carry the same speed over the crest. The tail clears the foam and the bird glides down the back of the wave. The surf recedes behind it.
+- **2.85–4 s** · Its reflection comes close again. Let the water keep rolling as the child counts the whitecaps still ahead.
 
-**For three episodes.** The first pass shows the grey upper wing. The second banks the other way and shows the pale underside. With one tuft left the bird sights along its wing straight at the ledge. On the third pass the air carries it up to the lip. Only now do the feet come down.
+**For three episodes.** The first pass shows the grey upper wing. The second shows the pale underside. After the third wave the ledge comes into view and the bird rides the updraft to it. Only now do the feet come down.
 
-**Goodnight.** The toes take the weight, the breast sinks, the long wings fold along the back. The bird draws its head back and lowers the hooked tip of its bill behind the curve of its breast. Keep the closed eye in profile. One flat band of mist lies over the sea below. _Havhesturin svevur. Sov væl!_
+**Goodnight.** The toes take the weight, the breast sinks, the long wings fold along the back. The bird draws its head back and lowers the hooked tip of its bill behind the curve of its breast. Keep the closed eye in profile. The sea below is calm. _Havhesturin svevur. Sov væl!_
 
-**From life.** Yes, the northern fulmar (_Fulmarus glacialis_) nests high on cliffs. The [Faroese field guide, p. 194](https://provstovan.fo/uploads/tx_tcresources/Dyr_og_plantur_handbok1.pdf#page=194) describes a single egg on bare rock, occasionally with a little straw. See the [pair on Sandoy](https://trap.fo/en/nature-and-landscape/fugle/) and [Faroese flight and landing photographs](https://www.abenderphotography.com/post/bird-photography-faroe-islands). It looks like a gull but belongs to the petrel family. Keep the [stiff glide and nostril tubes](https://www.allaboutbirds.org/guide/Northern_Fulmar), the [local pale colouring](https://snar.fo/fuglar/h/havhestur), a round forehead and a soft smudge around the eye. The cloud on the bill is picture-book magic. The fulmar lands just once in the whole story.
+**From life.** Yes, the northern fulmar (_Fulmarus glacialis_) nests high on cliffs. The [Faroese field guide, p. 194](https://provstovan.fo/uploads/tx_tcresources/Dyr_og_plantur_handbok1.pdf#page=194) describes a single egg on bare rock, occasionally with a little straw. See the [pair on Sandoy](https://trap.fo/en/nature-and-landscape/fugle/) and [Faroese flight and landing photographs](https://www.abenderphotography.com/post/bird-photography-faroe-islands). It looks like a gull but belongs to the petrel family. Keep the [stiff glide and nostril tubes](https://www.allaboutbirds.org/guide/Northern_Fulmar), the [local pale colouring](https://snar.fo/fuglar/h/havhestur), a round forehead and a soft smudge around the eye. Compare the [low gliding posture](https://www.davegifford.co.uk/photo/fulmar-in-flight) with the [updrafts over waves](https://www.eastsideaudubon.org/corvid-crier/2024/8/northern-fulmar) that carry the bird. The blue-green curl and white spray come from [surf photographs at Tjørnuvík](https://visitfaroeislands.com/en/see-do/activities/at-sea/surfing). The fulmar lands just once in the whole story.
 
 ## On the grass
 
@@ -106,13 +108,13 @@ Follow the [existing interlude rhythm](scene-animation.md#direct-a-frame). The t
 - **Opening.** Give the landscape 1.5 seconds, then 3.2 seconds for the entrance. Show the full count before the first programme. Nothing disappears on arrival.
 - **Between episodes.** Give the picture 1.5 seconds, then a 0.8-second expectant pause. Play one movement, allow about 3 seconds for the reaction and hold the settled count for the existing 2.5 seconds. Clear splashes, seeds and other distractions before that hold.
 - **One left.** Keep the last object clear of the face and the top-left _Seinasti parturin_ caption. On a one-episode trip this is the opening picture. Go straight to the final variation after the programme. No earlier joke is needed to understand it.
-- **Zero.** Let the empty space register for about 1.5 seconds, then use the existing 4-second move into sleep. The sleepy blink comes about a second in and the eyes close for good about 2.5 seconds in. Let breathing take over. A remote press can earn a drowsy peek. It must never bring back a bubble, cloud, flower or sheep.
+- **Zero.** Let the empty space register for about 1.5 seconds, then use the existing 4-second move into sleep. The sleepy blink comes about a second in and the eyes close for good about 2.5 seconds in. Let breathing take over. A remote press can earn a drowsy peek. It must never bring back a bubble, wave, flower or sheep.
 - **Returning asleep.** A parent can end a trip early. The same final pose must make sense on its own, with nothing left to count and no need to replay missed steps.
 
 ### What to try from the sofa
 
-Mute the sound and cover the words. In a three-episode sequence pause after each action. Can a child point to two things, then one, then tell that everything is finished? In particular, check whether a reflection looks like another bubble, the fog bank like another puff or the wall like somewhere a sheep might reappear. For the hare, try stopping just before the second ear falls. Does the child know what comes next?
+Mute the sound and cover the words. In a three-episode sequence pause after each action. Can a child point to two things, then one, then tell that everything is finished? In particular, check whether a reflection looks like another bubble, a blue swell like another whitecap or the wall like somewhere a sheep might reappear. For the hare, try stopping just before the second ear falls. Does the child know what comes next?
 
-At six and twelve, keep clear gaps. Use a single line for bubbles, seed heads and mist. Let the line fill the space in front of home and bring home into view as it clears. The sheep stand in two rows of up to six feeding one opening. Scale the collie and flock together. The far row moves first. Keep the last sheep in the near file. Use the same layout throughout a trip so objects never jump between rows during the count.
+At six and twelve, keep clear gaps. Use a single line for bubbles, seed heads and waves. Let the line fill the space ahead. The fulmar’s ledge comes into view on the last pass. The sheep stand in two rows of up to six feeding one opening. Scale the collie and flock together. The far row moves first. Keep the last sheep in the near file. Use the same layout throughout a trip so objects never jump between rows during the count.
 
 **Beyond twelve,** a child may see twelve objects both before and after a step. The far end of the row fills as the animal moves. The collie stays by the flock while a new sheep joins the far row. During the pause a caption gives the full count, such as _14 partar eftir_. A child who cannot read still needs help with the exact number until all the objects fit. The caption goes away at twelve. At one, _Seinasti parturin_ appears as usual.

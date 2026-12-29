@@ -7,9 +7,10 @@
 		ease = m.ease,
 		between = m.between,
 		pulse = m.pulse;
-	var plunge = 1840,
-		flat = 3090,
+	var skim = 1900,
+		clear = 2850,
 		finish = 4000;
+	var drift = 397;
 	var ink = '#414357';
 
 	/** @param {PixiStage} stage @param {PIXI.Container} home */
@@ -149,7 +150,7 @@
 		);
 		stage.root.on('pose', function (/** @type {SceneMoment} */ a) {
 			underside.visible = a.frame.done % 2 === 1;
-			underside.alpha = 0.96 * pulse(a.frame.time, 160, plunge, 3400);
+			underside.alpha = 0.96 * pulse(a.frame.time, 160, skim, 3400);
 			if (a.frame.action !== 'step') underside.visible = false;
 		});
 		var point = g(near, -101, -148, 'wingtip');
@@ -173,10 +174,10 @@
 				b.path('M23-13L31-14', null, '#fff1bb', 1.4);
 			})
 		);
-		// This is the front of the breast, always in front of the bill.
+		// Bring the breast in front of the bill only as the bird settles.
 		// Give it the belly's exact outer curve so the head can tuck
 		// behind it without a second outline appearing during the turn.
-		s(
+		var breast = s(
 			body,
 			paint(95, 46, 19, 3, function (b) {
 				b.path(
@@ -194,7 +195,7 @@
 		});
 		return {
 			bird: bird,
-
+			breast: breast,
 			head: head,
 			near: near,
 			far: far,
@@ -206,75 +207,217 @@
 		};
 	}
 
+	// The camera travels with the bird. Keep the horizon level and run the
+	// water past at different speeds, including during the count and hold.
+	/** @param {PixiStage} stage @param {PIXI.Container} parent @param {number} y @param {number} speed @param {Piece} piece */
+	function current(stage, parent, y, speed, piece) {
+		var pair = stage.group(parent, 0, y);
+		stage.sprite(pair, piece);
+		stage.sprite(pair, piece, 960);
+		stage.root.on('pose', function (/** @type {SceneMoment} */ a) {
+			pair.x = -Math.floor((a.seconds * speed) % 960);
+		});
+	}
+
+	/** @param {PixiStage} stage */
+	function sea(stage) {
+		var water = stage.group(stage.world);
+		current(
+			stage,
+			water,
+			357,
+			104,
+			stage.paint(960, 132, 0, 32, function (b) {
+				b.path(
+					'M0 0C59 0 99-23 175-15S299 21 395 5S513-13 609-4S712 8 771-2S880 0 960 0V100H0Z',
+					b.wash(-16, 78, ['#5cbfc3', '#268ca4', '#17678e'])
+				);
+				b.path(
+					'M37 2Q143-26 226-3Q159-12 98 1ZM350 13Q426-7 529-5Q439-1 407 9ZM692 10L822-2Q773 11 692 10Z',
+					'#7cd2cf'
+				);
+				b.path('M78 10L157 6M164 5L183 6M496 2L569 6M760 3L803 0', null, '#a4e2d9', 2);
+			})
+		);
+		current(
+			stage,
+			water,
+			399,
+			243,
+			stage.paint(960, 151, 0, 20, function (b) {
+				b.path(
+					'M0 0C85 0 129 17 218 1S360-12 479 2S614 9 740-6S866 0 960 0V131H0Z',
+					b.wash(-10, 119, ['#53c2c6', '#148bad', '#174c7b'])
+				);
+				b.path(
+					'M0 7C115 7 123 23 233 5S362 0 475 8S615 17 736 0S862 7 960 7V50H0Z',
+					b.wash(0, 50, ['#2285a2', 'rgba(28,131,157,0)'])
+				);
+				for (var i = 0; i < 23; i++)
+					b.dot(
+						51 + ((i * 137) % 855),
+						8 + ((i * 39) % 56),
+						9 + ((i * 13) % 34),
+						1 + (i % 2) * 0.55,
+						i % 3 ? '#4aafbf' : '#91d7d6',
+						0.05 * Math.cos(i * 3)
+					);
+			})
+		);
+		return water;
+	}
+
+	/** @param {PixiStage} stage @param {PIXI.Container} layer */
+	function rollers(stage, layer) {
+		current(
+			stage,
+			layer,
+			446,
+			drift,
+			stage.paint(960, 134, 0, 27, function (b) {
+				b.path(
+					'M0 0C94 0 126-35 239-13S390 18 512 0S640-26 754-6S901 0 960 0V107H0Z',
+					b.wash(-20, 90, ['#5bcdd1', '#218eac', '#17688e', '#193f6a'])
+				);
+				b.path(
+					'M0 6C90 6 160-25 243-6S392 28 540 3S706-8 795 8Q885 15 960 6V103H0Z',
+					b.wash(-15, 76, ['#167ea0', '#19658e', '#184d77'])
+				);
+				b.path(
+					'M77 0Q162-25 243-7L220-8Q265-1 314 13Q231-1 196 0Q167-8 77 0ZM454 17Q583-10 671-9Q599-3 533 15L541 10Z',
+					'#68c7cb'
+				);
+				b.path(
+					'M129-7L189-13M208-10L231-8M282 9L310 15M523 6L574-2M694-6L744 1M796 12L887 15',
+					null,
+					'#ade4db',
+					2.4
+				);
+				b.path(
+					'M28 39L85 36L198 39L103 40ZM265 69L410 65L350 70ZM504 35L718 25L662 31ZM774 48L840 48L927 44L857 50Z',
+					'#409bb2'
+				);
+				for (var i = 0; i < 18; i++)
+					b.dot(
+						65 + ((i * 179) % 818),
+						24 + ((i * 31) % 57),
+						13 + ((i * 19) % 52),
+						1.5 + (i % 2),
+						i % 3 ? '#237ea1' : '#419bb4',
+						0.09 * Math.sin(i)
+					);
+			})
+		);
+	}
+
+	// A steep windward face and a long back. Only the breaking lips are
+	// white, so the unbroken swells above and below never count as episodes.
+	/** @param {PixiStage} stage */
+	function breaker(stage) {
+		return stage.detail(352, 120, 176, 101, function (b) {
+			b.path(
+				'M-175 1C-109-8-80-24-55-54Q-37-84-4-85C43-89 80-10 175 1Q138 22-104 11Z',
+				b.wash(-87, 16, ['#99f0dc', '#34c9c0', '#1089a9', '#12668f', '#258bac'])
+			);
+			b.path(
+				'M-157 2C-95-6-64-37-53-59Q-29-75-9-68Q-24-35-71-22Q-26-28 1-58Q-8-25-76-10Z',
+				'#14648d'
+			);
+			b.path(
+				'M-96-13Q-46-25-33-60M-75-8Q-11-25 1-61M-25-9Q1-17 17-44M27-37Q40-20 69-13M71-22Q94-10 129-4',
+				null,
+				'#64dcd3',
+				3.2
+			);
+			b.path(
+				'M-75-41Q-56-55-51-69Q-49-80-34-80Q-20-95-5-88Q8-94 21-81Q35-82 39-69Q53-69 55-53C70-49 69-29 106-20Q66-22 48-41Q36-39 31-54Q16-49 10-64Q0-58-9-67Q-25-61-33-68Q-38-54-51-55Q-57-43-75-41Z',
+				b.wash(-92, -25, ['#ffffeb', '#e4ffff', '#8cdfe9'])
+			);
+			b.path(
+				'M-65-57Q-43-88-19-81Q0-100 20-77Q1-85-14-74Q-35-80-65-57M19-74Q54-73 62-42L39-63Z',
+				'#fffdeb'
+			);
+			b.path(
+				'M-153 4Q-115 1-77-9L-86-3L-37-10Q-62 3-115 5ZM-38 4L46-2L28 4L106 4Q55 11-38 4Z',
+				'#78d2d4'
+			);
+			b.dot(-49, -87, 5, 3, '#fffdee', -0.25);
+			b.dot(-64, -79, 3.5, 3, '#fffdee');
+			b.dot(29, -42, 3, 4, '#bafff5');
+		});
+	}
+
 	/** @param {number} total @param {PixiStage} stage @param {Scenery} scenery @returns {SceneStory} */
 	function build(total, stage, scenery) {
-		BS.scene.coast(stage, scenery, { water: true, cliffX: -25, moonX: 373 });
-		var size = BS.scene.sizeFor(Math.min(BS.scene.maxSteps, total)),
-			scale = 0.67 + 0.39 * size;
-		var puff = stage.detail(133, 76, 66, 46, function (b) {
-			b.path(
-				'M-56 13Q-71-11-40-14Q-29-52 4-36Q22-45 32-21Q59-20 58-3Q73 20 42 21Q13 31-9 23Q-40 29-56 13Z',
-				b.wash(-40, 26, ['#fffff3', '#fff3dd', '#e9e3ef', '#bfbadd']),
-				'#817caa',
-				2.5
-			);
-			b.path('M-47-8Q-29-12-24 0Q-17-32 9-30Q-22-47-36-10Z', '#fff');
-			b.path('M-48 7Q-36 24-20 14Q-8 24 9 17Q22 25 38 13Q46 16 56 9', null, '#f7eff7', 4);
-		});
-		var bank = stage.sprite(
-			stage.world,
-			stage.paint(1070, 104, 0, 46, function (b) {
-				for (var i = 0; i < 21; i++)
-					b.dot(
-						i * 53 - 27,
-						6 * Math.sin(i * 18),
-						100,
-						14 + (i % 5) * 5,
-						b.wash(-25, 35, [
-							'rgba(244,244,255,.25)',
-							'rgba(224,239,255,.72)',
-							'rgba(183,205,245,.12)'
-						])
-					);
+		var shore = stage.group(stage.foreground);
+		BS.scene.coast(stage, scenery, { water: true, cliffX: -25, moonX: 373, flowerLayer: shore });
+		var size = BS.scene.sizeFor(Math.min(BS.scene.maxSteps, total));
+		var scale = 0.76 + 0.3 * size;
+		var water = sea(stage);
+		var level = 422;
+		var cruiseX = 144 + 67 * size;
+		var crossing = cruiseX + 71 * scale;
+		var low = level - 46 * scale;
+		var reflection = stage.sprite(
+			water,
+			stage.detail(244, 37, 122, 17, function (b) {
+				b.dot(0, 0, 113, 11, 'rgba(14,47,85,.5)');
+				b.path(
+					'M-118-4L-36-9L-67-5L62-10L45-6L116-5L76 0L89 4L-18 3L-52 1L-29-2Z',
+					'rgba(178,227,227,.71)'
+				);
+				b.path('M-82 7L-39 9M-21 12L22 9M36 7L64 7', null, '#c0f8fa', 2);
 			}),
 			0,
-			452
+			level,
+			scale
 		);
-		// Fly behind the cloud's rim. Only the next puff lifts into the
-		// flight path, leaving the rest of the count down by the water.
-		var wake = stage.group(stage.front);
-		var bird = fulmar(stage);
-		var cloudScale = 0.39 + 0.47 * size;
-		var level = 384;
-		var trail = BS.scene.markerTrail(stage, total, 188 * scale, 618, function (node) {
-			node.y = level;
-			stage.sprite(node, puff, 0, 0, cloudScale).name = 'mist';
-		});
-		ledge(stage, trail.home);
-		var tuft = stage.detail(84, 49, 42, 27, function (b) {
-			b.path(
-				'M-39 3Q-40-10-28-8Q-18-27-3-17Q11-24 19-12Q40-13 39 4Q32 18 14 12Q-4 21-14 13Q-33 19-39 3Z',
-				b.wash(-18, 15, ['#fffef3', '#fffaea', '#d1cce8'])
-			);
-			b.path('M-32-2Q-23-12-16-9Q-8-20 0-12', null, 'white', 3);
-		});
-		// Small shreds of the same cloud roll off the wings as the bird clears it.
+		var wave = breaker(stage);
 		/** @type {PIXI.Sprite[]} */
-		var spray = [];
-		for (var i = 0; i < 7; i++) spray.push(stage.sprite(wake, tuft));
-		// A tiny cap of mist clings to the bill until the bird shakes it free.
-		var cap = stage.sprite(bird.head, tuft, 44, -12, 0.36);
+		var waves = [];
+		for (var i = 0; i < Math.min(total, BS.scene.maxSteps + 1); i++) {
+			var ridge = stage.sprite(water, wave);
+			ridge.name = 'wave';
+			waves.push(ridge);
+		}
+		// Draw the nearest breaker in front of those further out.
+		water.addChild(waves[0]);
+		rollers(stage, water);
+		var home = stage.group(stage.front, 0, 0, 'home');
+		ledge(stage, home);
 		var shadow = stage.sprite(
-			stage.world,
+			home,
 			stage.paint(210, 36, 105, 18, function (b) {
 				b.dot(0, 0, 99, 13, 'rgba(34,34,57,.54)');
 			}),
 			784,
 			366
 		);
+		var bird = fulmar(stage);
+		// Carry the body and its reflection over the smaller rolling swells
+		// between breakers. Ease out the bob for the precisely timed pass.
+		var riding = 0;
+		var flightY = low;
+		var flightPitch = 0;
+		var nearWater = 0;
 		var nod = 0,
 			resting = 0;
 		stage.root.on('pose', function (/** @type {SceneMoment} */ a) {
+			if (water.visible) {
+				var phase = ((a.seconds * drift + bird.bird.x - 182) * Math.PI) / 240;
+				var rise = (1 + Math.cos(phase)) * riding;
+				bird.bird.y = flightY - 10 * rise;
+				bird.bird.rotation = flightPitch + 0.083 * Math.sin(phase) * riding;
+				reflection.y = level - 8 * rise;
+				reflection.alpha = nearWater * (0.86 + 0.14 * Math.sin(a.seconds * 12));
+				for (var j = 0; j < waves.length; j++) {
+					var ridge = waves[j];
+					if (ridge.visible) {
+						var distance = between(ridge.x, crossing + 90, crossing + 212);
+						ridge.y = level + 5 * distance * Math.sin(a.seconds * 3.6 + ridge.x * 0.038);
+					}
+				}
+			}
 			bird.head.rotation = nod - a.peek * 0.19;
 			bird.head.y = -22 + ease(between(resting, 0.32, 1)) * 10 - 5 * a.peek;
 		});
@@ -287,7 +430,7 @@
 			resting = tuck;
 			bird.bird.position.set(x, y);
 			bird.bird.scale.set(scale + (1.07 - scale) * land);
-			bird.bird.rotation = bankAngle * 0.1 * (1 - land);
+			bird.bird.rotation = 0;
 			bird.far.scale.set(1 - 0.22 * sweep, 0.65 + 0.17 * bankAngle - 0.26 * sweep);
 			bird.far.rotation = -0.81 * sweep;
 			bird.near.scale.set(
@@ -299,20 +442,90 @@
 			bird.near.alpha = 1 - closed;
 			bird.far.alpha = 1 - closed;
 			bird.folded.alpha = closed;
+			bird.breast.alpha = closed;
 			// Draw the bill back over the breast before lowering it.
 			bird.head.x = 49 - 41 * ease(between(tuck, 0, 0.8));
 
 			bird.gaze.look(1, bankAngle + 0.2);
 			bird.feet.scale.y = land * (1 - tuck);
 			shadow.alpha = land;
+			shore.y = 112 * (1 - land);
+			water.y = 213 * land;
+			water.visible = land < 1;
 			nod = 0.02 + bankAngle * 0.24 + 0.49 * tuck;
 		}
-		/** @param {number} done @param {number} amount */
-		function blanket(done, amount) {
-			bank.alpha = (0.85 * (done + amount)) / total;
-			bank.x = -110 * (1 - (done + amount) / total);
+		// A shallow bank shows the length of the wing. Hold it out flat
+		// through the turn so the bird can cross the top without paddling.
+		/** @param {number} x @param {number} y @param {number} pitch @param {number} roll @param {number} landing */
+		function fly(x, y, pitch, roll, landing) {
+			pose(x, y, -0.62 * landing, landing, 0);
+			flightY = y;
+			flightPitch = pitch;
+			var open = 1 - landing;
+			riding = 0;
+			bird.near.rotation += (0.3 + 0.42 * roll - pitch) * open;
+			bird.near.scale.x += 0.32 * open;
+			bird.near.scale.y += (0.045 - 0.04 * roll) * open;
+			bird.far.rotation -= (0.11 + 0.12 * roll) * open;
+			bird.far.scale.y -= (0.04 - 0.08 * roll) * open;
+			bird.tail.rotation -= pitch * 0.44;
+			nod -= pitch * 0.55;
+			bird.gaze.look(1, 0.14 - 0.45 * pitch);
+			reflection.x = x;
+			nearWater = (1 - between(low - y, 0, 63)) * open;
 		}
-		var cruising = 211;
+
+		// In the wide view each crest has its own gap. As one runs under
+		// the bird, close up the remaining row without reordering it.
+		/** @param {number} count */
+		function spacing(count) {
+			return count < 2 ? 265 : Math.min(227, (938 - first(count)) / (count - 0.5));
+		}
+		/** @param {number} count */
+		function first(count) {
+			return count <= 1 ? 641 : count === 2 ? 575 : 368 + 140 * BS.scene.sizeFor(count);
+		}
+		/** @param {number} done @param {number} t */
+		function surf(done, t) {
+			var left = total - done;
+			if (!left) {
+				for (var i = 0; i < waves.length; i++) waves[i].visible = false;
+				return;
+			}
+			var count = Math.min(left, BS.scene.maxSteps);
+			var next = Math.min(left - 1, BS.scene.maxSteps);
+			var pan = ease(between(t, 1380, finish));
+			var gap = spacing(count);
+			var stride = gap + (spacing(next) - gap) * pan;
+			var ahead = first(count);
+			var following = ahead + gap + (first(next) - ahead - gap) * pan;
+			for (var j = 1; j < waves.length; j++) {
+				var ridge = waves[j];
+				ridge.visible = j < left && (j < count || pan > 0);
+				ridge.alpha = j === count ? pan : 1;
+				ridge.position.set(following + (j - 1) * stride, level);
+				ridge.width = 0.97 * stride;
+				ridge.height = 27 + 0.28 * stride;
+			}
+			var crest = waves[0];
+			crest.visible = t < clear;
+			if (!crest.visible) return;
+			var swell = ease(between(t, 750, skim));
+			var fall = ease(between(t, skim + 120, clear));
+			var distance = ahead - crossing;
+			// Accelerate into the pass, then let the wave race astern.
+			var speed = 0.51;
+			var dx =
+				t < skim
+					? distance * (1 - Math.pow(t / skim, (speed * skim) / distance))
+					: (skim - t) * speed;
+			crest.position.set(crossing + dx, level);
+			var breadth = 0.97 * gap * (1 - swell) + 405 * scale * swell;
+			crest.width = left > 1 ? Math.min(breadth, 1.96 * (following - crest.x)) : breadth;
+			crest.height = (27 + 0.28 * gap) * (1 - swell) + 120 * scale * swell * (1 - 0.72 * fall);
+			crest.alpha = 1 - ease(between(t, clear - 290, clear));
+		}
+
 		/** @param {number} p */
 		function land(p) {
 			var fold = ease(between(p, 0.08, 0.8));
@@ -323,20 +536,16 @@
 		}
 		/** @param {number} done */
 		function place(done) {
-			var slot = trail.place(done, 0);
-			slot.y = level;
-			wake.visible = false;
-			cap.visible = false;
-			bird.gaze.blink(0);
-			slot.scale.set(1);
-			blanket(done, 0);
+			home.x = done === total ? 0 : 330;
+			surf(done, 0);
+			reflection.alpha = 0;
 			if (done === total) land(1);
-			else pose(trail.x(done), cruising, 0, 0, 0);
+			else fly(cruiseX, low, 0, 0, 0);
 		}
 		return {
 			bed: { anchorX: 992, ground: 367, screenY: 404, scale: 2.42, letters: { x: 709, y: 249 } },
-			ground: function () {
-				return 367;
+			ground: function (done) {
+				return done === total ? 367 : level;
 			},
 			anchors: bird.anchors,
 			place: place,
@@ -345,9 +554,8 @@
 					add(890, 'flap', 0.63, 0.82);
 				},
 				step: function (add, done) {
-					add(plunge, 'glide', 0.81, 0.92);
-					add(2230, 'flap', 0.53, 1.05);
-					add(2760, 'wool', 0.36, 1.37);
+					add(1190, 'glide', 0.61, 0.94);
+					add(skim, 'surf', 0.83, 0.94);
 					if (done + 1 === total) {
 						add(3370, 'flap', 0.65, 0.82);
 						add(finish, 'foot', 0.65);
@@ -360,96 +568,46 @@
 				}
 			},
 			arrive: function (done, p) {
-				var inView = ease(between(p, 0.06, 0.94));
-				pose(
-					-162 + (trail.x(0) + 162) * inView,
-					cruising + 221 * (1 - inView) - 42 * pulse(p, 0.35, 0.67, 1),
-					0.75 * Math.sin(p * 2 * Math.PI),
-					0,
+				var enter = ease(between(p, 0.07, 0.96));
+				fly(
+					-162 + (cruiseX + 162) * enter,
+					low - 74 * (1 - enter) - 16 * pulse(p, 0.45, 0.69, 1),
+					0.15 * pulse(p, 0, 0.25, 0.55),
+					0.57 * Math.sin(2 * Math.PI * p),
 					0
 				);
+				// Leave the flower bank as the camera catches up to the bird.
+				shore.y = 112 * ease(between(p, 0.12, 0.63));
+				riding = enter;
 			},
 			step: function (done, t) {
 				var last = done + 1 === total;
-				// Lean up into the wind, plunge through one puff, then
-				// follow a rising arc with the wings stretched out.
-				var pan = ease(between(t, 1310, 3080));
-				var slot = trail.place(done, pan);
-				var start = trail.x(done),
-					advance = trail.x(done + 1) - start;
-				var dip = pulse(t, 770, 1990, 2900);
-				var soar = pulse(t, 2100, 2830, 3930);
-				var lean = pulse(t, 0, 615, 1350);
-				var landing = last ? ease(between(t, 2960, finish)) : 0;
-				var run = ease(between(t, 210, 3150));
-				var x =
-					start +
-					advance * run +
-					Math.max(0, 22 * scale - 0.2 * advance) * pulse(t, 1650, 2630, finish);
-				if (last) x += 167 * ease(between(t, 2260, finish));
-				var y = cruising - 24 * lean + 119 * dip - 42 * soar + (317 - cruising) * landing;
-				var roll = 0.72 * lean - 0.66 * dip + 0.91 * soar - 0.62 * landing;
-				pose(x, y, roll, landing, 0);
-				bird.bird.rotation =
-					0.47 * pulse(t, 610, 1500, 2130) -
-					0.42 * pulse(t, 2010, 2470, 3070) +
-					0.21 * pulse(t, 2920, 3410, finish) * (last ? 1 : 0);
-				nod = 0.02 + 0.32 * lean + 0.11 * dip - 0.18 * soar - 0.62 * 0.24 * landing;
-				bird.gaze.look(1, 0.2 + 0.75 * lean - 0.65 * soar - 0.62 * landing);
-				var swell = pulse(t, 960, plunge, flat);
-				var scatter = ease(between(t, 1980, flat));
-				var centre = start + 0.59 * advance + 67 * scale;
-				slot.x += (centre - slot.x) * swell - 62 * scale * scatter;
-				slot.y = level - 67 * swell + 62 * scatter;
-				slot.visible = t < flat;
-				var grow = 1 + ((1.24 * scale) / cloudScale - 1) * swell;
-				slot.scale.set(grow + 1.7 * scatter, grow * (1 - 0.92 * scatter));
-				slot.alpha = 1 - ease(between(t, 2100, flat));
-				wake.visible = t > plunge && t < flat;
-				if (wake.visible) {
-					var u = between(t, plunge, flat);
-					var spread = 1 - (1 - u) * (1 - u);
-					for (var j = 0; j < spray.length; j++) {
-						var piece = spray[j];
-						var side = j % 2 === 0 ? -1 : 1;
-
-						piece.position.set(
-							centre + side * (17 + spread * (62 + 9 * j)) * scale,
-							317 +
-								(24 * Math.sin(j * 3.5) -
-									Math.sin(Math.PI * u) * (30 + 12 * (j % 3)) +
-									84 * u * u) *
-									scale
-						);
-						piece.width = (45 + 8 * j) * scale;
-						piece.height = piece.width * (0.64 - 0.4 * u);
-						piece.rotation = side * (0.49 * u - 0.46);
-						piece.alpha = pulse(u, 0, 0.24, 0.93);
-					}
+				var lift = pulse(t, skim - 740, skim - 30, skim + 740);
+				var approach = pulse(t, 0, 640, 1270);
+				var run = pulse(t, 350, skim, finish);
+				var turn = last ? ease(between(t, 2410, finish)) : 0;
+				var landing = last ? ease(between(t, 3430, finish)) : 0;
+				home.x = 330 * (1 - (last ? ease(between(t, 2240, finish)) : 0));
+				var x = cruiseX + (crossing - cruiseX) * run + (785 - cruiseX) * turn;
+				var y = low - scale * 90 * lift;
+				var pitch = -0.285 * pulse(t, 1100, 1510, skim) + 0.26 * pulse(t, skim, 2260, 2650);
+				if (last) {
+					y += (317 - low) * turn - 129 * pulse(t, 2500, 3310, finish);
+					pitch += -0.48 * pulse(t, 2420, 2920, 3360) + 0.21 * pulse(t, 3350, 3650, finish);
 				}
-				var shake = pulse(t, 2420, 2670, 2900) - pulse(t, 2670, 2860, 3100);
-				nod += 0.18 * shake;
-				bird.gaze.blink(pulse(t, 1490, 1840, 2320) + pulse(t, 2680, 2830, 2990));
-				var loose = between(t, 2760, 3340);
-				cap.visible = t >= 1960 && loose < 1;
-				cap.position.set(45 - 57 * loose, -12 - 72 * loose);
-				cap.rotation = -0.25 + loose;
-				cap.alpha = ease(between(t, 1960, 2140)) * (1 - loose);
-				blanket(done, scatter);
-				stage.focus(
-					Math.min(960, Math.max(0, 2 * x - 480)),
-					295 - 180 * soar,
-					1 + (0.19 + 0.19 * (1 - size)) * pulse(t, 0, 2000, finish)
-				);
+				var roll = 0.73 * approach + 0.93 * pulse(t, 1240, 1870, 2790);
+				surf(done, t);
+				fly(x, y, pitch, roll, landing);
+				riding = ease(between(t, 0, 400)) - ease(between(t, 850, 1480));
+				if (!last) riding += ease(between(t, 2330, 2900));
 			},
 			rest: function (done, p) {
 				if (done === total) {
 					land(p);
 					return;
 				}
-				var glide = pulse(p, 0, 0.43, 1);
-				pose(trail.x(done), cruising - 18 * glide, -0.39 * glide, 0, 0);
-				nod += 0.31 * glide;
+				fly(cruiseX, low, 0, 0.57 * pulse(p, 0, 0.43, 1), 0);
+				riding = 1 - ease(between(p, 0.76, 1));
 			},
 			settle: function (p) {
 				var tuck = ease(between(p, 0.18, 0.82));
@@ -465,8 +623,8 @@
 		timing: { hold: 800, step: finish, rest: 3000, home: 1500 },
 		beats: [
 			{ label: 'Sveimar', time: 900 },
-			{ label: 'Ígjøgnum mjørkan', time: plunge },
-			{ label: 'Mjørkin legst', time: flat }
+			{ label: 'Yvir alduni', time: skim },
+			{ label: 'Niður aftur', time: clear }
 		],
 		build: build
 	});

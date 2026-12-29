@@ -195,7 +195,7 @@
 	BS.scene.flowers = function (stage, variant, setting, meadow) {
 		var paint = stage.paint;
 		var bankScale = setting.bankScale || 1;
-		var clump = stage.group(stage.foreground, 0, 0, 'meadow');
+		var clump = stage.group(setting.flowerLayer || stage.foreground, 0, 0, 'meadow');
 		/** @type {PIXI.Container[]} */
 		var heads = [];
 		var i;
