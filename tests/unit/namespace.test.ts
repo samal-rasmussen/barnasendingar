@@ -44,6 +44,15 @@ for (const [project, extension] of [
 			window.BS.router.go('episode', {show:show.id,id:episode.id});
 			window.BS.router.href('demo', {scene:'fish', total:'2'});
 			window.BS.router.go('demo');
+			var store = window.BS.storage;
+			store.write('viewing:watched', {alfa: ['one']});
+			store.onChange('viewing:limit', function () {});
+			var demo = store.read('scenes:demo');
+			demo.speed.toUpperCase();
+			store.write('scenes:demo',demo);
+			store.read('viewing:limit').amount.toFixed();
+			store.read('viewing:watched').alfa[0].toUpperCase();
+			store.read('scenes:quality').height.toFixed();
 			var address = window.BS.router.current();
 			if (address && address.name==='episode') window.BS.data.getEpisode(show,address.params.id);
 			window.BS.data.getShow(show.id);
@@ -71,6 +80,13 @@ for (const [project, extension] of [
 			window.BS.data.playlistUrl(episode.id);
 			if (address && address.name==='show') window.BS.data.getEpisode(show,address.params.id);
 			window.BS.router.href('home',{show:show.id});
+			store.read('viewing:watced');
+			store.onChange('bs:viewing:limit', function () {});
+			store.write('scenes:typo', {alfa: ['one']});
+			store.write('viewing:limit', {alfa: ['one']});
+			store.write('viewing:watched', {alfa: [42]});
+			store.write(Math.random() ? 'viewing:watched' : 'viewing:limit', {alfa: ['one']});
+			demo.speed.toFixed();
 		`
 		);
 		writeFileSync(
@@ -93,7 +109,7 @@ for (const [project, extension] of [
 		);
 		assert.ifError(result.error);
 		const diagnostics = result.stdout.split('\n').filter((line) => line.includes('error TS'));
-		assert.equal(diagnostics.length, 24, result.stdout + result.stderr);
+		assert.equal(diagnostics.length, 31, result.stdout + result.stderr);
 		assert.match(diagnostics[0], /boolean/);
 		assert.match(diagnostics[1], /onActivate/);
 		assert.match(diagnostics[2], /possibly 'undefined'/);
@@ -118,5 +134,12 @@ for (const [project, extension] of [
 		assert.match(diagnostics[21], /MediaId/);
 		assert.match(diagnostics[22], /'id'/);
 		assert.match(diagnostics[23], /home/);
+		assert.match(diagnostics[24], /watced/);
+		assert.match(diagnostics[25], /bs:viewing:limit/);
+		assert.match(diagnostics[26], /scenes:typo/);
+		assert.match(diagnostics[27], /viewing:limit/);
+		assert.match(diagnostics[28], /number/);
+		assert.match(diagnostics[29], /viewing:watched/);
+		assert.match(diagnostics[30], /toFixed/);
 	});
 }

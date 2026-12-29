@@ -8,7 +8,7 @@ const hourMs = 60 * minuteMs;
 function fakeStorage(initial?: object | string) {
 	const items = new Map<string, string>();
 	if (initial !== undefined) {
-		items.set('limit', typeof initial === 'string' ? initial : JSON.stringify(initial));
+		items.set('bs:viewing:limit', typeof initial === 'string' ? initial : JSON.stringify(initial));
 	}
 	return {
 		items,
@@ -278,7 +278,7 @@ test('asking at the start with no limit keeps a trip that never ends', () => {
 	limit.sleep();
 	assert.equal(limit.status(), 'awake');
 	assert.equal(limit.getTrip().total, undefined);
-	assert.equal(JSON.parse(storage.items.get('limit')!).trip.scene, undefined);
+	assert.equal(JSON.parse(storage.items.get('bs:viewing:limit')!).trip.scene, undefined);
 	clock.now += 2 * hourMs + 1;
 	assert.equal(limit.needsStart(), true);
 });
@@ -491,7 +491,7 @@ test('knows how long the app has been asleep, however the trip ended', () => {
 	for (const end of [() => limit.ended(600), () => limit.left(0.9)]) {
 		limit.oneMore();
 		assert.equal(asleepMs(), undefined);
-		assert.equal(JSON.parse(storage.items.get('limit')!).trip.asleepAt, undefined);
+		assert.equal(JSON.parse(storage.items.get('bs:viewing:limit')!).trip.asleepAt, undefined);
 		limit.started(ep(600));
 		watch(500);
 		end();
@@ -518,7 +518,7 @@ test('a sleeping trip stored without its time has slept since the last playing',
 test('each trip gets a random scene, never the same twice in a row', () => {
 	const storage = fakeStorage();
 	const { limit } = setup(episodes(1), storage);
-	const stored = () => JSON.parse(storage.items.get('limit')!);
+	const stored = () => JSON.parse(storage.items.get('bs:viewing:limit')!);
 	const next = (random: number): string => {
 		limit.random = () => random;
 		limit.reset();
@@ -607,7 +607,7 @@ test('a stored trip keeps its scene, and one without gets one that stays', () =>
 		limit.random = () => random;
 		assert.equal(limit.getTrip().scene, scene);
 	}
-	assert.equal(JSON.parse(storage.items.get('limit')!).trip.scene, scene);
+	assert.equal(JSON.parse(storage.items.get('bs:viewing:limit')!).trip.scene, scene);
 });
 
 test('failed writes leave the next trip prompt and the saved code intact', () => {
@@ -646,7 +646,7 @@ test('the stored format, which a reload picks up', () => {
 	limit.setCode('1234');
 	playWhole(645);
 
-	assert.deepEqual(JSON.parse(storage.items.get('limit')!), {
+	assert.deepEqual(JSON.parse(storage.items.get('bs:viewing:limit')!), {
 		unit: 'minutes',
 		amount: 30,
 		askAtStart: false,
@@ -686,7 +686,7 @@ test('played() writes at most every ten seconds, without losing time', () => {
 	assert.equal(limit.mayStart(ep(20 * 60 - 59)), true);
 	assert.equal(limit.mayStart(ep(20 * 60 - 58)), false);
 	limit.left(0.1);
-	assert.equal(JSON.parse(storage.items.get('limit')!).trip.playedSeconds, 59);
+	assert.equal(JSON.parse(storage.items.get('bs:viewing:limit')!).trip.playedSeconds, 59);
 });
 
 test('survives broken or unavailable storage, as if no limit were set', () => {
@@ -715,8 +715,8 @@ test('survives broken or unavailable storage, as if no limit were set', () => {
 	assert.equal(limit.status(), 'off');
 	// Once each: playing asks all the time.
 	assert.deepEqual(errors, [
-		'Could not read limit from storage.',
-		'Could not save limit to storage.'
+		'Could not read viewing:limit from storage.',
+		'Could not save viewing:limit to storage.'
 	]);
 });
 
@@ -775,5 +775,5 @@ test('the next successful save includes progress from a failed checkpoint', () =
 	storage.setItem = write;
 	watch(2);
 	limit.left(0.02);
-	assert.equal(JSON.parse(storage.items.get('limit')!).trip.playedSeconds, 12);
+	assert.equal(JSON.parse(storage.items.get('bs:viewing:limit')!).trip.playedSeconds, 12);
 });

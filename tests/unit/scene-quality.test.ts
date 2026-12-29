@@ -8,7 +8,7 @@ function device(initial: object = {}) {
 		localStorage: {
 			getItem: () => data,
 			setItem: (name: string, value: string) => {
-				assert.equal(name, 'sceneQuality');
+				assert.equal(name, 'bs:scenes:quality');
 				data = value;
 			}
 		}

@@ -29,7 +29,7 @@ test('tracks watched episodes by ID even when their titles change', () => {
 	watched.setWatched(alfa, ep('2'));
 	watched.setWatched(beta, ep('1'));
 
-	assert.deepEqual(JSON.parse(storage.items.get('watched')!), {
+	assert.deepEqual(JSON.parse(storage.items.get('bs:viewing:watched')!), {
 		a: ['ep-1', 'ep-2'],
 		b: ['ep-1']
 	});
@@ -38,7 +38,7 @@ test('tracks watched episodes by ID even when their titles change', () => {
 });
 
 test('clearing a show leaves other shows alone', () => {
-	const storage = fakeStorage({ watched: '{"a":["ep-1"],"b":["ep-1"]}' });
+	const storage = fakeStorage({ 'bs:viewing:watched': '{"a":["ep-1"],"b":["ep-1"]}' });
 	const watched = setup(storage);
 
 	watched.clearWatched(alfa);
@@ -48,7 +48,7 @@ test('clearing a show leaves other shows alone', () => {
 });
 
 test('survives broken or unavailable storage', () => {
-	const corrupt = setup(fakeStorage({ watched: '{not json' }));
+	const corrupt = setup(fakeStorage({ 'bs:viewing:watched': '{not json' }));
 	assert.equal(corrupt.isWatched(alfa, ep('1')), false);
 
 	const failing = setup({
@@ -64,7 +64,7 @@ test('survives broken or unavailable storage', () => {
 });
 
 test('a grid reads once, ignores failed changes and follows other tabs', () => {
-	const storage = fakeStorage({ watched: '{"a":["ep-1"],"b":3}' });
+	const storage = fakeStorage({ 'bs:viewing:watched': '{"a":["ep-1"],"b":3}' });
 	let reads = 0;
 	let refresh = (_event: { key: string | null }) => {};
 	const { BS } = loadRuntime(['core/state.js', 'core/storage.js', 'core/watched.js'], {
@@ -90,7 +90,13 @@ test('a grid reads once, ignores failed changes and follows other tabs', () => {
 	BS.watched.setWatched(alfa, ep('2'));
 	assert.equal(BS.watched.isWatched(alfa, ep('2')), false);
 	assert.deepEqual(changes, [true]);
+	storage.items.set('bs:viewing:watched', '{"a":["ep-2"]}');
+	refresh({ key: 'watched' });
+	assert.equal(reads, 1);
+	refresh({ key: 'bs:viewing:watched' });
+	assert.equal(BS.watched.isWatched(alfa, ep('2')), true);
 	storage.items.clear();
 	refresh({ key: null });
+	assert.equal(BS.watched.isWatched(alfa, ep('2')), false);
 	assert.deepEqual(changes, [true, false]);
 });

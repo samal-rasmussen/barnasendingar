@@ -3,6 +3,7 @@
 	'use strict';
 
 	var BS = window.BS;
+	var storageKey = /** @type {const} */ ('viewing:limit');
 	var rules = BS.tripRules;
 	var saveIntervalMs = 10000;
 	var lastSavedAt = 0;
@@ -133,78 +134,9 @@
 	};
 	BS.limit = limit;
 
-	/**
-	 * @param {unknown} value
-	 * @returns {number|undefined} the value if it is a positive number
-	 */
-	function positive(value) {
-		return typeof value === 'number' && isFinite(value) && value > 0 ? value : undefined;
-	}
-
-	/**
-	 * @param {unknown} value
-	 * @returns {string|undefined}
-	 */
-	function text(value) {
-		return typeof value === 'string' ? value : undefined;
-	}
-
-	/**
-	 * @param {{unit?:unknown,amount?:unknown,askAtStart?:unknown}} stored
-	 * @returns {LimitSettings} no limit where the stored one makes no sense
-	 */
-	function toSettings(stored) {
-		var amount = positive(stored.amount);
-		/** @type {LimitChoice['unit']} */
-		var unit = stored.unit === 'episodes' || stored.unit === 'minutes' ? stored.unit : 'none';
-		return {
-			unit: amount ? unit : 'none',
-			amount: unit === 'none' ? 0 : amount || 0,
-			askAtStart: stored.askAtStart === true
-		};
-	}
-
-	/** @param {unknown} value */
-	function variant(value) {
-		return value === 1 || value === 2 || value === 3 || value === 4 ? value : 1;
-	}
-
-	/** @param {unknown} value @returns {value is Record<string, unknown>} */
-	function record(value) {
-		return !!value && typeof value === 'object' && !Array.isArray(value);
-	}
-
-	/** @param {unknown} stored @returns {Trip|undefined} */
-	function toTrip(stored) {
-		if (!record(stored)) return undefined;
-		var lastPlayedAt = positive(stored.lastPlayedAt);
-		if (!lastPlayedAt) return undefined;
-		var asleep = stored.asleep === true;
-		var scene = text(stored.scene);
-		var scenery = record(stored.scenery) ? stored.scenery : {};
-		var queue = stored.queue;
-		return {
-			scene: scene,
-			scenery: scene
-				? { background: variant(scenery.background), flowers: variant(scenery.flowers) }
-				: undefined,
-			queue:
-				Array.isArray(queue) &&
-				queue.every(function (id) {
-					return typeof id === 'string' && id.length > 0;
-				})
-					? queue
-					: undefined,
-			episodes: positive(stored.episodes) || 0,
-			playedSeconds: positive(stored.playedSeconds) || 0,
-			lastPlayedAt: lastPlayedAt,
-			lastDurationSec: positive(stored.lastDurationSec),
-			extraEpisodes: positive(stored.extraEpisodes) || 0,
-			asleep: asleep,
-			// Trips stored before this was kept lack it. They ended at the last
-			// playing, or later.
-			asleepAt: asleep ? positive(stored.asleepAt) || lastPlayedAt : undefined
-		};
+	/** @param {LimitSettings} settings @returns {LimitSettings} */
+	function toSettings(settings) {
+		return { unit: settings.unit, amount: settings.amount, askAtStart: settings.askAtStart };
 	}
 
 	/**
@@ -223,30 +155,17 @@
 		});
 	}
 
-	/** @returns {LimitState} */
+	// Apply the current trip rules to the restored settings.
 	function read() {
-		var stored = BS.storage.read('limit');
-		var settings = toSettings(stored);
-		var code = text(stored.code);
-		return rules.transition(
-			{
-				unit: settings.unit,
-				amount: settings.amount,
-				askAtStart: settings.askAtStart,
-				code: code && /^\d{4}$/.test(code) ? code : undefined,
-				lastScene: text(stored.lastScene),
-				trip: toTrip(stored.trip)
-			},
-			{ type: 'settings', settings: settings },
-			limit.now()
-		);
+		var state = BS.storage.read(storageKey);
+		return rules.transition(state, { type: 'settings', settings: state }, limit.now());
 	}
 
 	// The snapshot includes the last few seconds of playback. All other
 	// changes are published only after a successful write.
 	var snapshot = BS.state(read());
 	BS.setErrorContext('limit', describe(snapshot.val));
-	BS.storage.onChange('limit', function () {
+	BS.storage.onChange(storageKey, function () {
 		snapshot.val = read();
 		BS.setErrorContext('limit', describe(snapshot.val));
 	});
@@ -270,7 +189,7 @@
 	/** @param {LimitState} state @param {number} now @param {string=} note */
 	function save(state, now, note) {
 		lastSavedAt = now;
-		if (!BS.storage.write('limit', state)) return false;
+		if (!BS.storage.write(storageKey, state)) return false;
 		if (note) BS.logEvent('Limit: ' + note);
 		return true;
 	}

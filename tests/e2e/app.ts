@@ -42,7 +42,7 @@ export const qualityOptions = (page: Page) => page.locator('#quality-selector op
 
 /** The watch history as the app stored it in localStorage. */
 export const storedWatched = (page: Page) =>
-	page.evaluate(() => JSON.parse(localStorage.getItem('watched') || '{}'));
+	page.evaluate(() => JSON.parse(localStorage.getItem('bs:viewing:watched') || '{}'));
 
 /** Makes the scenes this many times faster. Call before page.goto(). */
 export const setSceneSpeed = (page: Page, speed: number) =>
@@ -111,7 +111,7 @@ export const sleepText = (page: Page, scene: keyof typeof sleepTexts = 'puffin')
 
 /** The time limit's settings, code and trip as the app stored them. */
 export const storedLimit = (page: Page) =>
-	page.evaluate(() => JSON.parse(localStorage.getItem('limit') || '{}'));
+	page.evaluate(() => JSON.parse(localStorage.getItem('bs:viewing:limit') || '{}'));
 
 /** Seed the limit once, before simulating full storage if requested. */
 export const setLimit = (page: Page, limit: object, { failWrites = false } = {}) =>
@@ -119,12 +119,12 @@ export const setLimit = (page: Page, limit: object, { failWrites = false } = {})
 		({ limit, failWrites }) => {
 			if (!sessionStorage.getItem('seeded')) {
 				sessionStorage.setItem('seeded', '1');
-				localStorage.setItem('limit', JSON.stringify(limit));
+				localStorage.setItem('bs:viewing:limit', JSON.stringify(limit));
 			}
 			if (failWrites) {
 				window.testFailedLimits = [];
 				Storage.prototype.setItem = (key, value) => {
-					if (key === 'limit') window.testFailedLimits.push(JSON.parse(value));
+					if (key === 'bs:viewing:limit') window.testFailedLimits.push(JSON.parse(value));
 					throw new Error('full');
 				};
 			}

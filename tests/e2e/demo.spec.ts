@@ -34,7 +34,7 @@ test('the demo plays each trip to bedtime without using episodes or changing the
 	}
 	expect(playlistRequests).toEqual([]);
 	expect(await storedWatched(page)).toEqual({});
-	expect(await page.evaluate(() => localStorage.getItem('limit'))).toBeNull();
+	expect(await page.evaluate(() => localStorage.getItem('bs:viewing:limit'))).toBeNull();
 });
 
 test('the demo can start at the last step, go back to it from sleep and leave mid-trip', async ({
@@ -162,7 +162,7 @@ test('the dock stays as it was set up, whatever frame is opened next', async ({ 
 
 	// Stored settings the dock doesn't have are passed over.
 	await page.evaluate(() =>
-		localStorage.setItem('demo', '{"speed":"9","animal":0,"guides":"ja","sound":1}')
+		localStorage.setItem('bs:scenes:demo', '{"speed":"9","animal":0,"guides":"ja","sound":1}')
 	);
 	await page.reload();
 	await expect(speed).toHaveValue('1');

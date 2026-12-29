@@ -11,23 +11,16 @@
 	'use strict';
 
 	var BS = window.BS;
-	var key = 'sceneQuality';
+	var key = /** @type {const} */ ('scenes:quality');
 	// Keep a working resolution for this tab even if the TV cannot save it.
-	/** @type {Record<string,unknown> | undefined} */
+	/** @type {StoredValues['scenes:quality'] | undefined} */
 	var unsaved;
 	BS.storage.onChange(key, function () {
 		unsaved = undefined;
 	});
-	var heights = [540, 720, 1080];
-	// Bump only after a rendering improvement worth trying on older TVs.
-	var rendererVersion = 2;
-	// Indexed by previous drops from the target height. Four ends retries.
-	var waits = [2, 10, 30, 100];
-
-	/** @param {unknown} value @param {number} max */
-	function counter(value, max) {
-		return typeof value === 'number' && value % 1 === 0 && value >= 0 && value <= max ? value : 0;
-	}
+	var heights = BS.definitions.sceneQuality.heights;
+	var rendererVersion = BS.definitions.sceneQuality.version;
+	var waits = BS.definitions.sceneQuality.waits;
 
 	/**
 	 * Aim for a steady 30 fps regardless of the display refresh rate.
@@ -38,24 +31,9 @@
 	 */
 	BS.sceneQuality = function (remember) {
 		var saved = unsaved || BS.storage.read(key);
-		var level = saved.height === 540 ? 0 : saved.height === 1080 ? 2 : 1;
-		// Each lower level remembers failures of the next size up. Keep the
-		// working height across renderer revisions, but let it earn a new try.
-		var failures = [0, 0];
-		var smooth = 0;
-		if (saved.version === rendererVersion) {
-			failures[0] = counter(saved.failed720, waits.length);
-			failures[1] = counter(saved.failed1080, waits.length);
-			if (level < 2 && failures[level] < waits.length)
-				smooth = counter(saved.smooth, waits[failures[level]] - 1);
-		} else if (saved.version === undefined && level < 2) {
-			// Earlier versions counted from -8 to 2 after a drop.
-			var streak = saved.streak;
-			if (typeof streak === 'number' && streak % 1 === 0 && streak >= -8 && streak < 0) {
-				failures[level] = 1;
-				smooth = streak + 8;
-			} else smooth = counter(streak, 1);
-		}
+		var level = heights.indexOf(saved.height);
+		var failures = [saved.failed720, saved.failed1080];
+		var smooth = saved.smooth;
 		// Keep the resolution history across a hidden tab or long stall,
 		// even when an interruption restarts the measurement windows.
 		var elapsedMs = 0;

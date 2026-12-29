@@ -58,7 +58,7 @@ test('"Sæð" marks watched episodes until it is reset', async ({ page }) => {
 		if (!sessionStorage.getItem('seeded')) {
 			sessionStorage.setItem('seeded', '1');
 			localStorage.setItem(
-				'watched',
+				'bs:viewing:watched',
 				JSON.stringify({ alfa: ['episode-alfa-1', 'episode-alfa-3'] })
 			);
 		}
@@ -83,7 +83,7 @@ test('a failed reset keeps the watched marker and focus on the retryable action'
 	page
 }) => {
 	await page.addInitScript(() => {
-		localStorage.setItem('watched', JSON.stringify({ alfa: ['episode-alfa-1'] }));
+		localStorage.setItem('bs:viewing:watched', JSON.stringify({ alfa: ['episode-alfa-1'] }));
 		Storage.prototype.setItem = () => {
 			throw new Error('full');
 		};

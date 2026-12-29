@@ -51,14 +51,14 @@ A **session** ends when the viewer leaves the episode page. A **trip** can survi
 
 Storage belongs to a browser and origin. A Vercel preview on a different host has its own history, settings and reporting ID, even on the same TV. To try a limited trip there, set a limit on that preview.
 
-Each `localStorage` key has one owner. [BS.storage](../public/core/storage.js) handles access and reports failures. The owner validates what it reads and decides how to handle a failed save.
+Each `localStorage` key has one owner. [BS.storage](../public/core/storage.js) adds the `bs:` prefix to each owner’s `domain:name` and reports storage failures. An older version or another tab may have saved different data, so storage validates each field and supplies defaults before returning the [typed value](../scripts/types/bs.ts). Each owner decides how to handle failed saves.
 
-| Key               | Owner                                                 | What it remembers                                                                            |
-| ----------------- | ----------------------------------------------------- | -------------------------------------------------------------------------------------------- |
-| `watched`         | [Watch history](../public/core/watched.js)            | Completed broadcasts by show                                                                 |
-| `limit`           | [Limit store](../public/core/limit.js)                | Parent settings, code, current trip and last story                                           |
-| `sceneQuality`    | [Quality controller](../public/core/scene-quality.js) | Working canvas resolution and history of unsuccessful upgrades                               |
-| `demo`            | [Demo page](../public/pages/demo/demo.js)             | Dock preferences such as speed, guides and mix                                               |
-| `errorReporterId` | [Error reporter](../public/errors/errors.js)          | Random ID for grouping reports. The reporter loads before core and handles storage directly. |
+| Key                    | Owner                                                 | What it remembers                                                                            |
+| ---------------------- | ----------------------------------------------------- | -------------------------------------------------------------------------------------------- |
+| `bs:viewing:watched`   | [Watch history](../public/core/watched.js)            | Completed broadcasts by show                                                                 |
+| `bs:viewing:limit`     | [Limit store](../public/core/limit.js)                | Parent settings, code, current trip and last story                                           |
+| `bs:scenes:quality`    | [Quality controller](../public/core/scene-quality.js) | Working canvas resolution and history of unsuccessful upgrades                               |
+| `bs:scenes:demo`       | [Demo page](../public/pages/demo/demo.js)             | Dock preferences such as speed, guides and mix                                               |
+| `bs:errors:reporterId` | [Error reporter](../public/errors/errors.js)          | Random ID for grouping reports. The reporter loads before core and handles storage directly. |
 
 Watch history and limits refresh on storage events from other tabs. Settings and watched markers reflect successful saves. The limit store keeps recent playback progress in memory between saves. Expiry takes effect even if storage is full, so a failed write can’t leave the TV permanently asleep.

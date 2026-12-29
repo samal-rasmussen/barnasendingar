@@ -1,29 +1,14 @@
 // @ts-check
+/** @typedef {Record<string, string[]>} HistoryByShow */
 (function (window) {
 	'use strict';
 
 	var BS = window.BS;
-	/** @typedef {Record<string, string[]>} HistoryByShow */
+	var storageKey = /** @type {const} */ ('viewing:watched');
 
-	/** @returns {HistoryByShow} */
-	function read() {
-		var stored = BS.storage.read('watched');
-		/** @type {HistoryByShow} */
-		var result = Object.create(null);
-		Object.keys(stored).forEach(function (id) {
-			var entries = stored[id];
-			if (Array.isArray(entries)) {
-				result[id] = entries.filter(function (entry) {
-					return typeof entry === 'string';
-				});
-			}
-		});
-		return result;
-	}
-
-	var history = BS.state(read());
-	BS.storage.onChange('watched', function () {
-		history.val = read();
+	var history = BS.state(BS.storage.read(storageKey));
+	BS.storage.onChange(storageKey, function () {
+		history.val = BS.storage.read(storageKey);
 	});
 
 	/** @param {Show} show @param {string[]} ids */
@@ -34,7 +19,7 @@
 			if (key !== show.id) next[key] = history.val[key];
 		});
 		if (ids.length) next[show.id] = ids;
-		if (!BS.storage.write('watched', next)) return false;
+		if (!BS.storage.write(storageKey, next)) return false;
 		history.val = next;
 		return true;
 	}

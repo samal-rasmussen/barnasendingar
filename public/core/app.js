@@ -5,6 +5,15 @@ var BS = (function (window) {
 	// Keep these literals visible to both classic scripts and TypeScript.
 	// The global var is the same window.BS that boot and errors already use.
 	var definitions = /** @type {const} */ ({
+		// The storage readers and controls must agree on the available choices.
+		demoSpeeds: ['1', '0.5', '0.25'],
+		demoVolumes: ['0', '0.25', '0.5', '0.75', '1', '1.25'],
+		sceneQuality: {
+			heights: [540, 720, 1080],
+			// Bump after a rendering improvement worth retrying higher resolutions for.
+			version: 2,
+			waits: [2, 10, 30, 100]
+		},
 		tags: [
 			'div',
 			'span',

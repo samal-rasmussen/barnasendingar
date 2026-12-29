@@ -8,6 +8,28 @@ declare global {
 	type ShowId = Catalogue.ShowId;
 	type EpisodeId = Catalogue.EpisodeId;
 	type MediaId = Catalogue.MediaId;
+	type StoredValues = {
+		'viewing:watched': HistoryByShow;
+		'viewing:limit': LimitState;
+		'scenes:quality': {
+			version: number;
+			height: (typeof BS.definitions.sceneQuality.heights)[number];
+			failed720: number;
+			failed1080: number;
+			smooth: number;
+		};
+		'scenes:demo': {
+			speed: string;
+			animal: string;
+			landscape: string;
+			guides: boolean;
+			sound: boolean;
+			cues: boolean;
+			muted: boolean;
+		};
+	};
+	type StoreKey = keyof StoredValues;
+	type ReporterStorageKey = 'bs:errors:reporterId';
 	type DemoParams = Decoded<'demo'>;
 	type Episode = Catalogue.Episode;
 
@@ -128,6 +150,9 @@ interface Scope {
 	destroy: Cleanup;
 }
 
+// Keep the key and value paired even when a caller has a union of keys.
+type StoreWrite = { [K in StoreKey]: [key: K, value: StoredValues[K]] }[StoreKey];
+
 export interface App {
 	state: <T>(initial: T) => State<T>;
 	batch: (update: Cleanup) => void;
@@ -170,9 +195,9 @@ export interface App {
 		playlistUrl: (mediaId: MediaId) => string;
 	};
 	storage: {
-		onChange: (key: string, refresh: Cleanup) => void;
-		read: (key: string) => Record<string, unknown>;
-		write: (key: string, value: object) => boolean;
+		onChange: (key: StoreKey, refresh: Cleanup) => void;
+		read: <K extends StoreKey>(key: K) => StoredValues[K];
+		write: (...args: StoreWrite) => boolean;
 	};
 	watched: {
 		setWatched: (show: Show, episode: Episode) => boolean;

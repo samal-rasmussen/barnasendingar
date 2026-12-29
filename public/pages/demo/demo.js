@@ -13,7 +13,7 @@
 	var addressMs = 300;
 	// How the demo was last set up, kept for the next visit: the choice in
 	// each of these selects, and each switch of the dock.
-	var storageKey = 'demo';
+	var storageKey = /** @type {const} */ ('scenes:demo');
 	/** @type {Array<'speed'|'animal'|'landscape'>} */
 	var levels = ['speed', 'animal', 'landscape'];
 
@@ -53,8 +53,8 @@
 	function volumeSelect() {
 		return h.select(
 			{ className: 'select' },
-			[0, 25, 50, 75, 100, 125].map(function (percent) {
-				return h.option({ value: String(percent / 100), selected: percent === 100 }, percent, ' %');
+			BS.definitions.demoVolumes.map(function (value) {
+				return h.option({ value: value, selected: value === '1' }, Number(value) * 100, ' %');
 			})
 		);
 	}
@@ -70,7 +70,7 @@
 	}
 
 	// Controls stay mounted when a change of story replaces the canvas.
-	/** @param {Record<string,unknown>} stored */
+	/** @param {StoredValues['scenes:demo']} stored */
 	function controls(stored) {
 		var playing = BS.state(false);
 		var choosing = BS.state(false);
@@ -78,10 +78,10 @@
 		var more = BS.state(false);
 		var shortCount = BS.state(window.innerWidth <= 460);
 		var on = {
-			guides: BS.state(stored.guides === true),
-			cues: BS.state(stored.cues === true),
-			muted: BS.state(stored.muted === true),
-			sound: BS.state(stored.sound === true)
+			guides: BS.state(stored.guides),
+			cues: BS.state(stored.cues),
+			muted: BS.state(stored.muted),
+			sound: BS.state(stored.sound)
 		};
 		/** @type {State<Array<{from:number,to:number,label:string}>>} */
 		var stretches = BS.state([]);
@@ -223,9 +223,9 @@
 		);
 		dock.speed = h.select(
 			{ className: 'select demo-speed', 'aria-label': 'Ferð' },
-			h.option({ value: '1' }, '1×'),
-			h.option({ value: '0.5' }, '0,5×'),
-			h.option({ value: '0.25' }, '0,25×')
+			BS.definitions.demoSpeeds.map(function (value) {
+				return h.option({ value: value }, value.replace('.', ',') + '×');
+			})
 		);
 		var transport = h.div(
 			{ className: 'demo-group demo-transport' },
@@ -385,7 +385,7 @@
 			if (at.flowers !== undefined) pick(dock.flowers, at.flowers);
 			if (at.total !== undefined) pick(dock.total, at.total);
 			levels.forEach(function (name) {
-				if (typeof stored[name] === 'string') pick(dock[name], stored[name]);
+				dock[name].value = stored[name];
 			});
 			var scene = create();
 
@@ -521,15 +521,15 @@
 			 * Keeps how the dock is set up, for every frame and the next visit.
 			 */
 			function save() {
-				/** @type {Object<string, string | boolean>} */
-				var settings = {};
-				levels.forEach(function (name) {
-					settings[name] = dock[name].value;
-				});
-				settings.guides = on.guides.val;
-				settings.sound = on.sound.val;
-				settings.cues = on.cues.val;
-				settings.muted = on.muted.val;
+				var settings = {
+					speed: dock.speed.value,
+					animal: dock.animal.value,
+					landscape: dock.landscape.value,
+					guides: on.guides.val,
+					sound: on.sound.val,
+					cues: on.cues.val,
+					muted: on.muted.val
+				};
 				dock.saveFailed.val = !BS.storage.write(storageKey, settings);
 			}
 

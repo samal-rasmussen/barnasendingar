@@ -52,11 +52,11 @@ function setup(hostname: string) {
 			}
 		}
 	});
-	return { window, BS: window.BS, sent, clock };
+	return { window, BS: window.BS, sent, clock, storage };
 }
 
 test('sends errors to PostHog on the Vercel deployments', () => {
-	const { BS, sent } = setup('barnasendingar.vercel.app');
+	const { BS, sent, storage } = setup('barnasendingar.vercel.app');
 	const error = new Error('nope');
 	error.stack =
 		'Error: nope\n    at load (https://x/core/http.js:10:5)\n    at https://x/core/app.js:3:1';
@@ -69,6 +69,7 @@ test('sends errors to PostHog on the Vercel deployments', () => {
 	assert.match(token, /^phc_/);
 	assert.equal(event, '$exception');
 	assert.match(properties.distinct_id, /^tv-/);
+	assert.equal(storage.get('bs:errors:reporterId'), properties.distinct_id);
 	assert.equal(properties.$raw_user_agent, 'TestTV/1.0');
 	assert.deepEqual(properties.$exception_list, [
 		{

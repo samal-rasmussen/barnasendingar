@@ -26,7 +26,8 @@
 	// A PostHog project API key can only send events, so it is public.
 	var posthogToken = 'phc_yWiuG9obwEZR2F6aUNuUoTVZHFchuNu47Ep2HgjocvcR';
 	// localStorage key for a random id that tells installs apart.
-	var idKey = 'errorReporterId';
+	/** @type {ReporterStorageKey} */
+	var idKey = 'bs:errors:reporterId';
 	// The app stays loaded for hours, so the limits are over time, not per
 	// page load. They stop an error that repeats from flooding PostHog: at
 	// most `max` reports in any `ms`. The longest window must come last.
