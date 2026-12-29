@@ -8,11 +8,11 @@ declare global {
 	type ShowId = Catalogue.ShowId;
 	type EpisodeId = Catalogue.EpisodeId;
 	type MediaId = Catalogue.MediaId;
-	type DemoParams = Partial<Record<'scene' | 'total' | 'time' | 'background' | 'flowers', string>>;
+	type DemoParams = Decoded<'demo'>;
 	type Episode = Catalogue.Episode;
 
 	interface Window {
-		BS: App;
+		BS: typeof BS;
 		PIXI: typeof Pixi;
 	}
 
@@ -23,6 +23,7 @@ declare global {
 		| 'html'
 		| 'state'
 		| 'derive'
+		| 'batch'
 		| 'each'
 		| 'createScope'
 		| 'dom'
@@ -31,6 +32,7 @@ declare global {
 		| 'logEvent'
 		| 'setErrorContext'
 	>;
+	type PlayerBS = ComponentBS & Pick<App, 'playback'>;
 	type SceneBS = ComponentBS & Pick<App, 'scene' | 'stories' | 'audio' | 'sleepSound'>;
 
 	interface Readable<T> {
@@ -89,22 +91,7 @@ type HtmlProps<E> = {
 		: Properties<E>[K] | Binding<Properties<E>[K]>;
 };
 
-type TagName =
-	| 'div'
-	| 'span'
-	| 'p'
-	| 'h1'
-	| 'h2'
-	| 'section'
-	| 'ol'
-	| 'li'
-	| 'img'
-	| 'button'
-	| 'label'
-	| 'select'
-	| 'option'
-	| 'video'
-	| 'canvas';
+type TagName = (typeof BS.definitions.tags)[number];
 
 type Loaded = (error: Error | null) => void;
 type Cleanup = () => void;
@@ -129,8 +116,9 @@ interface Scope {
 	destroy: Cleanup;
 }
 
-interface App {
+export interface App {
 	state: <T>(initial: T) => State<T>;
+	batch: (update: Cleanup) => void;
 	derive: <T>(compute: () => T) => Readable<T>;
 	each: <T>(
 		items: Readable<readonly T[]>,
@@ -138,7 +126,11 @@ interface App {
 		render: (item: Readable<T>) => HTMLElement | { element: HTMLElement; destroy?: Cleanup }
 	) => HtmlList;
 	createScope: () => Scope;
-	createViewingSession: (show: Show, episode: Episode) => ViewingSession;
+	createViewingSession: (
+		show: Show,
+		episode: Episode,
+		selection?: StartSelection
+	) => ViewingSession;
 	start: () => void;
 	logError: (message: string, error: unknown) => void;
 	logEvent: (text: string) => void;
@@ -171,9 +163,9 @@ interface App {
 		write: (key: string, value: object) => boolean;
 	};
 	watched: {
-		setWatched: (show: Show, episode: Episode) => void;
+		setWatched: (show: Show, episode: Episode) => boolean;
 		isWatched: (show: Show, episode: Episode) => boolean;
-		clearWatched: (show: Show) => void;
+		clearWatched: (show: Show) => boolean;
 	};
 	stories: () => { id: string; title: string }[];
 	tripRules: {
@@ -185,29 +177,30 @@ interface App {
 		choices: App['limit']['choices'];
 	};
 	limit: {
+		watchClock: () => Cleanup;
 		view: Readable<{ settings: LimitSettings; phase: TripPhase }>;
 		restMs: number;
 		now: () => number;
 		random: () => number;
 		getSettings: () => LimitSettings;
-		setSettings: (settings: LimitSettings) => void;
+		setSettings: (settings: LimitSettings) => boolean;
 		status: () => 'off' | 'awake' | 'asleep';
 		needsStart: () => boolean;
 		getTrip: () => TripProgress | null;
 		mayStart: (episode: Episode) => boolean;
 		choices: (usual: LimitChoice, show?: Show, episode?: Episode) => LimitChoices;
 		preview: (show: Show, episode: Episode, choice: LimitChoice) => ViewingPlan;
-		started: (episode: Episode, show?: Show, preview?: ViewingPlan) => void;
+		started: (episode: Episode, show?: Show, selection?: StartSelection) => boolean;
 		nextEpisode: (show: Show, episode: Episode) => Episode | undefined | null;
-		played: (seconds: number) => void;
-		ended: (durationSec: number | undefined) => void;
-		left: (fractionPlayed: number) => void;
-		sleep: () => void;
-		reset: () => void;
-		oneMore: () => void;
+		played: (seconds: number) => 'fresh' | 'continued';
+		ended: (durationSec: number | undefined) => boolean;
+		left: (fractionPlayed: number) => boolean;
+		sleep: () => boolean;
+		reset: () => boolean;
+		oneMore: () => boolean;
 		hasCode: () => boolean;
 		checkCode: (code: string) => boolean;
-		setCode: (code: string) => void;
+		setCode: (code: string) => boolean;
 	};
 	whenAwake: (callback: () => void) => Cleanup;
 	input: {
@@ -231,7 +224,7 @@ interface App {
 	};
 	createRouter: (options: RouterOptions) => Router;
 	router: AppRouter;
-	routes: AppRoutes;
+	routes: RouteDefinition[];
 	renderNotFound: RouterOptions['notFound'];
 	pages: {
 		home: { render: Render; rememberShow: (show: Show) => void };
@@ -239,8 +232,15 @@ interface App {
 			render: (root: HTMLElement, show: Show) => void;
 			rememberEpisode: (show: Show, episode: Episode) => void;
 		};
-		start: { render: (root: HTMLElement, show: Show, episode: Episode) => void };
-		episode: { render: (root: HTMLElement, show: Show, episode: Episode) => Cleanup };
+		start: { render: (root: HTMLElement, show: Show, episode: Episode) => Cleanup };
+		episode: {
+			render: (
+				root: HTMLElement,
+				show: Show,
+				episode: Episode,
+				selection?: StartSelection
+			) => Cleanup;
+		};
 		sleep: { render: (root: HTMLElement) => Cleanup };
 		parents: { render: Render; waitMs: number; open: () => void };
 		notFound: { render: Render };
@@ -253,6 +253,31 @@ interface App {
 		qualitySelect: QualitySelectFactory;
 		player: PlayerFactory;
 		scene: ((options: SceneOptions) => ScenePlayer) & { speed: number; dimAfterMs: number };
+	};
+	playback: {
+		catchRejection: (result: unknown, onRejected: (error: unknown) => void) => boolean;
+		fullscreen: (
+			element: HTMLElement,
+			video: HTMLVideoElement,
+			overlay: HTMLElement,
+			onChange?: (fullscreen: boolean) => void
+		) => {
+			enter: (expected: boolean) => void;
+			exit: Cleanup;
+			showControls: Cleanup;
+			destroy: Cleanup;
+		};
+		monitor: (
+			video: HTMLVideoElement,
+			hls: HlsInstance | null
+		) => {
+			note: (event: Event) => void;
+			describe: () => string;
+			switched: (level: number) => void;
+			picked: (index: number) => void;
+			destroy: Cleanup;
+		};
+		stream: (video: HTMLVideoElement, callbacks: StreamCallbacks) => VideoStream;
 	};
 	audio: {
 		open: (voiceLevel?: number, outsideLevel?: number) => SceneAudio;
@@ -280,47 +305,41 @@ interface App {
 	scene: Scene;
 }
 
-// One contract for the route table, outgoing links and decoded addresses.
-type RouteParams = {
-	home: undefined;
-	show: { show: ShowId };
-	episode: { show: ShowId; id: EpisodeId };
-	demo: DemoParams | undefined;
-	parents: undefined;
-};
-type Decoded<K extends keyof RouteParams> = RouteParams[K] extends undefined
-	? Record<string, never>
-	: NonNullable<RouteParams[K]>;
+// The router splits paths on slashes. A segment starting with a colon
+// needs a value, while each declared query parameter is optional.
+type Route = (typeof BS.definitions.routes)[number];
+type RouteName = Route['name'];
+type Definition<K extends RouteName> = Extract<Route, { name: K }>;
+type Segment<S> = S extends `:${infer Key}` ? Key : never;
+type PathKeys<P> = P extends `${infer Head}/${infer Tail}`
+	? Segment<Head> | PathKeys<Tail>
+	: Segment<P>;
+type PathParams<K extends RouteName> = PathKeys<Definition<K>['path']>;
+type QueryParams<K extends RouteName> =
+	Definition<K> extends { query: readonly (infer Q extends string)[] } ? Q : never;
+type PathValue<P> = P extends 'show' ? ShowId : P extends 'id' ? EpisodeId : string;
+type Decoded<K extends RouteName> = { [P in PathParams<K>]: PathValue<P> } & Partial<
+	Record<QueryParams<K>, string>
+>;
 type Destination = {
-	[K in keyof RouteParams]: undefined extends RouteParams[K]
-		? [name: K, params?: RouteParams[K]]
-		: [name: K, params: RouteParams[K]];
-}[keyof RouteParams];
-type AppRouter = {
-	start: () => void;
+	[K in RouteName]: [PathParams<K>] extends [never]
+		? [name: K, params?: [QueryParams<K>] extends [never] ? undefined : Decoded<K>]
+		: [name: K, params: Decoded<K>];
+}[RouteName];
+export type PageRenderers = {
+	[K in RouteName]: (root: HTMLElement, params: Decoded<K>) => void | Cleanup;
+};
+type AppRouter = Pick<Router, 'start' | 'refresh'> & {
 	href: (...args: Destination) => string;
 	go: (...args: [...Destination, options?: GoOptions]) => void;
 	back: (...args: Destination) => void;
-	refresh: () => void;
 	current: () =>
 		| {
-				[K in keyof RouteParams]: { name: K; params: Decoded<K>; back: Cleanup };
-		  }[keyof RouteParams]
+				[K in RouteName]: { name: K; params: Decoded<K>; back: Cleanup };
+		  }[RouteName]
 		| { name: null; params: Params; back: null }
 		| null;
 };
-type PageRoute<K extends keyof RouteParams, Path extends string> = {
-	name: K;
-	path: Path;
-	render: (root: HTMLElement, params: Decoded<K>) => void | Cleanup;
-};
-type AppRoutes = [
-	PageRoute<'home', '/'>,
-	PageRoute<'show', '/sending/:show'>,
-	PageRoute<'episode', '/sending/:show/partur/:id'>,
-	PageRoute<'demo', '/demo'> & { query: ['scene', 'total', 'time', 'background', 'flowers'] },
-	PageRoute<'parents', '/foreldur'>
-];
 
 interface Router {
 	start: () => void;

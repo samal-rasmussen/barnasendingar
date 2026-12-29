@@ -7,6 +7,7 @@
 
 	var digitPositions = [0, 1, 2, 3];
 	var maxWrongTries = 3;
+	var saveError = 'Tað bar ikki til at goyma.';
 	var digitWords = [
 		'null',
 		'eitt',
@@ -150,9 +151,11 @@
 				} else if (code !== first) {
 					first = null;
 					digits.ask('Vel loynital', 'Skeivt tal');
-				} else {
-					BS.limit.setCode(code);
+				} else if (BS.limit.setCode(code)) {
 					showSettings();
+				} else {
+					first = null;
+					digits.ask('Vel loynital', saveError);
 				}
 			});
 			showStep(digits.element, showSettings);
@@ -161,6 +164,11 @@
 
 		function showSettings() {
 			var view = BS.limit.view;
+			var failure = h.p({ className: 'parents-message', role: 'alert', hidden: true }, saveError);
+			/** @param {LimitSettings} next */
+			function save(next) {
+				failure.hidden = BS.limit.setSettings(next);
+			}
 			var settings = BS.derive(function () {
 				return view.val.settings;
 			});
@@ -171,7 +179,7 @@
 				choices: BS.limit.choices(settings.val),
 				selected: settings,
 				onChange: function (choice) {
-					BS.limit.setSettings({
+					save({
 						unit: choice.unit,
 						amount: choice.amount,
 						askAtStart: asking.val
@@ -183,7 +191,7 @@
 					className: BS.dom.litClass(asking),
 					'aria-pressed': asking,
 					onclick: function () {
-						BS.limit.setSettings({
+						save({
 							unit: settings.val.unit,
 							amount: settings.val.amount,
 							askAtStart: !asking.val
@@ -194,20 +202,26 @@
 			);
 			var chooseCode = h.button({ className: 'button', onclick: showChooseCode }, 'Vel loynital');
 
-			// A trip action can hide its own button. Move focus back to the selection.
-			/** @param {string} label @param {()=>boolean} hidden @param {()=>void} change */
+			// Expiry or a change in another tab can hide the focused action.
+			/** @param {string} label @param {()=>boolean} hidden @param {()=>boolean} change */
 			function action(label, hidden, change) {
-				return h.button(
+				var button = h.button(
 					{
 						className: 'button',
-						hidden: hidden,
 						onclick: function () {
-							change();
-							limitSelect.focus();
+							failure.hidden = change();
 						}
 					},
 					label
 				);
+				BS.dom.onRemove(
+					button,
+					BS.derive(hidden).subscribe(function (hide) {
+						if (hide && document.activeElement === button) limitSelect.focus();
+						button.hidden = hide;
+					})
+				);
+				return button;
 			}
 			var reset = action(
 				'Byrja av nýggjum',
@@ -230,11 +244,13 @@
 				},
 				BS.limit.sleep
 			);
+			BS.dom.onRemove(limitSelect.element, BS.limit.watchClock());
 			showStep(
 				h.div(
 					limitSelect.element,
 					h.div({ className: 'parents-row' }, ask, chooseCode),
-					h.div({ className: 'parents-row' }, reset, oneMore, sleep)
+					h.div({ className: 'parents-row' }, reset, oneMore, sleep),
+					failure
 				),
 				leave
 			);
@@ -356,9 +372,11 @@
 			seconds: seconds,
 			/** @param {string} prompt @param {string=} error */
 			ask: function (prompt, error) {
-				entered.val = '';
-				question.val = prompt;
-				message.val = error || '';
+				BS.batch(function () {
+					entered.val = '';
+					question.val = prompt;
+					message.val = error || '';
+				});
 				buttons[0].focus();
 			}
 		};

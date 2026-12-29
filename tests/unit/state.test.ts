@@ -80,3 +80,43 @@ test('a failed calculation leaves other bindings working and can recover on the 
 	assert.deepEqual(other, [0, -1, 1]);
 	assert.deepEqual(seen, [0, 1]);
 });
+
+test('nested batches expose fresh reads and notify each live subscriber once', () => {
+	const BS = signals();
+	const a = BS.state(1);
+	const b = BS.state(2);
+	const sum = BS.derive(() => a.val + b.val);
+	const seen: number[] = [];
+	sum.subscribe((n) => seen.push(n));
+	const stop = a.subscribe((n) => seen.push(n));
+	BS.batch(() => {
+		a.val = 4;
+		stop();
+		assert.equal(sum.val, 6);
+		BS.batch(() => {
+			b.val = 5;
+		});
+		assert.deepEqual(seen, [3, 1]);
+	});
+	assert.deepEqual(seen, [3, 1, 9]);
+	assert.throws(
+		() =>
+			BS.batch(() => {
+				a.val = 6;
+				throw new Error('failed update');
+			}),
+		/failed update/
+	);
+	b.val = 1;
+	assert.deepEqual(seen, [3, 1, 9, 11, 7]);
+});
+
+test('a derived cycle fails clearly and can switch back to an acyclic branch', () => {
+	const BS = signals();
+	const loop = BS.state(true);
+	const first: Readable<number> = BS.derive(() => (loop.val ? second.val : 1));
+	const second: Readable<number> = BS.derive(() => first.val + 1);
+	assert.throws(() => second.val, /Circular derived/);
+	loop.val = false;
+	assert.equal(second.val, 2);
+});

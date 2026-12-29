@@ -42,6 +42,10 @@ for (const [project, extension] of [
 			var show = window.BS.data.getShows()[0];
 			var episode = show.episodes[0];
 			window.BS.router.go('episode', {show:show.id,id:episode.id});
+			window.BS.router.href('demo', {scene:'fish', total:'2'});
+			window.BS.router.go('demo');
+			var address = window.BS.router.current();
+			if (address && address.name==='episode') window.BS.data.getEpisode(show,address.params.id);
 			window.BS.data.getShow(show.id);
 			component.components.tile({title:'A', image:'a.png', watched: component.state('yes'), onActivate:function(){}});
 			component.components.tile({title:'A', image:'a.png'});
@@ -65,6 +69,8 @@ for (const [project, extension] of [
 			window.BS.router.back('show',{show:episode.id});
 			window.BS.router.go('demo',{speed:'2'});
 			window.BS.data.playlistUrl(episode.id);
+			if (address && address.name==='show') window.BS.data.getEpisode(show,address.params.id);
+			window.BS.router.href('home',{show:show.id});
 		`
 		);
 		writeFileSync(
@@ -87,7 +93,7 @@ for (const [project, extension] of [
 		);
 		assert.ifError(result.error);
 		const diagnostics = result.stdout.split('\n').filter((line) => line.includes('error TS'));
-		assert.equal(diagnostics.length, 22, result.stdout + result.stderr);
+		assert.equal(diagnostics.length, 24, result.stdout + result.stderr);
 		assert.match(diagnostics[0], /boolean/);
 		assert.match(diagnostics[1], /onActivate/);
 		assert.match(diagnostics[2], /possibly 'undefined'/);
@@ -110,5 +116,7 @@ for (const [project, extension] of [
 		assert.match(diagnostics[19], /EpisodeId/);
 		assert.match(diagnostics[20], /speed/);
 		assert.match(diagnostics[21], /MediaId/);
+		assert.match(diagnostics[22], /'id'/);
+		assert.match(diagnostics[23], /home/);
 	});
 }

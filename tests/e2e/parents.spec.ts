@@ -295,3 +295,40 @@ test('the start screen does not ask before an episode without video', async ({ p
 	await page.goto('/' + episodeHash('einki', 'einki-1'));
 	await expect(page.getByText('Hesin parturin hevur einki video.')).toBeVisible();
 });
+
+test('a failed save keeps the original code and selection and reports the failure', async ({
+	page
+}) => {
+	await setLimit(
+		page,
+		{ code, unit: 'episodes', amount: 2, askAtStart: true },
+		{ failWrites: true }
+	);
+	await page.goto('/#/foreldur');
+	await expect(question(page)).toHaveText('Loynital');
+	await page.keyboard.type(code);
+	await button(page, '3').click();
+	await expect(lit(page)).toHaveText(['2']);
+	await expect(page.getByRole('alert')).toHaveText('Tað bar ikki til at goyma.');
+	await button(page, 'Vel loynital').click();
+	await page.keyboard.type('11111111');
+	await expect(question(page)).toHaveText('Vel loynital');
+	await expect(page.getByRole('alert')).toHaveText('Tað bar ikki til at goyma.');
+	expect((await storedLimit(page)).code).toBe(code);
+	await page.goto('/' + episodeHash('alfa', 'episode-alfa-1'));
+	await expect(button(page, '2')).toBeFocused();
+});
+
+test('a rest ends while settings are open and moves focus off the expired action', async ({
+	page
+}) => {
+	await page.clock.install();
+	await setLimit(page, { ...sleepingTrip(), code });
+	await page.goto('/#/foreldur');
+	await expect(question(page)).toHaveText('Loynital');
+	await page.keyboard.type(code);
+	await button(page, 'Ein partur afturat').focus();
+	await page.clock.fastForward(restMs + 1000);
+	await expect(button(page, 'Ein partur afturat')).toBeHidden();
+	await expect(button(page, '1')).toBeFocused();
+});

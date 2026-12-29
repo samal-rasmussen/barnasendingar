@@ -5,6 +5,7 @@ import { loadRuntime, plain } from './runtime.ts';
 const episode = (title: string, number: string) => ({
 	title,
 	id: 'id-' + number,
+	img: 'episode.png',
 	mediaId: number
 });
 
@@ -13,15 +14,16 @@ function setup() {
 	const alfa = {
 		title: 'Alfa',
 		id: 'a',
+		img: 'a.png',
 		episodes: [episode('Partur 1', '1'), episode('Partur 2', '2'), episode('Partur 1', '3')]
 	};
-	const beta = { title: 'Beta', id: 'b', episodes: [episode('Partur 1', '1')] };
+	const beta = { title: 'Beta', id: 'b', img: 'b.png', episodes: [episode('Partur 1', '4')] };
 	const BS = loadRuntime(['core/http.js', 'core/data.js']).BS;
 	BS.http.getJson = (url: string, callback: (error: Error | null, result?: unknown) => void) => {
 		assert.equal(url, '/assets/shows.json');
 		callback(null, [beta, alfa]);
 	};
-	return { data: BS.data, alfa, beta };
+	return { data: BS.data, http: BS.http, alfa, beta };
 }
 
 test('has no shows until the catalogue loads, then all of them in order', () => {
@@ -77,4 +79,36 @@ test('builds the playlist address from a mediaId', () => {
 		data.playlistUrl('abc-1'),
 		'https://vod.kringvarp.fo/redirect/video/_definst_/smil:smil/video/abc-1.smil?type=m3u8'
 	);
+});
+
+test('invalid catalogues fail once without replacing any part of a good catalogue', () => {
+	const { data, http, alfa, beta } = setup();
+	data.load((error: Error | null) => assert.ifError(error));
+	const previous = data.getShows();
+	const episode = alfa.episodes[0];
+	for (const value of [
+		null,
+		{},
+		[],
+		[null],
+		[alfa, alfa],
+		[alfa, { ...beta, episodes: [episode] }],
+		[{ ...alfa, img: '' }],
+		[{ ...alfa, episodes: [] }],
+		...[
+			null,
+			{ ...episode, id: '' },
+			{ ...episode, title: 42 },
+			{ ...episode, durationSec: -1 },
+			{ ...episode, durationSec: 1.5 },
+			{ ...episode, mediaId: 42 }
+		].map((item) => [{ ...alfa, episodes: [item] }])
+	]) {
+		http.getJson = (_url: string, done: (error: null, value: unknown) => void) => done(null, value);
+		const messages: string[] = [];
+		data.load((error: Error | null) => messages.push(error?.message || 'success'));
+		assert.deepEqual(messages, ['Invalid show catalogue.']);
+		assert.equal(data.getShows(), previous);
+		assert.equal(data.getShow('b'), beta);
+	}
 });

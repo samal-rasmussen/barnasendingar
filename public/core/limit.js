@@ -6,7 +6,6 @@
 	var rules = BS.tripRules;
 	var saveIntervalMs = 10000;
 	var lastSavedAt = 0;
-	var saveFailed = false;
 
 	/** @type {Window['BS']['limit']} */
 	var limit = {
@@ -25,16 +24,15 @@
 			return toSettings(current());
 		},
 		setSettings: function (settings) {
-			dispatch({ type: 'settings', settings: toSettings(settings) });
+			return dispatch({ type: 'settings', settings: toSettings(settings) });
 		},
 		status: function () {
 			var phase = rules.phase(current());
 			return phase === 'ready' || phase === 'watching' ? 'awake' : phase;
 		},
-		// A failed save must never send the viewer back to the start prompt.
 		needsStart: function () {
 			var state = current();
-			return state.askAtStart && !state.trip && !saveFailed;
+			return state.askAtStart && !state.trip;
 		},
 		getTrip: function () {
 			var trip = current().trip;
@@ -58,29 +56,28 @@
 			if (trip.queue && !trip.queue.length) return false;
 			return rules.fits(state, trip, episode.durationSec);
 		},
-		started: function (episode, show, preview) {
+		started: function (episode, show, selection) {
+			var choice = selection && selection.choice;
 			var state = current();
 			var trip = state.trip;
-			if (trip && trip.queue && trip.queue[0] === episode.id) return;
+			if (trip && trip.queue && trip.queue[0] === episode.id) return true;
 			var queue =
-				show && state.unit !== 'none'
-					? episodeIds(preview || rules.plan(show, episode, state, trip))
+				show && (choice || state).unit !== 'none'
+					? episodeIds(selection ? selection.plan : rules.plan(show, episode, state, trip))
 					: undefined;
-			dispatch({ type: 'start', queue: queue }, episode);
+			return dispatch({ type: 'start', queue: queue, choice: choice }, state, episode);
 		},
 		nextEpisode: function (show, episode) {
 			var state = current();
 			var trip = state.trip;
-			if (!trip || state.unit === 'none' || saveFailed)
-				return BS.data.getNextEpisode(show, episode);
+			if (!trip || state.unit === 'none') return BS.data.getNextEpisode(show, episode);
 			if (trip.asleep) return null;
 			if (!trip.queue) {
 				// A long pause can start a fresh trip partway through an episode.
 				var following = BS.data.getNextEpisode(show, episode);
 				if (!following || !following.mediaId) return null;
 				var queue = episodeIds(rules.plan(show, following, state, trip));
-				dispatch({ type: 'start', queue: queue });
-				if (saveFailed) return following;
+				if (!dispatch({ type: 'start', queue: queue })) return following;
 				trip = current().trip;
 			}
 			if (!trip || !trip.queue || !trip.queue.length) return null;
@@ -88,22 +85,24 @@
 			return next && next.mediaId ? next : null;
 		},
 		played: function (seconds) {
-			dispatch({ type: 'played', seconds: seconds });
+			var state = current();
+			dispatch({ type: 'played', seconds: seconds }, state);
+			return state.trip ? 'continued' : 'fresh';
 		},
 		ended: function (duration) {
-			dispatch({ type: 'ended', duration: duration });
+			return dispatch({ type: 'ended', duration: duration });
 		},
 		left: function (fraction) {
-			dispatch({ type: 'left', fraction: fraction });
+			return dispatch({ type: 'left', fraction: fraction });
 		},
 		sleep: function () {
-			dispatch({ type: 'sleep' });
+			return dispatch({ type: 'sleep' });
 		},
 		reset: function () {
-			dispatch({ type: 'reset' });
+			return dispatch({ type: 'reset' });
 		},
 		oneMore: function () {
-			dispatch({ type: 'oneMore' });
+			return dispatch({ type: 'oneMore' });
 		},
 		hasCode: function () {
 			return current().code !== undefined;
@@ -113,7 +112,19 @@
 			return chosen !== undefined && chosen === code;
 		},
 		setCode: function (code) {
-			dispatch({ type: 'code', code: code });
+			return dispatch({ type: 'code', code: code });
+		},
+		// Long-lived settings need to observe expiry even with no playback.
+		watchClock: function () {
+			var scope = BS.createScope();
+			var schedule = scope.timer(check);
+			function check() {
+				var trip = current().trip;
+				if (trip) schedule(Math.max(1, trip.lastPlayedAt + limit.restMs + 1 - limit.now()));
+			}
+			scope.listen(window.document, 'visibilitychange', check);
+			scope.cleanup(snapshot.subscribe(check));
+			return scope.destroy;
 		},
 		view: BS.derive(function () {
 			var state = snapshot.val;
@@ -236,7 +247,6 @@
 	var snapshot = BS.state(read());
 	BS.setErrorContext('limit', describe(snapshot.val));
 	BS.storage.onChange('limit', function () {
-		saveFailed = false;
 		snapshot.val = read();
 		BS.setErrorContext('limit', describe(snapshot.val));
 	});
@@ -260,9 +270,9 @@
 	/** @param {LimitState} state @param {number} now @param {string=} note */
 	function save(state, now, note) {
 		lastSavedAt = now;
-		saveFailed = !BS.storage.write('limit', state);
-		if (!saveFailed && note) BS.logEvent('Limit: ' + note);
-		return !saveFailed;
+		if (!BS.storage.write('limit', state)) return false;
+		if (note) BS.logEvent('Limit: ' + note);
+		return true;
 	}
 
 	function current() {
@@ -277,16 +287,16 @@
 		return next;
 	}
 
-	/** @param {LimitEvent} event @param {Episode=} episode */
-	function dispatch(event, episode) {
-		var state = current();
+	/** @param {LimitEvent} event @param {LimitState=} previous @param {Episode=} episode */
+	function dispatch(event, previous, episode) {
+		var state = previous || current();
 		var now = limit.now();
 		var next = rules.transition(state, event, now);
-		if (next === state) return;
+		if (next === state) return true;
 		assignScene(next);
 		if (event.type === 'played' && state.trip && Math.abs(now - lastSavedAt) < saveIntervalMs) {
 			snapshot.val = next;
-			return;
+			return true;
 		}
 		var note;
 		if (event.type === 'settings') note = 'set to ' + describe(next);
@@ -300,9 +310,12 @@
 			note = 'asleep after ' + next.trip.episodes + ' episodes';
 		else if (event.type === 'reset') note = 'trip cleared';
 		else if (event.type === 'oneMore') note = 'one more episode allowed';
-		if (save(next, now, note) || (event.type === 'played' && state.trip)) {
+		var saved = save(next, now, note);
+		if (saved || (event.type === 'played' && state.trip)) {
 			snapshot.val = next;
-			if (event.type === 'settings') BS.setErrorContext('limit', describe(next));
+			if (event.type === 'settings' || (event.type === 'start' && event.choice))
+				BS.setErrorContext('limit', describe(next));
 		}
+		return saved;
 	}
 })(window);

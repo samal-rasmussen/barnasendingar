@@ -6,7 +6,7 @@
  * @typedef {Object} RouteDefinition
  * @property {string} name
  * @property {string} path Pattern such as '/items/:id'. `:name` segments become params.
- * @property {string[]=} query
+ * @property {readonly string[]=} query
  *   Names of params that go after a '?', as in '/items/42?sort=name'. A
  *   page can open without them. They are for what a page shows of
  *   itself, kept in the address so that a reload or a link returns to it.
@@ -37,7 +37,7 @@
 	 * @typedef {Object} Route
 	 * @property {string} name
 	 * @property {string[]} segments The path pattern split at '/'.
-	 * @property {string[]} query
+	 * @property {readonly string[]} query
 	 * @property {RouteDefinition['render']} render
 	 */
 

@@ -1,5 +1,5 @@
 import type { Page } from '@playwright/test';
-import { test, expect, scene, sleepText, storedWatched } from './app.ts';
+import { test, expect, scene, sleepText, storedWatched, setLimit } from './app.ts';
 import { pauseClock } from '../fixtures/clock.ts';
 
 test('the demo plays each trip to bedtime without using episodes or changing the limit', async ({
@@ -288,4 +288,15 @@ test('changing story and count retains shared timeline nodes and updates their t
 	expect(await moment.getAttribute('value')).not.toBe(before);
 	expect(await moment.evaluate((node) => node === window.testFirstBeat)).toBe(true);
 	expect(await step.evaluate((node) => node === window.testFirstStep)).toBe(true);
+});
+
+test('unavailable storage leaves demo switches usable and explains the failed save', async ({
+	page
+}) => {
+	await setLimit(page, {}, { failWrites: true });
+	await page.goto('/#/demo?time=0');
+	const guides = page.getByRole('button', { name: 'Hjálparlinjur' });
+	await guides.press('Enter');
+	await expect(guides).toHaveAttribute('aria-pressed', 'true');
+	await expect(page.getByText('Tað bar ikki til at goyma.')).toBeVisible();
 });

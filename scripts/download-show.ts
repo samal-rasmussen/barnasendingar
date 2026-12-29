@@ -12,6 +12,10 @@ const shows: Show[] = JSON.parse(
 	readFileSync(new URL('../public/assets/shows.json', import.meta.url), 'utf8')
 );
 
+const dates: Record<string, string> = JSON.parse(
+	readFileSync(new URL('./episode-dates.json', import.meta.url), 'utf8')
+);
+
 interface DownloadOptions {
 	outputDir: string;
 	format: string;
@@ -301,7 +305,7 @@ async function downloadShow(
 		console.log(
 			`\n🎬 Downloading episode ${i + 1}/${episodesWithMediaId.length}: ${episode.title}`
 		);
-		console.log(`📅 Date: ${episode.date}`);
+		console.log(`📅 Date: ${dates[episode.id]}`);
 
 		try {
 			await downloadWithYtDlp(m3u8Url, outputPath, options);

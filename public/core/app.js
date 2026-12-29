@@ -1,10 +1,45 @@
 // @ts-check
-(function (window, document) {
+var BS = (function (window) {
 	'use strict';
 
-	// The boot script normally creates this. Tests can load app.js alone.
-	var BS = window.BS || {};
-	window.BS = BS;
+	// Keep these literals visible to both classic scripts and TypeScript.
+	// The global var is the same window.BS that boot and errors already use.
+	var definitions = /** @type {const} */ ({
+		tags: [
+			'div',
+			'span',
+			'p',
+			'h1',
+			'h2',
+			'section',
+			'ol',
+			'li',
+			'img',
+			'button',
+			'label',
+			'select',
+			'option',
+			'video',
+			'canvas'
+		],
+		routes: [
+			{ name: 'home', path: '/' },
+			{ name: 'show', path: '/sending/:show' },
+			{ name: 'episode', path: '/sending/:show/partur/:id' },
+			{ name: 'demo', path: '/demo', query: ['scene', 'total', 'time', 'background', 'flowers'] },
+			{ name: 'parents', path: '/foreldur' }
+		]
+	});
+	var app =
+		/** @type {import('../../scripts/types/bs.js').App & {definitions: typeof definitions}} */ (
+			window.BS || {}
+		);
+	app.definitions = definitions;
+	return app;
+})(window);
+
+(function (window, document) {
+	'use strict';
 
 	// The component and page scripts fill these before startup.
 	BS.components = /** @type {Window['BS']['components']} */ ({});
@@ -68,7 +103,7 @@
 			BS.router = /** @type {Window['BS']['router']} */ (
 				BS.createRouter({
 					root: app,
-					routes: /** @type {RouteDefinition[]} */ (BS.routes),
+					routes: BS.routes,
 					notFound: BS.renderNotFound
 				})
 			);

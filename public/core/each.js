@@ -60,8 +60,7 @@
 					// previous list mounted for the next update.
 					try {
 						keys.forEach(function (name, index) {
-							if (next[name]) next[name].item.val = values[index];
-							else next[name] = create(values[index]);
+							if (!next[name]) next[name] = create(values[index]);
 						});
 					} catch (error) {
 						keys.forEach(function (name) {
@@ -93,6 +92,12 @@
 					}
 					rows = next;
 					order = keys;
+					// Publish retained items together, after every factory succeeded.
+					BS.batch(function () {
+						keys.forEach(function (name, index) {
+							next[name].item.val = values[index];
+						});
+					});
 					if (removedFocus >= 0 && keys.length) {
 						focusRow(rows[keys[Math.min(removedFocus, keys.length - 1)]].element);
 					}

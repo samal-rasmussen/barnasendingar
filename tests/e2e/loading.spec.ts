@@ -31,3 +31,13 @@ test('shows a loading screen until the catalogue has loaded', async ({ page }) =
 	await expect(tileTitles(page)).toHaveCount(3);
 	await expect(loading).toBeHidden();
 });
+
+test('a malformed catalogue offers a keyboard retry', async ({ page }) => {
+	await page.route('**/assets/shows.json', (route) => route.fulfill({ json: [null] }), {
+		times: 1
+	});
+	await page.goto('/');
+	await expect(page.getByRole('button', { name: 'Royn aftur' })).toBeFocused();
+	await page.keyboard.press('Enter');
+	await expect(tileTitles(page)).toHaveCount(3);
+});

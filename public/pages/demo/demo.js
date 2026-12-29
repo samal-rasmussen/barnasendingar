@@ -93,14 +93,20 @@
 		dock.stretches = stretches;
 		dock.moments = moments;
 		dock.stage = h.div({ className: 'demo-stage' });
+		var saveFailed = BS.state(false);
+		dock.saveFailed = saveFailed;
 		dock.hint = h.span(
 			{
 				className: 'demo-hint',
 				hidden: function () {
-					return !choosing.val;
+					return !choosing.val && !saveFailed.val;
 				}
 			},
-			'Vel tíð við pílatastunum. Trýst á OK.'
+			function () {
+				return choosing.val
+					? 'Vel tíð við pílatastunum. Trýst á OK.'
+					: 'Tað bar ikki til at goyma.';
+			}
 		);
 		dock.progress = h.span({ className: 'demo-progress' });
 		dock.steps = h.span(
@@ -474,7 +480,7 @@
 				settings.sound = on.sound.val;
 				settings.cues = on.cues.val;
 				settings.muted = on.muted.val;
-				BS.storage.write(storageKey, settings);
+				dock.saveFailed.val = !BS.storage.write(storageKey, settings);
 			}
 
 			/** @param {State<boolean>} flag */

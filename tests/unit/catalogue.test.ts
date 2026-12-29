@@ -3,6 +3,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import type { Show } from '../../scripts/shared-types.d.ts';
+import { loadRuntime } from './runtime.ts';
 
 import { episodeId, showId, orderedEpisodes, validateCatalogue } from '../../scripts/catalogue.ts';
 
@@ -11,7 +12,18 @@ const shows: Show[] = JSON.parse(
 );
 
 test('the committed catalogue has valid metadata and unambiguous IDs', () => {
-	validateCatalogue(shows);
+	const dates = JSON.parse(
+		readFileSync(new URL('../../scripts/episode-dates.json', import.meta.url), 'utf8')
+	);
+	const { BS } = loadRuntime(['core/data.js']);
+	BS.http = {
+		getJson: (_url: string, done: (error: null, value: Show[]) => void) => done(null, shows)
+	};
+	BS.data.load((error: Error | null) => assert.ifError(error));
+	assert.equal(BS.data.getShows(), shows);
+	const episodes = shows.flatMap((show) => show.episodes);
+	assert.equal(Object.keys(dates).length, episodes.length);
+	for (const episode of episodes) assert.ok(dates[episode.id]);
 });
 
 test('links use the KVF show path and broadcast ID independently of display names', () => {
@@ -24,16 +36,36 @@ test('links use the KVF show path and broadcast ID independently of display name
 
 test('overlapping pages collapse by broadcast ID before media lookup, keeping distinct repeats', () => {
 	const [a, b] = shows.flatMap((show) => show.episodes);
-	const first = { ...a, title: 'Repeat', date: '2024-01-01' };
-	const second = { ...b, title: 'Repeat', date: '2024-01-02' };
+	const first = {
+		...a,
+		url: 'https://kvf.fo/vit/a?sid=' + a.id,
+		title: 'Repeat',
+		date: '2024-01-01'
+	};
+	const second = {
+		...b,
+		url: 'https://kvf.fo/vit/a?sid=' + b.id,
+		title: 'Repeat',
+		date: '2024-01-02'
+	};
 	assert.deepEqual(orderedEpisodes([second, first, { ...first, date: '2024-02-01' }]), [
 		first,
 		second
 	]);
 	assert.throws(() => validateCatalogue([]), /Empty/);
-	assert.throws(() => validateCatalogue([shows[0], shows[0]]), /Duplicate show/);
+	const show = {
+		...shows[0],
+		id: showId('https://kvf.fo/vit/a'),
+		url: 'https://kvf.fo/vit/a',
+		episodes: [first]
+	};
+	assert.throws(() => validateCatalogue([show, show]), /Duplicate show/);
 	assert.throws(
-		() => validateCatalogue([shows[0], { ...shows[1], episodes: [first] }]),
+		() =>
+			validateCatalogue([
+				show,
+				{ ...show, id: showId('https://kvf.fo/vit/b'), url: 'https://kvf.fo/vit/b' }
+			]),
 		/Duplicate episode/
 	);
 });

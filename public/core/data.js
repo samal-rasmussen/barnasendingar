@@ -13,6 +13,46 @@
 
 	data.loadShowsTimeoutMs = 20000;
 
+	/** @param {unknown} value @returns {value is string} */
+	function text(value) {
+		return typeof value === 'string' && value.trim().length > 0;
+	}
+
+	/** @param {unknown} item @param {Record<string,boolean>} seen
+	 * @returns {item is Record<string,unknown>} */
+	function validItem(item, seen) {
+		if (!item || typeof item !== 'object' || !('id' in item) || !text(item.id) || seen[item.id])
+			return false;
+		seen[item.id] = true;
+		return 'title' in item && text(item.title) && 'img' in item && text(item.img);
+	}
+
+	// Queues follow episode IDs across shows, so uniqueness is catalogue-wide.
+	/** @param {unknown} value @returns {value is Show[]} */
+	function validCatalogue(value) {
+		/** @type {Record<string,boolean>} */
+		var showsSeen = Object.create(null);
+		/** @type {Record<string,boolean>} */
+		var episodesSeen = Object.create(null);
+		return (
+			Array.isArray(value) &&
+			value.length > 0 &&
+			value.every(function (/** @type {unknown} */ show) {
+				if (!validItem(show, showsSeen) || !Array.isArray(show.episodes) || !show.episodes.length)
+					return false;
+				return show.episodes.every(function (/** @type {unknown} */ episode) {
+					if (!validItem(episode, episodesSeen)) return false;
+					var seconds = episode.durationSec;
+					return (
+						(episode.mediaId === undefined || text(episode.mediaId)) &&
+						(seconds === undefined ||
+							(typeof seconds === 'number' && seconds > 0 && seconds % 1 === 0))
+					);
+				});
+			})
+		);
+	}
+
 	/**
 	 * Loads the show catalogue. Until it has loaded, there are no shows. The
 	 * callback is called exactly once, with an error if loading fails.
@@ -28,7 +68,11 @@
 					callback(error);
 					return;
 				}
-				shows = /** @type {Show[]} */ (result);
+				if (!validCatalogue(result)) {
+					callback(new Error('Invalid show catalogue.'));
+					return;
+				}
+				shows = result;
 				showById = Object.create(null);
 				for (i = 0; i < shows.length; i += 1) {
 					showById[shows[i].id] = shows[i];

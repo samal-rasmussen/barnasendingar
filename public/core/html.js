@@ -88,8 +88,6 @@
 		};
 	}
 
-	var button = tag('button');
-
 	/** @param {IconName} name @param {string=} extraClass */
 	function icon(name, extraClass) {
 		/** @type {'http://www.w3.org/2000/svg'} */
@@ -104,30 +102,20 @@
 		return svg;
 	}
 
-	window.BS.html = {
-		div: tag('div'),
-		span: tag('span'),
-		p: tag('p'),
-		h1: tag('h1'),
-		h2: tag('h2'),
-		section: tag('section'),
-		ol: tag('ol'),
-		li: tag('li'),
-		img: tag('img'),
-		button: button,
-		label: tag('label'),
-		select: tag('select'),
-		option: tag('option'),
-		video: tag('video'),
-		canvas: tag('canvas'),
-		icon: icon,
-		iconButton: function (name, label, onclick) {
-			var control = button(
-				{ className: 'button button-icon', title: label, 'aria-label': label },
-				icon(name)
-			);
-			if (onclick) control.onclick = onclick;
-			return control;
-		}
-	};
+	/** @type {Window['BS']['html']['iconButton']} */
+	function iconButton(name, label, onclick) {
+		var control = BS.html.button(
+			{ className: 'button button-icon', title: label, 'aria-label': label },
+			icon(name)
+		);
+		if (onclick) control.onclick = onclick;
+		return control;
+	}
+
+	// The same names supply the mapped type in scripts/types/bs.ts.
+	var html = /** @type {Window['BS']['html']} */ ({ icon: icon, iconButton: iconButton });
+	BS.definitions.tags.forEach(function (name) {
+		/** @type {Record<string,unknown>} */ (html)[name] = tag(name);
+	});
+	BS.html = html;
 })(window, document);

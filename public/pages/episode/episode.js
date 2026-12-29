@@ -12,15 +12,17 @@
 	 * @param {HTMLElement} root
 	 * @param {Show} show
 	 * @param {Episode} episode
+	 * @param {StartSelection=} selection
 	 * @returns {() => void} cleanup, called when leaving the page
 	 */
-	page.render = function (root, show, episode) {
+	page.render = function (root, show, episode, selection) {
 		var scope = BS.createScope();
-		var session = BS.createViewingSession(show, episode);
+		var session = BS.createViewingSession(show, episode, selection);
 		var title = BS.state(episode.title);
-		var back = h.iconButton('back', 'Aftur', function () {
+		function goBack() {
 			BS.router.back('show', { show: show.id });
-		});
+		}
+		var back = h.iconButton('back', 'Aftur', goBack);
 		/** @type {ScenePlayer|null} */
 		var scene = null;
 		var tripOver = false;
@@ -32,6 +34,7 @@
 			}
 		});
 		var player = BS.components.player({
+			onBack: goBack,
 			onLevels: quality.setLevels,
 			onTime: session.progress,
 			onFullscreenChange: function (isFullscreen) {

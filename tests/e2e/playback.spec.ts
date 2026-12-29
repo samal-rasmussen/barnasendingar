@@ -91,3 +91,33 @@ test('the header and the video fill the screen without scrolling', async ({ page
 		expect(layout.scrollHeight).toBe(size.height);
 	}
 });
+
+test('a failed stream offers retry in place and a way back with the remote', async ({
+	page,
+	playlistRequests
+}) => {
+	await withoutFullscreen(page);
+	await page.goto('/' + episodeHash(show, 'episode-alfa-2'));
+	const retry = page.getByRole('button', { name: 'Royn aftur' });
+	async function fail() {
+		await expect(qualityOptions(page)).toHaveCount(3);
+		await page.locator('video').evaluate((video) => {
+			for (let i = 0; i < 4; i++) video.dispatchEvent(new Event('error'));
+			video.dispatchEvent(new Event('ended'));
+		});
+		await expect(retry).toBeFocused();
+		expect(await storedWatched(page)).toEqual({});
+	}
+	await fail();
+	await page.keyboard.press('Enter');
+	await expect(page.locator('video')).toBeFocused();
+	await fail();
+	expect(playlistRequests).toHaveLength(2);
+	expect(playlistRequests[1]).toBe(playlistRequests[0]);
+	await page.keyboard.press('ArrowRight');
+	await expect(
+		page.locator('.player-actions').getByRole('button', { name: 'Aftur', exact: true })
+	).toBeFocused();
+	await page.keyboard.press('Enter');
+	await expect(page.getByRole('button', { name: 'Partur 2' })).toBeFocused();
+});

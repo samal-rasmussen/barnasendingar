@@ -147,7 +147,7 @@ test('a failed row factory releases new rows and leaves the mounted list usable'
 		const list = h.div(
 			each(
 				items,
-				(value) => value,
+				(value) => value.charAt(0),
 				(item) => {
 					if (item.val === 'bad') throw new Error('bad row');
 					return { element: h.span(item), destroy: () => destroyed.push(item.val) };
@@ -156,18 +156,18 @@ test('a failed row factory releases new rows and leaves the mounted list usable'
 		);
 		let error = '';
 		try {
-			items.val = ['b', 'bad'];
+			items.val = ['altered', 'c', 'bad'];
 		} catch (e) {
 			error = String(e);
 		}
 		const retained = list.textContent;
-		items.val = ['c'];
+		items.val = ['d'];
 		return { error, retained, destroyed, recovered: list.textContent };
 	});
 	expect(result).toEqual({
 		error: 'Error: bad row',
 		retained: 'a',
-		destroyed: ['b', 'a'],
-		recovered: 'c'
+		destroyed: ['c', 'a'],
+		recovered: 'd'
 	});
 });

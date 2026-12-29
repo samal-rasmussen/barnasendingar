@@ -1,8 +1,16 @@
 import { writeFileSync } from 'fs';
 import { JSDOM } from 'jsdom';
 import PQueue from 'p-queue';
-import { showId, episodeId, orderedEpisodes, validateCatalogue } from './catalogue.ts';
-import type { Show, Episode, MediaId } from './shared-types.d.ts';
+import {
+	type Show,
+	type Episode,
+	catalogueFiles,
+	showId,
+	episodeId,
+	orderedEpisodes,
+	validateCatalogue
+} from './catalogue.ts';
+import type { MediaId } from './shared-types.d.ts';
 import { bar, clearStatus, duration, log, setStatus } from './status.ts';
 
 const collator = new Intl.Collator(undefined, {
@@ -265,7 +273,12 @@ export async function scrapeCatalogue() {
 
 if (import.meta.main) {
 	const { shows, episodesCount, missingMediaIds, missingDurations } = await scrapeCatalogue();
-	writeFileSync(showsJsonUrl, JSON.stringify(shows, null, '\t'));
+	const files = catalogueFiles(shows);
+	writeFileSync(
+		new URL('./episode-dates.json', import.meta.url),
+		JSON.stringify(files.dates, null, '\t') + '\n'
+	);
+	writeFileSync(showsJsonUrl, JSON.stringify(files.shows, null, '\t'));
 	log(
 		`Wrote ${shows.length} shows, ${episodesCount} episodes (${missingMediaIds} without mediaId, ${missingDurations} with video but no length) in ${duration((Date.now() - started) / 1000)}`
 	);

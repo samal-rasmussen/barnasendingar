@@ -3,27 +3,16 @@
 	'use strict';
 
 	var BS = window.BS;
-	// How often to check whether the app is awake again.
-	var checkIntervalMs = 30 * 1000;
 
-	/**
-	 * Calls back once the app is awake. Looks every 30 seconds and when the
-	 * tab is shown, but not while it is hidden. The episode page uses it too,
-	 * for the end of a trip in fullscreen.
-	 *
-	 * @param {() => void} callback may be called again until stopped
-	 * @returns {() => void} stops waiting
-	 */
+	// The sleep page and fullscreen bedtime follow the same expiry timer
+	// as the parents page. Wait for a visible tab before navigating.
 	BS.whenAwake = function (callback) {
 		var scope = BS.createScope();
-		scope.interval(check, checkIntervalMs);
-
 		function check() {
-			if (!document.hidden && BS.limit.status() !== 'asleep') {
-				callback();
-			}
+			if (!document.hidden && BS.limit.view.val.phase !== 'asleep') callback();
 		}
-
+		scope.cleanup(BS.limit.watchClock());
+		scope.cleanup(BS.limit.view.subscribe(check));
 		scope.listen(document, 'visibilitychange', check);
 		return scope.destroy;
 	};

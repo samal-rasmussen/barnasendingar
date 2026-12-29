@@ -25,8 +25,11 @@ const show = 'alfa';
 const storedTrip = async (page: Page) => (await storedLimit(page)).trip;
 
 /** Reports every second from one position to another, as if that part played. */
-const playPart = (page: Page, from: number, to: number) =>
-	page.locator('video').evaluate(
+const playPart = async (page: Page, from: number, to: number) => {
+	// The video element survives interludes without an attached stream.
+	await expect(page.locator('video')).toHaveCount(1);
+	await expect(scene(page)).toHaveCount(0);
+	await page.locator('video').evaluate(
 		(video, [from, to]) => {
 			for (let position = from; position <= to; position += 1) {
 				Object.defineProperty(video, 'currentTime', {
@@ -39,6 +42,7 @@ const playPart = (page: Page, from: number, to: number) =>
 		},
 		[from, to]
 	);
+};
 
 const isFullscreen = (page: Page) => page.evaluate(() => !!document.fullscreenElement);
 const lock = (page: Page) => page.getByRole('button', { name: 'Foreldur' });
@@ -208,7 +212,7 @@ test('the scene shows before the first episode only, also after leaving the arri
 	page
 }) => {
 	await withoutFullscreen(page);
-	await setSceneSpeed(page, 1);
+	await pauseClock(page);
 	await setLimit(page, { unit: 'episodes', amount: 3 });
 	const back = page.getByRole('button', { name: 'Aftur' });
 	await page.goto('/' + episodeHash(show, 'episode-alfa-1'));
@@ -217,6 +221,7 @@ test('the scene shows before the first episode only, also after leaving the arri
 	// Nothing has played, so the animal still has to arrive.
 	await page.getByRole('button', { name: 'Partur 2' }).click();
 	await expect(scene(page)).toBeVisible();
+	await page.clock.runFor(500);
 	await playPart(page, 0, 5);
 	await back.click();
 	await page.getByRole('button', { name: 'Partur 3' }).click();
@@ -321,7 +326,7 @@ test('the start preview keeps shared episodes while the middle of a long list ch
 		img: '/favicon.png'
 	}));
 	await page.route('**/assets/shows.json', (route) =>
-		route.fulfill({ json: [{ id: show, title: 'Alfa og Beta', episodes }] })
+		route.fulfill({ json: [{ id: show, title: 'Alfa og Beta', img: '/favicon.png', episodes }] })
 	);
 	await setLimit(page, { unit: 'episodes', amount: 7, askAtStart: true });
 	await page.goto('/' + episodeHash(show, '0'));
@@ -641,4 +646,34 @@ test('no sound exists while an episode loads, before, during and after a trip', 
 	await page.getByRole('button', { name: 'Partur 3' }).click();
 	await expect(qualityOptions(page)).toHaveCount(3);
 	expect((await audio(page)).atLoads).toEqual([0, 0, 0]);
+});
+
+test('the warning follows the saved minute limit when only an episode button fits', async ({
+	page
+}) => {
+	await setLimit(page, { unit: 'minutes', amount: 15, askAtStart: true });
+	await page.route('**/assets/shows.json', (route) =>
+		route.fulfill({
+			json: [
+				{
+					id: show,
+					title: 'Filmur',
+					img: '/favicon.png',
+					episodes: [
+						{ id: 'long', title: 'Filmur', img: '/favicon.png', mediaId: 'film', durationSec: 1500 }
+					]
+				}
+			]
+		})
+	);
+	await page.goto('/' + episodeHash(show, 'long'));
+	await expect(page.getByRole('button', { name: '1', exact: true })).toBeFocused();
+	await expect(page.locator('.start-note')).toContainText('Fyrsti parturin');
+	await page.keyboard.press('Enter');
+	await expect(heading(page)).toHaveText('Filmur');
+	expect(await storedLimit(page)).toMatchObject({
+		unit: 'minutes',
+		amount: 15,
+		trip: { queue: ['long'] }
+	});
 });

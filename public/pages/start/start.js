@@ -79,14 +79,22 @@
 		var settings = BS.limit.getSettings();
 		var choices = BS.limit.choices(settings, show, episode);
 		var selected = BS.state(choices.initial);
+		// A short show can hide the usual limit. Its equivalent button
+		// keeps that limit for the warning, the queue and the next trip.
+		var effective = BS.derive(function () {
+			var choice = selected.val;
+			return choice.unit === choices.initial.unit && choice.amount === choices.initial.amount
+				? settings
+				: choice;
+		});
 		var plan = BS.derive(function () {
-			return BS.limit.preview(show, episode, selected.val);
+			return BS.limit.preview(show, episode, effective.val);
 		});
 		var unlimited = BS.derive(function () {
 			return selected.val.unit === 'none';
 		});
 		var note = BS.derive(function () {
-			var choice = selected.val;
+			var choice = effective.val;
 			if (choice.unit !== 'minutes' || plan.val.seconds <= choice.amount * 60) return '';
 			return plan.val.episodes.length === 1
 				? 'Fyrsti parturin er longri enn markið og verður vístur liðugur.'
@@ -105,20 +113,21 @@
 			}
 		}
 
+		/** @type {(() => void) | undefined} */
+		var leave;
 		function play() {
-			var choice = selected.val;
-			// A shorter show can hide the usual choice. Accepting its equivalent
-			// must not lower the saved limit for the next show.
-			if (choice.unit !== choices.initial.unit || choice.amount !== choices.initial.amount) {
-				BS.limit.setSettings({
-					unit: choice.unit,
-					amount: choice.amount,
-					askAtStart: settings.askAtStart
-				});
+			// A parent may have changed the trip in another tab.
+			if (!BS.limit.needsStart()) {
+				BS.router.refresh();
+				return;
 			}
-			BS.limit.started(episode, show, plan.val);
-			// Keep the same user gesture for the fullscreen request.
-			BS.router.refresh();
+			// Stay in the OK gesture for fullscreen. Hand off directly so a
+			// failed save can't send the viewer back through this prompt.
+			BS.dom.clear(root);
+			leave = BS.pages.episode.render(root, show, episode, {
+				choice: effective.val,
+				plan: plan.val
+			});
 		}
 
 		// On a hybrid device, wait until a tap lands before changing the
@@ -211,5 +220,8 @@
 		if (BS.input.current() === 'touch') showPlayButton();
 		root.appendChild(element);
 		limitSelect.focus();
+		return function () {
+			if (leave) leave();
+		};
 	};
 })(window);

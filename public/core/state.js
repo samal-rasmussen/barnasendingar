@@ -10,6 +10,8 @@
 	/** @type {Revision[] | undefined} */
 	var collecting;
 	var nextId = 0;
+	/** @type {Listeners | undefined} */
+	var pending;
 
 	/** @param {Revision} revision */
 	function track(revision) {
@@ -23,6 +25,10 @@
 	function notify(listeners) {
 		var failure;
 		var ids = Object.keys(listeners);
+		if (pending) {
+			for (var j = 0; j < ids.length; j++) pending[ids[j]] = listeners[ids[j]];
+			return;
+		}
 		for (var i = 0; i < ids.length; i++) {
 			var id = ids[i];
 			if (!(id in listeners)) continue;
@@ -30,10 +36,37 @@
 				listeners[id]();
 			} catch (error) {
 				if (!failure) failure = { error: error };
+				else window.BS.logError('Another binding failed.', error);
 			}
 		}
 		if (failure) throw failure.error;
 	}
+
+	// Writes invalidate cached values immediately. Delay only subscribers,
+	// once per ID, until the outermost batch finishes.
+	window.BS.batch = function (update) {
+		if (pending) {
+			update();
+			return;
+		}
+		/** @type {Listeners} */
+		var queue = Object.create(null);
+		pending = queue;
+		var failure;
+		try {
+			update();
+		} catch (error) {
+			failure = { error: error };
+		}
+		pending = undefined;
+		try {
+			notify(queue);
+		} catch (error) {
+			if (!failure) throw error;
+			window.BS.logError('A binding failed during a failed batch.', error);
+		}
+		if (failure) throw failure.error;
+	};
 
 	/**
 	 * @template T
@@ -45,6 +78,7 @@
 		var dependencies;
 		/** @type {T} */
 		var value;
+		var computing = false;
 
 		function read() {
 			if (
@@ -53,12 +87,15 @@
 					return revision.stale;
 				})
 			) {
+				if (computing) throw new Error('Circular derived value.');
+				computing = true;
 				var outer = collecting;
 				collecting = [];
 				try {
 					value = compute();
 					dependencies = collecting;
 				} finally {
+					computing = false;
 					collecting = outer;
 				}
 			}
@@ -77,6 +114,7 @@
 				/** @type {T} */
 				var previous;
 				var first = true;
+				var stopped = false;
 
 				function detach() {
 					watching.forEach(function (revision) {
@@ -85,6 +123,7 @@
 				}
 
 				function refresh() {
+					if (stopped) return;
 					var next = read();
 					detach();
 					watching = dependencies || [];
@@ -104,7 +143,10 @@
 					detach();
 					throw error;
 				}
-				return detach;
+				return function () {
+					stopped = true;
+					detach();
+				};
 			}
 		};
 	}

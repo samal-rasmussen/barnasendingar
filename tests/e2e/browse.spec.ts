@@ -78,3 +78,20 @@ test('"Sæð" marks watched episodes until it is reset', async ({ page }) => {
 	await expect(tileTitles(page)).toHaveCount(3);
 	await expect(watchedTiles).toHaveCount(0);
 });
+
+test('a failed reset keeps the watched marker and focus on the retryable action', async ({
+	page
+}) => {
+	await page.addInitScript(() => {
+		localStorage.setItem('watched', JSON.stringify({ alfa: ['episode-alfa-1'] }));
+		Storage.prototype.setItem = () => {
+			throw new Error('full');
+		};
+	});
+	await page.goto('/#/sending/alfa');
+	const reset = page.getByRole('button', { name: 'Nulstilla "Sæð"' });
+	await reset.press('Enter');
+	await expect(reset).toBeFocused();
+	await expect(page.getByRole('alert')).toHaveText('Tað bar ikki til at nulstilla.');
+	await expect(page.locator('.tile-watched:visible')).toHaveCount(1);
+});

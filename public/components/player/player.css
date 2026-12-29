@@ -67,3 +67,40 @@
 .player:fullscreen .player-overlay {
 	cursor: none;
 }
+
+.player-failure {
+	position: absolute;
+	top: 50%;
+	left: 0;
+	right: 0;
+	transform: translateY(-50%);
+	font-size: 1.65rem;
+	font-weight: 600;
+	line-height: 1.3;
+	padding: 1rem;
+}
+
+.player-actions {
+	margin-top: 1.5rem;
+}
+
+.player-actions .button {
+	margin: 0.5rem;
+	font-size: 1.35rem;
+}
+
+.player-actions .button:focus {
+	background-color: #ffffff;
+	color: #1a1a1a;
+}
+
+@media screen and (max-width: 420px) {
+	.player-failure {
+		font-size: 1.25rem;
+	}
+
+	.player-actions .button {
+		font-size: 1rem;
+		padding: 0.7rem 1rem;
+	}
+}

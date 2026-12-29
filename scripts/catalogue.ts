@@ -1,4 +1,34 @@
-import type { Episode, EpisodeId, Show, ShowId } from './shared-types.d.ts';
+import type {
+	Episode as PublicEpisode,
+	EpisodeId,
+	Show as PublicShow,
+	ShowId
+} from './shared-types.d.ts';
+
+export interface Episode extends PublicEpisode {
+	date: string;
+	url: string;
+}
+export interface Show extends PublicShow {
+	url: string;
+	episodes: Episode[];
+}
+
+// Only the downloader needs broadcast dates. Source URLs have served
+// their purpose once the scraper has checked the IDs.
+export function catalogueFiles(scraped: Show[]) {
+	const dates: Record<string, string> = {};
+	const shows: PublicShow[] = scraped.map(({ id, img, title, episodes }) => ({
+		id,
+		img,
+		title,
+		episodes: episodes.map(({ date, url: _url, ...episode }) => {
+			dates[episode.id] = date;
+			return episode;
+		})
+	}));
+	return { shows, dates };
+}
 
 // The path belongs to the show. KVF sometimes links to a numbered Drupal
 // node directly, so keep those distinct from the named shows.

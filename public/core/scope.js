@@ -7,12 +7,31 @@
 	window.BS.createScope = function () {
 		/** @type {Array<() => void>} */
 		var cleanups = [];
+		var destroyed = false;
+
+		/** @param {() => void} release */
+		function run(release) {
+			try {
+				release();
+			} catch (error) {
+				window.BS.logError('Could not release a resource.', error);
+			}
+		}
+
+		/** @param {() => void} callback */
+		function guard(callback) {
+			return function () {
+				if (!destroyed) callback();
+			};
+		}
 
 		return {
 			cleanup: function (release) {
-				cleanups.push(release);
+				if (destroyed) run(release);
+				else cleanups.push(release);
 			},
 			listen: function (target, type, handler, capture) {
+				if (destroyed) return;
 				var listener = /** @type {EventListener} */ (handler);
 				target.addEventListener(type, listener, !!capture);
 				cleanups.push(function () {
@@ -20,7 +39,8 @@
 				});
 			},
 			interval: function (callback, ms) {
-				var id = window.setInterval(callback, ms);
+				if (destroyed) return;
+				var id = window.setInterval(guard(callback), ms);
 				cleanups.push(function () {
 					window.clearInterval(id);
 				});
@@ -32,21 +52,18 @@
 				function cancel() {
 					window.clearTimeout(id);
 				}
-				cleanups.push(cancel);
+				if (!destroyed) cleanups.push(cancel);
+				var fire = guard(callback);
 				return function (ms) {
+					if (destroyed) return;
 					cancel();
-					id = window.setTimeout(callback, ms);
+					id = window.setTimeout(fire, ms);
 				};
 			},
 			destroy: function () {
+				destroyed = true;
 				var release;
-				while ((release = cleanups.pop())) {
-					try {
-						release();
-					} catch (error) {
-						window.BS.logError('Could not release a resource.', error);
-					}
-				}
+				while ((release = cleanups.pop())) run(release);
 			}
 		};
 	};

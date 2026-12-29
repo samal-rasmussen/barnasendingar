@@ -1,5 +1,6 @@
 // @ts-check
 /**
+ * @typedef {{choice:LimitChoice,plan:ViewingPlan}} StartSelection
  * @typedef {{action:'stay'} | {action:'advance', episode:Episode, step:boolean} |
  *   {action:'bedtime', step:boolean}} PlaybackDecision
  * @typedef {{arrival:boolean, progress:(position:number, duration:number)=>void,
@@ -17,17 +18,20 @@
 	 *
 	 * @param {Show} show
 	 * @param {Episode} episode
+	 * @param {StartSelection=} selection
 	 * @returns {ViewingSession}
 	 */
-	BS.createViewingSession = function (show, episode) {
+	BS.createViewingSession = function (show, episode, selection) {
 		var limit = BS.limit;
 		var lastPosition = 0;
 		var videoDuration = NaN;
 		var playedSec = 0;
 		var endCounted = false;
 
-		if (episode.mediaId) limit.started(episode, show);
-		var trip = limit.getTrip();
+		// A failed trip write affects this playback alone. The next visit
+		// still follows the saved settings, including the start prompt.
+		var tracking = !!episode.mediaId && limit.started(episode, show, selection);
+		var trip = tracking && limit.getTrip();
 
 		function length() {
 			return episode.durationSec || (isFinite(videoDuration) ? videoDuration : undefined);
@@ -56,26 +60,30 @@
 				lastPosition = position;
 				videoDuration = duration;
 				// Larger jumps and backwards movement are seeks.
-				if (delta > 0 && delta < 2) {
+				if (tracking && delta > 0 && delta < 2) {
+					// Only time played in the current trip counts on leaving.
+					if (limit.played(delta) === 'fresh') playedSec = 0;
 					playedSec += delta;
-					limit.played(delta);
 				}
 			},
 			ended: function () {
 				var before = countedEpisodes();
 				BS.watched.setWatched(show, episode);
-				if (uncounted()) limit.ended(length());
+				if (tracking && uncounted()) tracking = limit.ended(length());
 				endCounted = true;
 				playedSec = 0;
 
 				// Only animate a step when the count was saved.
-				var step = countedEpisodes() > before;
-				var next = limit.nextEpisode(show, episode);
+				var step = tracking && countedEpisodes() > before;
+				var next = tracking
+					? limit.nextEpisode(show, episode)
+					: BS.data.getNextEpisode(show, episode);
 				if (next === null) {
-					limit.sleep();
-					if (limit.status() === 'asleep') return { action: 'bedtime', step: step };
+					if (limit.sleep() && limit.status() === 'asleep')
+						return { action: 'bedtime', step: step };
 					// Sleeping couldn't be saved. Continue without the limit.
 					next = BS.data.getNextEpisode(show, episode);
+					tracking = false;
 					step = false;
 				}
 				if (!next) return { action: 'stay' };
@@ -86,7 +94,7 @@
 				return { action: 'advance', episode: next, step: step };
 			},
 			leave: function () {
-				if (uncounted()) limit.left(fractionPlayed());
+				if (tracking && uncounted()) limit.left(fractionPlayed());
 			}
 		};
 	};

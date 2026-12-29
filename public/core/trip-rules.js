@@ -34,7 +34,7 @@
 /**
  * @typedef {'off'|'ready'|'watching'|'asleep'} TripPhase
  * @typedef {{type:'clock',restMs:number} | {type:'settings',settings:LimitSettings} |
- *   {type:'code',code:string} | {type:'start',queue?:EpisodeId[]} |
+ *   {type:'code',code:string} | {type:'start',queue?:EpisodeId[],choice?:LimitChoice} |
  *   {type:'played',seconds:number} | {type:'ended',duration?:number} |
  *   {type:'left',fraction:number} | {type:'sleep'|'reset'|'oneMore'}} LimitEvent
  */
@@ -228,6 +228,11 @@
 				if (!trip) state.trip = trip = newTrip(now);
 				if (event.type === 'start') {
 					if (old && !event.queue) return previous;
+					// Save the answer and the previewed queue as a single change.
+					if (event.choice) {
+						state.unit = event.choice.unit;
+						state.amount = event.choice.amount;
+					}
 					trip.queue = event.queue;
 				} else if (event.type === 'played') {
 					if (!positive(event.seconds)) return previous;

@@ -16,6 +16,7 @@ function device(initial: object = {}) {
 	const reports: SceneQualityReport[] = [];
 	BS.reportSceneQuality = (report: SceneQualityReport) => reports.push(report);
 	return {
+		storage: BS.storage,
 		reports,
 		document,
 		run(remember = true) {
@@ -264,4 +265,12 @@ test('an uneven interlude keeps earned cooldown but breaks the final smooth pair
 	uneven.finish();
 	smooth(screen, 540, 2);
 	assert.equal(screen.run().height, 720);
+});
+
+test('a resolution drop survives a failed write for the next scene in this tab', () => {
+	const screen = device({ height: 1080 });
+	screen.storage.write = () => false;
+	const run = screen.run();
+	assert.equal(run.frames(300, 80), 540);
+	assert.equal(screen.run().height, 540);
 });

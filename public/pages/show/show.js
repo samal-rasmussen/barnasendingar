@@ -33,6 +33,7 @@
 			BS.router.back('home');
 		});
 		var clear = h.button({ className: 'button' }, 'Nulstilla "Sæð"');
+		var failure = h.span({ role: 'alert', hidden: true }, 'Tað bar ikki til at nulstilla.');
 		var tiles = show.episodes.map(function (episode) {
 			return episodeTile(show, episode);
 		});
@@ -43,11 +44,11 @@
 
 		// Updates the tiles in place, so focus stays on the button.
 		clear.onclick = function () {
-			BS.watched.clearWatched(show);
+			failure.hidden = BS.watched.clearWatched(show);
 		};
 
 		root.appendChild(h.h1(show.title));
-		root.appendChild(BS.components.grid({ toolbar: [back, clear], items: tiles }));
+		root.appendChild(BS.components.grid({ toolbar: [back, clear, failure], items: tiles }));
 		if (tiles[focusIndex]) {
 			tiles[focusIndex].focus();
 		}

@@ -1,76 +1,61 @@
 [
 	{
 		"id": "alfa",
-		"title": "Alfa og Beta",
 		"img": "https://kvf.fo/test/alfa.jpg",
-		"url": "https://kvf.fo/test/alfa",
+		"title": "Alfa og Beta",
 		"episodes": [
 			{
 				"title": "Partur 1",
 				"mediaId": "alfa-1",
 				"durationSec": 420,
 				"img": "https://kvf.fo/test/alfa-1.jpg",
-				"date": "2024-01-01T10:00:00+00:00",
-				"id": "episode-alfa-1",
-				"url": "https://kvf.fo/test/alfa-1"
+				"id": "episode-alfa-1"
 			},
 			{
 				"title": "Partur 2",
 				"mediaId": "alfa-2",
 				"durationSec": 615,
 				"img": "https://kvf.fo/test/alfa-2.jpg",
-				"date": "2024-01-02T10:00:00+00:00",
-				"id": "episode-alfa-2",
-				"url": "https://kvf.fo/test/alfa-2"
+				"id": "episode-alfa-2"
 			},
 			{
 				"title": "Partur 3",
 				"mediaId": "alfa-3",
 				"durationSec": 340,
 				"img": "https://kvf.fo/test/alfa-3.jpg",
-				"date": "2024-01-03T10:00:00+00:00",
-				"id": "episode-alfa-3",
-				"url": "https://kvf.fo/test/alfa-3"
+				"id": "episode-alfa-3"
 			}
 		]
 	},
 	{
 		"id": "sogur",
-		"title": "Søgur / Ævintýr á Øy",
 		"img": "https://kvf.fo/test/sogur.jpg",
-		"url": "https://kvf.fo/test/sogur",
+		"title": "Søgur / Ævintýr á Øy",
 		"episodes": [
 			{
 				"title": "Hvat er #1?",
 				"mediaId": "sogur-1",
 				"durationSec": 765,
 				"img": "https://kvf.fo/test/sogur-1.jpg",
-				"date": "2024-02-01T10:00:00+00:00",
-				"id": "episode-sogur-1",
-				"url": "https://kvf.fo/test/sogur-1"
+				"id": "episode-sogur-1"
 			},
 			{
 				"title": "Partur & meira",
 				"mediaId": "sogur-2",
 				"img": "https://kvf.fo/test/sogur-2.jpg",
-				"date": "2024-02-02T10:00:00+00:00",
-				"id": "episode-sogur-2",
-				"url": "https://kvf.fo/test/sogur-2"
+				"id": "episode-sogur-2"
 			}
 		]
 	},
 	{
 		"id": "einki",
-		"title": "Einki video",
 		"img": "https://kvf.fo/test/einki.jpg",
-		"url": "https://kvf.fo/test/einki",
+		"title": "Einki video",
 		"episodes": [
 			{
 				"title": "Tómur partur",
 				"img": "https://kvf.fo/test/einki-1.jpg",
-				"date": "2024-03-01T10:00:00+00:00",
-				"id": "einki-1",
-				"url": "https://kvf.fo/test/einki-1"
+				"id": "einki-1"
 			}
 		]
 	}

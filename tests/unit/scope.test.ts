@@ -55,3 +55,25 @@ test('a timeout can be rescheduled and disposal cancels it and the interval', ()
 	BS.dom.dispose(node);
 	assert.equal(active.size, 0);
 });
+
+test('queued callbacks and late scheduling cannot revive a destroyed scope', () => {
+	const queued: Array<() => void> = [];
+	const { BS } = loadRuntime(['core/scope.js'], {
+		setTimeout: (fn: () => void) => queued.push(fn),
+		clearTimeout() {},
+		setInterval: (fn: () => void) => queued.push(fn),
+		clearInterval() {}
+	});
+	const scope = BS.createScope();
+	const calls: string[] = [];
+	const later = scope.timer(() => calls.push('timer'));
+	later(1);
+	scope.interval(() => calls.push('interval'), 10);
+	scope.destroy();
+	scope.cleanup(() => calls.push('late cleanup'));
+	later(2);
+	scope.interval(() => calls.push('late interval'), 10);
+	assert.equal(queued.length, 2);
+	queued.forEach((f) => f());
+	assert.deepEqual(calls, ['late cleanup']);
+});

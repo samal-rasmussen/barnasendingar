@@ -98,7 +98,7 @@ function countTrip(settings: object, durationSec: number, playedSec = durationSe
 	let episode = show.episodes[0];
 	const plan = limit.preview(show, episode, settings);
 	const planned = plan.episodes.length;
-	limit.started(episode, show, plan);
+	limit.started(episode, show, { choice: settings, plan });
 	let played = 0;
 	while (episode) {
 		assert.ok(played < 12, 'trip continued beyond 12 episodes');
@@ -602,7 +602,7 @@ test('a stored trip keeps its scene, and one without gets one that stays', () =>
 	assert.equal(JSON.parse(storage.items.get('limit')!).trip.scene, scene);
 });
 
-test('stops asking at the start when the answer cannot be saved', () => {
+test('failed writes leave the next trip prompt and the saved code intact', () => {
 	const storage = fakeStorage({ unit: 'episodes', amount: 1, askAtStart: true });
 	const save = storage.setItem;
 	const { limit } = setup(undefined, storage);
@@ -610,9 +610,12 @@ test('stops asking at the start when the answer cannot be saved', () => {
 		throw new Error('full');
 	};
 	assert.equal(limit.needsStart(), true);
-	limit.setSettings(episodes(2, true));
-	limit.started(ep(600));
-	assert.equal(limit.needsStart(), false);
+	assert.equal(limit.setCode('1234'), false);
+	assert.equal(limit.hasCode(), false);
+	assert.equal(limit.needsStart(), true);
+	assert.equal(limit.setSettings(episodes(2, true)), false);
+	assert.equal(limit.started(ep(600)), false);
+	assert.equal(limit.needsStart(), true);
 
 	storage.setItem = save;
 	limit.setSettings(episodes(2, true));

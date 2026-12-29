@@ -1,5 +1,6 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
+import { catalogueFiles } from '../../scripts/catalogue.ts';
 import { scrapeCatalogue } from '../../scripts/scrape.ts';
 
 test('same-titled shows stay separate, overlapping listings fetch once and films use their player', async (t) => {
@@ -29,6 +30,9 @@ test('same-titled shows stay separate, overlapping listings fetch once and films
 	});
 	const { shows, episodesCount } = await scrapeCatalogue();
 	assert.equal(episodesCount, 2);
+	const files = catalogueFiles(shows);
+	assert.equal(files.dates['42'], shows[0].episodes[0].date);
+	assert.doesNotMatch(JSON.stringify(files.shows), /"(date|url)":/);
 	assert.equal(requests.filter((key) => key === '/vit/a?sid=42').length, 1);
 	assert.deepEqual(
 		shows.map((show) => [show.id, show.episodes[0].id, show.episodes[0].durationSec]),

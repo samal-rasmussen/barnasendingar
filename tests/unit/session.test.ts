@@ -70,3 +70,23 @@ test('a failed bedtime save continues the show without an interlude', () => {
 	});
 	assert.deepEqual(plain(session.ended()), { action: 'stay' });
 });
+
+test('only progress after a two-hour break counts towards leaving halfway', () => {
+	const { BS, session } = setup();
+	for (let second = 1; second <= 6; second++) session.progress(second, 10);
+	const later = BS.limit.now() + BS.limit.restMs + 1;
+	BS.limit.now = () => later;
+	session.progress(7, 10);
+	session.leave();
+	assert.equal(BS.limit.getTrip().episodes, 0);
+});
+
+test('a failed end save cannot replay the current queue entry', () => {
+	const { BS, session, episodes } = setup();
+	BS.storage.write = () => false;
+	assert.deepEqual(plain(session.ended()), {
+		action: 'advance',
+		episode: episodes[1],
+		step: false
+	});
+});

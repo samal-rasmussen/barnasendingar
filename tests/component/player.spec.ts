@@ -413,3 +413,60 @@ test('reports video endings until destroy stops playback and removes the handler
 		true
 	);
 });
+
+test('fatal network and media errors share a retry budget and old streams stay silent', async ({
+	page
+}) => {
+	await page.evaluate(() => {
+		const loadSource = window.Hls.prototype.loadSource;
+		window.Hls.prototype.loadSource = function (src: string) {
+			window.testHls = this;
+			return loadSource.call(this, src);
+		};
+	});
+	await load(page, 'https://video.test/a/master.m3u8');
+	await expect.poll(() => levels(page)).toHaveLength(2);
+	await page.evaluate(() => {
+		const hls = window.testHls;
+		window.testNetwork = 0;
+		hls.startLoad = () => window.testNetwork++;
+		for (const type of ['networkError', 'mediaError', 'networkError', 'networkError']) {
+			hls.trigger(window.Hls.Events.ERROR, { type, fatal: true });
+		}
+	});
+	await expect(page.getByRole('button', { name: 'Royn aftur' })).toBeFocused();
+	expect(await page.evaluate(() => [window.testNetwork, window.testRecoveries])).toEqual([2, 1]);
+	await page.evaluate(() => {
+		window.testOld = window.testHls;
+	});
+	await load(page, 'https://video.test/b/master.m3u8');
+	await expect.poll(() => levels(page)).toHaveLength(5);
+	await page.evaluate(() =>
+		window.testOld.trigger(window.Hls.Events.ERROR, { fatal: true, type: 'otherError' })
+	);
+	await expect(page.locator('video')).toBeVisible();
+});
+
+test('a recovery that never completes offers a retry', async ({ page }) => {
+	await load(page, 'https://video.test/a/master.m3u8');
+	await expect.poll(() => levels(page)).toHaveLength(2);
+	await page.locator('video').dispatchEvent('error');
+	await page.clock.fastForward(21000);
+	await expect(page.getByRole('button', { name: 'Royn aftur' })).toBeFocused();
+});
+
+test('a native stream failure waits for the interlude before focusing retry', async ({ page }) => {
+	await page.evaluate(() => {
+		window.Hls = undefined;
+		HTMLMediaElement.prototype.canPlayType = () => 'probably';
+		const player = window.testPlayer;
+		player.showOverlay(document.createElement('div'));
+		player.load({ src: 'https://video.test/native/master.m3u8', autoplay: false });
+		document.querySelector('video')!.dispatchEvent(new Event('error'));
+	});
+	const retry = page.getByRole('button', { name: 'Royn aftur' });
+	await expect(retry).toBeHidden();
+	await page.evaluate(() => window.testPlayer.hideOverlay());
+	await expect(retry).toBeFocused();
+	expect(await page.evaluate(() => window.testEnded)).toBe(0);
+});

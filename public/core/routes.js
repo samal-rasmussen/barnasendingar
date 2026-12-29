@@ -44,73 +44,59 @@
 	 * The app's pages and their addresses, for BS.createRouter. The render
 	 * functions look up the data a page needs, and show the not-found page
 	 * when it doesn't exist. Each notes the page for error reports.
+	 * @type {import('../../scripts/types/bs.js').PageRenderers}
 	 */
-	BS.routes = [
-		{
-			name: 'home',
-			path: '/',
-			render: unlessAsleep(function (root) {
-				BS.logEvent('Page: home');
-				return BS.pages.home.render(root);
-			})
-		},
-		{
-			name: 'show',
-			path: '/sending/:show',
-			render: unlessAsleep(function (root, params) {
-				var show = BS.data.getShow(params.show);
-				BS.logEvent('Page: show ' + params.show);
-				if (!show) {
-					return BS.pages.notFound.render(root);
-				}
-				return BS.pages.show.render(root, show);
-			})
-		},
-		{
-			name: 'episode',
-			path: '/sending/:show/partur/:id',
-			render: unlessAsleep(function (root, params) {
-				var show = BS.data.getShow(params.show);
-				var episode = show ? BS.data.getEpisode(show, params.id) : undefined;
-				BS.logEvent('Page: episode ' + params.show + ' / ' + params.id);
-				if (!show || !episode) {
-					return BS.pages.notFound.render(root);
-				}
-				// Picking an episode that doesn't fit ends the trip. If that can't be
-				// saved, the app stays awake and the episode plays after all.
-				if (!BS.limit.mayStart(episode)) {
-					BS.limit.sleep();
-					if (BS.limit.status() === 'asleep') {
-						return renderSleep(root);
-					}
-				}
-				// Without video nothing plays, so there is nothing to ask about.
-				if (episode.mediaId && BS.limit.needsStart()) {
-					BS.logEvent('Page: start');
-					return BS.pages.start.render(root, show, episode);
-				}
-				return BS.pages.episode.render(root, show, episode);
-			})
-		},
-		{
-			name: 'demo',
-			path: '/demo',
-			// The frame it shows, so that a reload or a link returns to it.
-			query: ['scene', 'total', 'time', 'background', 'flowers'],
-			render: unlessAsleep(function (root, params) {
-				BS.logEvent('Page: demo');
-				return BS.pages.demo.render(root, params);
-			})
-		},
-		{
-			// Works while the app is asleep too, so parents can wake it.
-			name: 'parents',
-			path: '/foreldur',
-			/** @param {HTMLElement} root */
-			render: function (root) {
-				BS.logEvent('Page: parents');
-				return BS.pages.parents.render(root);
+	var render = {
+		home: unlessAsleep(function (root) {
+			BS.logEvent('Page: home');
+			return BS.pages.home.render(root);
+		}),
+		show: unlessAsleep(function (root, params) {
+			var show = BS.data.getShow(params.show);
+			BS.logEvent('Page: show ' + params.show);
+			if (!show) {
+				return BS.pages.notFound.render(root);
 			}
+			return BS.pages.show.render(root, show);
+		}),
+		episode: unlessAsleep(function (root, params) {
+			var show = BS.data.getShow(params.show);
+			var episode = show ? BS.data.getEpisode(show, params.id) : undefined;
+			BS.logEvent('Page: episode ' + params.show + ' / ' + params.id);
+			if (!show || !episode) {
+				return BS.pages.notFound.render(root);
+			}
+			// Picking an episode that doesn't fit ends the trip. If that can't be
+			// saved, the app stays awake and the episode plays after all.
+			if (!BS.limit.mayStart(episode)) {
+				if (BS.limit.sleep() && BS.limit.status() === 'asleep') {
+					return renderSleep(root);
+				}
+			}
+			// Without video nothing plays, so there is nothing to ask about.
+			if (episode.mediaId && BS.limit.needsStart()) {
+				BS.logEvent('Page: start');
+				return BS.pages.start.render(root, show, episode);
+			}
+			return BS.pages.episode.render(root, show, episode);
+		}),
+		demo: unlessAsleep(function (root, params) {
+			BS.logEvent('Page: demo');
+			return BS.pages.demo.render(root, params);
+		}),
+		// Parents can wake the app from here.
+		parents: function (root) {
+			BS.logEvent('Page: parents');
+			return BS.pages.parents.render(root);
 		}
-	];
+	};
+	BS.routes = BS.definitions.routes.map(function (route) {
+		return {
+			name: route.name,
+			path: route.path,
+			query: 'query' in route ? route.query : [],
+			// The generic router decodes the parameters declared by this route.
+			render: /** @type {RouteDefinition['render']} */ (render[route.name])
+		};
+	});
 })(window);

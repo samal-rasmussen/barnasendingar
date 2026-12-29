@@ -12,6 +12,12 @@
 
 	var BS = window.BS;
 	var key = 'sceneQuality';
+	// Keep a working resolution for this tab even if the TV cannot save it.
+	/** @type {Record<string,unknown> | undefined} */
+	var unsaved;
+	BS.storage.onChange(key, function () {
+		unsaved = undefined;
+	});
 	var heights = [540, 720, 1080];
 	// Bump only after a rendering improvement worth trying on older TVs.
 	var rendererVersion = 2;
@@ -31,7 +37,7 @@
 	 * @returns {SceneQuality}
 	 */
 	BS.sceneQuality = function (remember) {
-		var saved = BS.storage.read(key);
+		var saved = unsaved || BS.storage.read(key);
 		var level = saved.height === 540 ? 0 : saved.height === 1080 ? 2 : 1;
 		// Each lower level remembers failures of the next size up. Keep the
 		// working height across renderer revisions, but let it earn a new try.
@@ -72,14 +78,15 @@
 		var dropped = false;
 
 		function save() {
-			if (remember)
-				BS.storage.write(key, {
-					version: rendererVersion,
-					height: heights[level],
-					failed720: failures[0],
-					failed1080: failures[1],
-					smooth: smooth
-				});
+			if (!remember) return;
+			var settings = {
+				version: rendererVersion,
+				height: heights[level],
+				failed720: failures[0],
+				failed1080: failures[1],
+				smooth: smooth
+			};
+			unsaved = BS.storage.write(key, settings) ? undefined : settings;
 		}
 
 		function clearWindow() {
