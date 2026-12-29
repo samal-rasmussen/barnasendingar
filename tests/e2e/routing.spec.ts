@@ -14,13 +14,13 @@ const show = 'Søgur / Ævintýr á Øy';
 test('deep links open shows and episodes with special characters in their titles', async ({
 	page
 }) => {
-	await page.goto('/' + showHash(show));
+	await page.goto('/' + showHash('sogur'));
 	await expect(page.locator('h1')).toHaveText(show);
 	await expect(tileTitles(page)).toHaveText(['Hvat er #1?', 'Partur & meira']);
 
 	await page.getByRole('button', { name: 'Hvat er #1?' }).click();
 	await expect(page).toHaveTitle(`Hvat er #1? - ${show} - Barnasendingar`);
-	expect(await page.evaluate(() => location.hash)).toBe(episodeHash(show, 'episode-sogur-1'));
+	expect(await page.evaluate(() => location.hash)).toBe(episodeHash('sogur', 'episode-sogur-1'));
 
 	await page.reload();
 	await expect(page).toHaveTitle(`Hvat er #1? - ${show} - Barnasendingar`);
@@ -30,8 +30,8 @@ test('unknown addresses show the not-found page, which leads home', async ({ pag
 	for (const hash of [
 		'#/onki-her',
 		showHash('Finst ikki'),
-		episodeHash(show, 'Finst ikki'),
-		episodeHash(show, 'Hvat er #1?')
+		episodeHash('sogur', 'Finst ikki'),
+		episodeHash('sogur', 'Hvat er #1?')
 	]) {
 		await page.goto('/' + hash);
 		await expect(page.locator('h1')).toHaveText('Ikki funnið');
@@ -51,9 +51,7 @@ test('episodes sharing a title keep their own links, playback, watched marker an
 	const episodes = ids.map((id, i) => ({
 		id,
 		title: 'Sakin',
-		showTitle: 'Sakin',
 		mediaId: 'film-' + i,
-		sortKey: String(i),
 		img: '/favicon.png',
 		url: '/episode/' + i,
 		date: '2024-01-01',
@@ -61,19 +59,19 @@ test('episodes sharing a title keep their own links, playback, watched marker an
 	}));
 	await page.route('**/assets/shows.json', (route) =>
 		route.fulfill({
-			json: [{ title: 'Sakin', episodes, img: '/favicon.png', url: '/sakin' }]
+			json: [{ id: 'sakin', title: 'Sakin', episodes, img: '/favicon.png', url: '/sakin' }]
 		})
 	);
-	await page.goto('/' + showHash('Sakin'));
+	await page.goto('/' + showHash('sakin'));
 	const tiles = page.locator('.tile');
 	await tiles.nth(1).click();
 	await expect(qualityOptions(page)).toHaveCount(3);
 	expect(playlistRequests.at(-1)).toContain('/film-1.smil');
-	expect(await page.evaluate(() => location.hash)).toBe(episodeHash('Sakin', ids[1]));
+	expect(await page.evaluate(() => location.hash)).toBe(episodeHash('sakin', ids[1]));
 
 	await endVideo(page);
 	await expect.poll(() => playlistRequests.at(-1)).toContain('/film-2.smil');
-	expect(await page.evaluate(() => location.hash)).toBe(episodeHash('Sakin', ids[2]));
+	expect(await page.evaluate(() => location.hash)).toBe(episodeHash('sakin', ids[2]));
 	await page.reload();
 	await expect(qualityOptions(page)).toHaveCount(3);
 	expect(playlistRequests.at(-1)).toContain('/film-2.smil');
@@ -81,4 +79,25 @@ test('episodes sharing a title keep their own links, playback, watched marker an
 	await expect(tiles.nth(2)).toBeFocused();
 	await expect(tiles.nth(1).locator('.tile-watched')).toBeVisible();
 	await expect(page.locator('.tile-watched:visible')).toHaveCount(1);
+});
+
+test('shows with the same title have independent links, lists and return focus', async ({
+	page
+}) => {
+	const shows = ['first', 'second'].map((id) => ({
+		id,
+		title: 'Same',
+		img: '/favicon.png',
+		episodes: [{ id: 'episode-' + id, title: id, img: '/favicon.png' }]
+	}));
+	await page.route('**/assets/shows.json', (route) => route.fulfill({ json: shows }));
+	await page.goto('/');
+	const tiles = page.locator('.tile');
+	await tiles.nth(1).click();
+	await expect(tileTitles(page)).toHaveText(['second']);
+	expect(await page.evaluate(() => location.hash)).toBe(showHash('second'));
+	await page.getByRole('button', { name: 'Aftur' }).click();
+	await expect(tiles.nth(1)).toBeFocused();
+	await tiles.first().click();
+	await expect(tileTitles(page)).toHaveText(['first']);
 });

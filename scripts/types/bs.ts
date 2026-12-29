@@ -5,6 +5,10 @@ import type * as Catalogue from '../shared-types.js';
 
 declare global {
 	type Show = Catalogue.Show;
+	type ShowId = Catalogue.ShowId;
+	type EpisodeId = Catalogue.EpisodeId;
+	type MediaId = Catalogue.MediaId;
+	type DemoParams = Partial<Record<'scene' | 'total' | 'time' | 'background' | 'flowers', string>>;
 	type Episode = Catalogue.Episode;
 
 	interface Window {
@@ -27,7 +31,7 @@ declare global {
 		| 'logEvent'
 		| 'setErrorContext'
 	>;
-	type SceneBS = ComponentBS & Pick<App, 'scene' | 'audio' | 'sleepSound'>;
+	type SceneBS = ComponentBS & Pick<App, 'scene' | 'stories' | 'audio' | 'sleepSound'>;
 
 	interface Readable<T> {
 		readonly val: T;
@@ -71,6 +75,7 @@ type HtmlProperty =
 type Properties<E> = Pick<E, keyof E & HtmlProperty> & {
 	role?: 'alert' | 'status' | 'group' | 'img';
 	'aria-label'?: string;
+	'aria-disabled'?: boolean;
 	'aria-live'?: 'polite';
 	'aria-hidden'?: boolean;
 	'aria-pressed'?: boolean;
@@ -112,6 +117,8 @@ type ScopeEvents = DocumentEventMap &
 	};
 
 interface Scope {
+	interval: (callback: Cleanup, ms: number) => void;
+	timer: (callback: Cleanup) => (ms: number) => void;
 	listen: <K extends keyof ScopeEvents>(
 		target: Document | Window,
 		type: K,
@@ -153,12 +160,13 @@ interface App {
 		loadShowsTimeoutMs: number;
 		load: (callback: Loaded) => void;
 		getShows: () => Show[];
-		getShow: (title: string) => Show | undefined;
-		getEpisode: (show: Show, id: string) => Episode | undefined;
+		getShow: (id: ShowId) => Show | undefined;
+		getEpisode: (show: Show, id: EpisodeId) => Episode | undefined;
 		getNextEpisode: (show: Show, episode: Episode) => Episode | undefined;
-		playlistUrl: (mediaId: string) => string;
+		playlistUrl: (mediaId: MediaId) => string;
 	};
 	storage: {
+		onChange: (key: string, refresh: Cleanup) => void;
 		read: (key: string) => Record<string, unknown>;
 		write: (key: string, value: object) => boolean;
 	};
@@ -167,7 +175,17 @@ interface App {
 		isWatched: (show: Show, episode: Episode) => boolean;
 		clearWatched: (show: Show) => void;
 	};
+	stories: () => { id: string; title: string }[];
+	tripRules: {
+		phase: (state: LimitState) => TripPhase;
+		transition: (state: LimitState, event: LimitEvent, now: number) => LimitState;
+		fits: (choice: LimitChoice, trip: Trip, duration: number | undefined) => boolean;
+		isNew: (trip: Trip) => boolean;
+		plan: (show: Show, episode: Episode, choice: LimitChoice, current?: Trip) => ViewingPlan;
+		choices: App['limit']['choices'];
+	};
 	limit: {
+		view: Readable<{ settings: LimitSettings; phase: TripPhase }>;
 		restMs: number;
 		now: () => number;
 		random: () => number;
@@ -175,7 +193,6 @@ interface App {
 		setSettings: (settings: LimitSettings) => void;
 		status: () => 'off' | 'awake' | 'asleep';
 		needsStart: () => boolean;
-		hasTrip: () => boolean;
 		getTrip: () => TripProgress | null;
 		mayStart: (episode: Episode) => boolean;
 		choices: (usual: LimitChoice, show?: Show, episode?: Episode) => LimitChoices;
@@ -203,7 +220,8 @@ interface App {
 		onRemove: (node: Node, cleanup: Cleanup) => void;
 		dispose: (node: Node) => void;
 		clear: (element: Element) => void;
-		setLit: (button: Element, lit: boolean) => void;
+		litClass: (lit: Readable<boolean>, classes?: string) => () => string;
+		scope: (node: Node) => Scope;
 		setDuration: (element: HTMLElement, seconds: number) => void;
 		setTitle: (...parts: string[]) => void;
 	};
@@ -212,8 +230,8 @@ interface App {
 		iconButton: (name: IconName, label: string, onclick?: () => void) => HTMLButtonElement;
 	};
 	createRouter: (options: RouterOptions) => Router;
-	router: Router;
-	routes: RouteDefinition[];
+	router: AppRouter;
+	routes: AppRoutes;
 	renderNotFound: RouterOptions['notFound'];
 	pages: {
 		home: { render: Render; rememberShow: (show: Show) => void };
@@ -224,9 +242,9 @@ interface App {
 		start: { render: (root: HTMLElement, show: Show, episode: Episode) => void };
 		episode: { render: (root: HTMLElement, show: Show, episode: Episode) => Cleanup };
 		sleep: { render: (root: HTMLElement) => Cleanup };
-		parents: { render: (root: HTMLElement) => Cleanup; waitMs: number; open: () => void };
+		parents: { render: Render; waitMs: number; open: () => void };
 		notFound: { render: Render };
-		demo: { render: (root: HTMLElement, params: Params) => Cleanup };
+		demo: { render: (root: HTMLElement, params: DemoParams) => Cleanup };
 	};
 	components: {
 		tile: TileFactory;
@@ -262,13 +280,55 @@ interface App {
 	scene: Scene;
 }
 
+// One contract for the route table, outgoing links and decoded addresses.
+type RouteParams = {
+	home: undefined;
+	show: { show: ShowId };
+	episode: { show: ShowId; id: EpisodeId };
+	demo: DemoParams | undefined;
+	parents: undefined;
+};
+type Decoded<K extends keyof RouteParams> = RouteParams[K] extends undefined
+	? Record<string, never>
+	: NonNullable<RouteParams[K]>;
+type Destination = {
+	[K in keyof RouteParams]: undefined extends RouteParams[K]
+		? [name: K, params?: RouteParams[K]]
+		: [name: K, params: RouteParams[K]];
+}[keyof RouteParams];
+type AppRouter = {
+	start: () => void;
+	href: (...args: Destination) => string;
+	go: (...args: [...Destination, options?: GoOptions]) => void;
+	back: (...args: Destination) => void;
+	refresh: () => void;
+	current: () =>
+		| {
+				[K in keyof RouteParams]: { name: K; params: Decoded<K>; back: Cleanup };
+		  }[keyof RouteParams]
+		| { name: null; params: Params; back: null }
+		| null;
+};
+type PageRoute<K extends keyof RouteParams, Path extends string> = {
+	name: K;
+	path: Path;
+	render: (root: HTMLElement, params: Decoded<K>) => void | Cleanup;
+};
+type AppRoutes = [
+	PageRoute<'home', '/'>,
+	PageRoute<'show', '/sending/:show'>,
+	PageRoute<'episode', '/sending/:show/partur/:id'>,
+	PageRoute<'demo', '/demo'> & { query: ['scene', 'total', 'time', 'background', 'flowers'] },
+	PageRoute<'parents', '/foreldur'>
+];
+
 interface Router {
 	start: () => void;
 	href: (name: string, params?: Params) => string;
 	go: (name: string, params?: Params, options?: GoOptions) => void;
 	back: (name: string, params?: Params) => void;
 	refresh: () => void;
-	current: () => { name: string | null; params: Params } | null;
+	current: () => { name: string | null; params: Params; back: Cleanup | null } | null;
 }
 
 interface Scene {
@@ -280,6 +340,7 @@ interface Scene {
 	journey: LayOutWay;
 	sizeFor: (shown: number) => number;
 	timeline: (total: number, timing: SceneTiming) => SceneTimeline;
+	register: (id: string, definition: SceneDefinition) => void;
 	stories: Record<string, SceneDefinition>;
 	breathMs: number;
 	direct: (

@@ -65,5 +65,14 @@
 		}
 	};
 
+	// Each store lives for the lifetime of the app. A storage event only
+	// fires in the other tabs, including when all keys are cleared.
+	/** @param {string} key @param {() => void} refresh */
+	storage.onChange = function (key, refresh) {
+		window.addEventListener('storage', function (event) {
+			if (event.key === key || event.key === null) refresh();
+		});
+	};
+
 	BS.storage = storage;
 })(window);

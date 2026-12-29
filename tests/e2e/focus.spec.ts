@@ -20,12 +20,9 @@ test('the show page focuses the first unwatched episode, or the one you came bac
 }) => {
 	await withoutFullscreen(page);
 	await page.addInitScript(() => {
-		localStorage.setItem(
-			'watched',
-			JSON.stringify({ 'Alfa og Beta': { 'id:episode-alfa-1': true } })
-		);
+		localStorage.setItem('watched', JSON.stringify({ alfa: ['episode-alfa-1'] }));
 	});
-	await page.goto('/' + showHash(show));
+	await page.goto('/' + showHash('alfa'));
 	await expect(episode(page, 'Partur 2')).toBeFocused();
 
 	await episode(page, 'Partur 3').click();
@@ -35,7 +32,7 @@ test('the show page focuses the first unwatched episode, or the one you came bac
 
 test('after moving on to the next episode, the show page focuses it', async ({ page }) => {
 	await withoutFullscreen(page);
-	await page.goto('/' + showHash(show));
+	await page.goto('/' + showHash('alfa'));
 	// Leave Partur 1 unwatched so the default focus would be different.
 	await episode(page, 'Partur 2').click();
 	await expect(page.locator('video')).toBeFocused();

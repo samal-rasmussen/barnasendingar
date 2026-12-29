@@ -10,11 +10,19 @@ The site runs directly from `public/`. A component is an ordinary ES5 function t
 
 ## Building DOM
 
-[BS.html](../public/core/html.js) returns live DOM nodes. A function named for a tag takes optional properties followed by children. This abbreviated tile shows how to keep a reference to the part that changes.
+[BS.html](../public/core/html.js) returns live DOM nodes. A function named for a tag takes optional properties followed by children. This abbreviated tile receives a read-only watched flag.
 
 ```js
 var h = BS.html;
-var marker = h.span({ className: 'tile-watched', hidden: !options.watched }, 'Sæð');
+var marker = h.span(
+	{
+		className: 'tile-watched',
+		hidden: function () {
+			return !options.watched || !options.watched.val;
+		}
+	},
+	'Sæð'
+);
 var element = h.button(
 	{ className: 'tile', onclick: options.onActivate },
 	h.span(
@@ -28,7 +36,7 @@ var element = h.button(
 
 - Strings and numbers become text nodes. A title containing markup is displayed literally. Arrays append their children in order. Use `null` to omit a child.
 - Use DOM property names such as `className`, `htmlFor` and `tabIndex`. The helper writes `role` and `aria-*` as attributes, including `"false"`. Buttons default to `type="button"`. Give handlers functions.
-- Keep the nodes you update in local variables. For example, `marker.hidden = false` shows the badge without disturbing focus. In a large view, group the controls in a local object as the [demo dock](../public/pages/demo/demo.js) does.
+- Bind changing properties directly. Keep references to nodes that need focus or other imperative operations. In a large view, group the controls in a local object as the [demo dock](../public/pages/demo/demo.js) does.
 - A parent receives its children directly. Use `h.div({ className: 'episode-player' }, player.element)` to place the player. Appending an existing node moves it.
 - Use `h.iconButton('back', 'Aftur', onBack)` for a labelled icon button and `h.icon('play')` for a decorative icon. Add drawings to the sprite in the entry point and names to `IconName`. Chrome 38 needs the XLink namespace on SVG `use`.
 - [The shared types](../scripts/types/bs.ts) select a small set of writable properties from the native DOM types. Each constructor returns the corresponding element type. To add a tag, expose it in the helper and its type. Keep unusual attributes such as `webkit-playsinline` local to the component that understands them.
@@ -86,7 +94,7 @@ Reordering moves neighbours around the focused row. Removing the focused row tri
 
 Keep a component's styles and behaviour in one folder under `public/components/`. Give it only the files it uses.
 
-- **CSS alone.** A native button or select can use the shared classes directly. The [button stylesheet](../public/components/button/button.css) defines ordinary, lit and icon buttons. `BS.dom.setLit` updates the class and accessible state together.
+- **CSS alone.** A native button or select can use the shared classes directly. The [button stylesheet](../public/components/button/button.css) defines ordinary, lit and icon buttons. Bind `className` to `BS.dom.litClass(flag)` and `aria-pressed` or `aria-expanded` to the same flag.
 - **Layout.** A function can return a node directly. [Grid](../public/components/grid/grid.js) lays out the toolbar and tiles it receives.
 - **Stateful controls.** Return `element` and the operations a caller needs. [Tile](../public/components/tile/tile.js) can change its watched marker in place. The [player](../public/components/player/player.js) can change streams, show an overlay and release its resources.
 - **Scenes.** The [scene component](scene-animation.md#change-the-right-layer) exposes one player. Its private scripts share `BS.scene` and load between `motion.js` and `scene.js`.
@@ -117,17 +125,23 @@ scope.cleanup(BS.whenAwake(onWake));
 return scope.destroy;
 ```
 
+Use `BS.dom.scope(element)` for the lifetime of a subtree, such as the parents’ keypad. A scope owns listeners, recurring checks with `scope.interval(callback, ms)` and reschedulable timeouts. Call `var schedule = scope.timer(callback)` once, then `schedule(ms)` to replace any pending timeout.
+
 When a resource can be replaced before the page closes, destroy the old one at replacement time. For instance, switching stories in the demo releases the previous scene immediately.
 
 ### Where a page keeps things
 
 | What the page needs                           | Where it goes    | Example                                               |
 | --------------------------------------------- | ---------------- | ----------------------------------------------------- |
-| Which page to open                            | Path parameters  | A show title and an episode ID                        |
+| Which page to open                            | Path parameters  | A show ID and an episode ID                           |
 | A view that a link or reload should reproduce | Query parameters | The demo's scene, count, scenery and time             |
 | What the device should remember across visits | `BS.storage`     | Viewing limits, watched episodes and demo preferences |
 
+The [catalogue](../scripts/catalogue.ts) takes a show ID from the KVF path and an episode ID from the broadcast’s numeric `sid`. For example, `#/sending/aftur-mett-i-dag/partur/139254` identifies a broadcast independently of both display titles. Only the separate media ID goes into the playlist URL. The [shared types](../scripts/types/bs.ts) check the route table and the arguments to `go`, `back` and `href`. An incoming ID still needs a catalogue lookup.
+
 Declare path and query parameters on the route. The router encodes and decodes them. Check optional query values before use. Use `BS.router.go(name, params, { replace: true, render: false })` to update the address in place. Limit how often a drag or animation changes the address.
+
+[Watch history](../public/core/watched.js) stores arrays of episode IDs by show ID. [The limit store](../public/core/limit.js) supplies time, random story selection and persistence to the [trip rules](../public/core/trip-rules.js). The rules compute a new snapshot for each transition between off, ready, watching and asleep. Playback progress stays in memory between ten-second checkpoints. Bind settings to `BS.limit.view` so a failed save leaves the previous choice lit. Both stores load once and refresh on storage events from other tabs.
 
 Each storage key has one owner. Validate values from `BS.storage.read(key)` and handle a failed `BS.storage.write(key, value)`. A failed save must not trap a viewer on a start screen or stop playback.
 

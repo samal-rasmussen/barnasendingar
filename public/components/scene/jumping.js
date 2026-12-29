@@ -328,7 +328,7 @@
 		};
 	}
 
-	BS.scene.stories.lamb = {
+	BS.scene.register('lamb', {
 		title: 'Lambið',
 		asleepText: 'Lambið er komið heim og svevur.',
 		night: 'wind',
@@ -339,5 +339,5 @@
 			{ label: 'Lendir', time: leap.touchdown }
 		],
 		build: drawLamb
-	};
+	});
 })(window);

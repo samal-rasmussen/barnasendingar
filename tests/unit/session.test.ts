@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { loadRuntime, plain } from './runtime.ts';
+import { loadRuntime, plain, storyScripts } from './runtime.ts';
 
 function setup() {
 	const data = new Map<string, string>();
@@ -9,7 +9,16 @@ function setup() {
 		setItem: (key: string, value: string) => data.set(key, value)
 	};
 	const { BS } = loadRuntime(
-		['core/storage.js', 'core/data.js', 'core/limit.js', 'core/watched.js', 'core/session.js'],
+		[
+			'core/state.js',
+			'core/storage.js',
+			'core/data.js',
+			'core/trip-rules.js',
+			'core/limit.js',
+			...storyScripts,
+			'core/watched.js',
+			'core/session.js'
+		],
 		{ localStorage }
 	);
 	const episodes = ['one', 'two', 'three'].map((id) => ({
@@ -18,7 +27,7 @@ function setup() {
 		mediaId: id,
 		durationSec: 10
 	}));
-	const show = { title: 'Sakin', episodes };
+	const show = { id: 'sakin', title: 'Sakin', episodes };
 	BS.limit.setSettings({ unit: 'episodes', amount: 2, askAtStart: false });
 	const session = BS.createViewingSession(show, episodes[0]);
 	return { BS, show, session, episodes };

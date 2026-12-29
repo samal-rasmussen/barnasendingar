@@ -15,7 +15,8 @@
 	 * @returns {() => void} stops waiting
 	 */
 	BS.whenAwake = function (callback) {
-		var timer = window.setInterval(check, checkIntervalMs);
+		var scope = BS.createScope();
+		scope.interval(check, checkIntervalMs);
 
 		function check() {
 			if (!document.hidden && BS.limit.status() !== 'asleep') {
@@ -23,10 +24,7 @@
 			}
 		}
 
-		document.addEventListener('visibilitychange', check);
-		return function () {
-			window.clearInterval(timer);
-			document.removeEventListener('visibilitychange', check);
-		};
+		scope.listen(document, 'visibilitychange', check);
+		return scope.destroy;
 	};
 })(window, document);

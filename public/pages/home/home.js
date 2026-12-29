@@ -10,8 +10,8 @@
 
 	// The show that was open last, so coming back focuses its tile. The show
 	// page sets it, which also covers opening a show by its address.
-	/** @type {?string} */
-	var lastShowTitle = null;
+	/** @type {?ShowId} */
+	var lastShowId = null;
 
 	/**
 	 * Remembers the show as the one open last.
@@ -19,7 +19,7 @@
 	 * @param {Show} show
 	 */
 	page.rememberShow = function (show) {
-		lastShowTitle = show.title;
+		lastShowId = show.id;
 	};
 
 	/**
@@ -38,7 +38,7 @@
 		root.appendChild(BS.components.grid({ toolbar: [parents], items: tiles }));
 
 		for (i = 0; i < shows.length; i += 1) {
-			if (shows[i].title === lastShowTitle) {
+			if (shows[i].id === lastShowId) {
 				focusIndex = i;
 				break;
 			}
@@ -56,7 +56,7 @@
 			title: show.title,
 			image: show.img,
 			onActivate: function () {
-				BS.router.go('show', { show: show.title });
+				BS.router.go('show', { show: show.id });
 			}
 		});
 	}

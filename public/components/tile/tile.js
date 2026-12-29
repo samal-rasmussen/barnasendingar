@@ -9,12 +9,11 @@
  *   title: string,
  *   image: string,
  *   durationSec?: number,
- *   watched?: boolean,
+ *   watched?: Readable<boolean>,
  *   onActivate: () => void
  * }} options
  * @returns {{
  *   element: HTMLButtonElement,
- *   setWatched: (watched: boolean) => void,
  *   focus: () => void
  * }}
  */
@@ -26,7 +25,15 @@
 	var h = BS.html;
 
 	BS.components.tile = function (options) {
-		var watchedMarker = h.span({ className: 'tile-watched', hidden: !options.watched }, 'Sæð');
+		var watchedMarker = h.span(
+			{
+				className: 'tile-watched',
+				hidden: function () {
+					return !options.watched || !options.watched.val;
+				}
+			},
+			'Sæð'
+		);
 		var length = h.span({ className: 'tile-length', role: 'img', hidden: !options.durationSec });
 		if (options.durationSec) BS.dom.setDuration(length, options.durationSec);
 		var element = h.button(
@@ -42,9 +49,6 @@
 
 		return {
 			element: element,
-			setWatched: function (watched) {
-				watchedMarker.hidden = !watched;
-			},
 			focus: function () {
 				element.focus();
 			}

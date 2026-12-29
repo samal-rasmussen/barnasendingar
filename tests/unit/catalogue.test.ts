@@ -4,48 +4,38 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import type { Show } from '../../scripts/shared-types.d.ts';
 
+import { episodeId, showId, orderedEpisodes, validateCatalogue } from '../../scripts/catalogue.ts';
+
 const shows: Show[] = JSON.parse(
 	readFileSync(new URL('../../public/assets/shows.json', import.meta.url), 'utf8')
 );
 
-test('the catalogue has shows', () => {
-	assert.ok(Array.isArray(shows) && shows.length > 0);
+test('the committed catalogue has valid metadata and unambiguous IDs', () => {
+	validateCatalogue(shows);
 });
 
-test('every show has a unique title, an image and episodes', () => {
-	const titles = new Set<string>();
-	for (const show of shows) {
-		assert.ok(show.title, 'show without a title');
-		assert.ok(!titles.has(show.title), `duplicate show title: ${show.title}`);
-		titles.add(show.title);
-		assert.ok(show.img, `${show.title}: no image`);
-		assert.ok(show.episodes.length > 0, `${show.title}: no episodes`);
-	}
+test('links use the KVF show path and broadcast ID independently of display names', () => {
+	assert.equal(showId('https://kvf.fo/vit/sending/sv/grisa-peppa'), 'grisa-peppa');
+	assert.equal(showId('https://kvf.fo/vit/sakin'), 'sakin');
+	assert.equal(showId('https://kvf.fo/node/158506'), 'node-158506');
+	assert.equal(episodeId('https://kvf.fo/vit/sakin?other=x&sid=302'), '302');
+	assert.throws(() => episodeId('https://kvf.fo/vit/sakin?sid=no'), /sid/);
 });
 
-test('every episode has a title, an image and a sortKey unique within its show', () => {
-	for (const show of shows) {
-		const sortKeys = new Set<string>();
-		for (const episode of show.episodes) {
-			const name = `${show.title} / ${episode.title}`;
-			assert.ok(episode.title, `${show.title}: episode without a title`);
-			assert.ok(episode.img, `${name}: no image`);
-			assert.ok(episode.sortKey, `${name}: no sortKey`);
-			assert.ok(!sortKeys.has(episode.sortKey), `${name}: duplicate sortKey ${episode.sortKey}`);
-			sortKeys.add(episode.sortKey);
-		}
-	}
-});
-
-test('every episode has an ID unique within its show', () => {
-	for (const show of shows) {
-		const ids = new Set<string>();
-		for (const episode of show.episodes) {
-			assert.ok(episode.id, `${show.title} / ${episode.title}: missing ID`);
-			assert.ok(!ids.has(episode.id), `${show.title}: duplicate ID ${episode.id}`);
-			ids.add(episode.id);
-		}
-	}
+test('overlapping pages collapse by broadcast ID before media lookup, keeping distinct repeats', () => {
+	const [a, b] = shows.flatMap((show) => show.episodes);
+	const first = { ...a, title: 'Repeat', date: '2024-01-01' };
+	const second = { ...b, title: 'Repeat', date: '2024-01-02' };
+	assert.deepEqual(orderedEpisodes([second, first, { ...first, date: '2024-02-01' }]), [
+		first,
+		second
+	]);
+	assert.throws(() => validateCatalogue([]), /Empty/);
+	assert.throws(() => validateCatalogue([shows[0], shows[0]]), /Duplicate show/);
+	assert.throws(
+		() => validateCatalogue([shows[0], { ...shows[1], episodes: [first] }]),
+		/Duplicate episode/
+	);
 });
 
 test('episode lengths are positive when available', (t) => {

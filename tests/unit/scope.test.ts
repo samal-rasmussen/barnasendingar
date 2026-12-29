@@ -30,3 +30,28 @@ test('a destroyed scope detaches capture and bubble listeners', () => {
 	target.dispatchEvent(new Event('keydown'));
 	assert.equal(count, 2);
 });
+
+test('a timeout can be rescheduled and disposal cancels it and the interval', () => {
+	let id = 0;
+	const active = new Map<number, number>();
+	const schedule = (_fn: () => void, ms: number) => {
+		active.set(++id, ms);
+		return id;
+	};
+	const clear = (id: number) => active.delete(id);
+	const { BS } = loadRuntime(['core/scope.js', 'core/dom.js'], {
+		setTimeout: schedule,
+		clearTimeout: clear,
+		setInterval: schedule,
+		clearInterval: clear
+	});
+	const node = {};
+	const scope = BS.dom.scope(node);
+	const later = scope.timer(() => {});
+	later(10);
+	later(20);
+	BS.dom.scope(node).interval(() => {}, 30);
+	assert.deepEqual([...active.values()], [20, 30]);
+	BS.dom.dispose(node);
+	assert.equal(active.size, 0);
+});

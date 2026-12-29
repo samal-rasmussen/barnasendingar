@@ -318,7 +318,7 @@
 		};
 	}
 
-	BS.scene.stories.puffin = {
+	BS.scene.register('puffin', {
 		title: 'Lundin',
 		asleepText: 'Lundin svevur. Sov væl!',
 		night: 'waves',
@@ -329,5 +329,5 @@
 			{ label: 'Lendir', time: flight.touchdown }
 		],
 		build: drawPuffin
-	};
+	});
 })(window);

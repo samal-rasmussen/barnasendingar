@@ -61,7 +61,7 @@ export const setScene = (page: Page, scene: 'puffin' | 'fish' | 'lamb') =>
 		document.addEventListener('DOMContentLoaded', () => {
 			window.BS.limit.random = () => random;
 		});
-	}, { puffin: 0, fish: 0.5, lamb: 0.9 }[scene]);
+	}, { puffin: 0, fish: 0.9, lamb: 0.5 }[scene]);
 
 /** The scene of a trip, over the video or on the sleep page. */
 export const scene = (page: Page) => page.locator('.scene');

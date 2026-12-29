@@ -7,7 +7,7 @@
 	/** @type {Show[]} */
 	var shows = [];
 	/** @type {Object<string, Show>} */
-	var showByTitle = {};
+	var showById = Object.create(null);
 
 	var data = {};
 
@@ -29,9 +29,9 @@
 					return;
 				}
 				shows = /** @type {Show[]} */ (result);
-				showByTitle = {};
+				showById = Object.create(null);
 				for (i = 0; i < shows.length; i += 1) {
-					showByTitle[shows[i].title] = shows[i];
+					showById[shows[i].id] = shows[i];
 				}
 				callback(null);
 			},
@@ -47,18 +47,16 @@
 	};
 
 	/**
-	 * @param {string} title
+	 * @param {ShowId} id
 	 * @returns {Show|undefined}
 	 */
-	data.getShow = function (title) {
-		return Object.prototype.hasOwnProperty.call(showByTitle, title)
-			? showByTitle[title]
-			: undefined;
+	data.getShow = function (id) {
+		return showById[id];
 	};
 
 	/**
 	 * @param {Show} show
-	 * @param {string} id
+	 * @param {EpisodeId} id
 	 * @returns {Episode|undefined}
 	 */
 	data.getEpisode = function (show, id) {
@@ -88,7 +86,7 @@
 	/**
 	 * The address of an episode's HLS master playlist on KVF's video server.
 	 *
-	 * @param {string} mediaId
+	 * @param {MediaId} mediaId
 	 * @returns {string}
 	 */
 	data.playlistUrl = function (mediaId) {

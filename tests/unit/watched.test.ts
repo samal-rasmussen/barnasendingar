@@ -12,14 +12,16 @@ function fakeStorage(initial: Record<string, string> = {}) {
 }
 
 function setup(storage: object) {
-	return loadRuntime(['core/storage.js', 'core/watched.js'], { localStorage: storage }).BS.watched;
+	return loadRuntime(['core/state.js', 'core/storage.js', 'core/watched.js'], {
+		localStorage: storage
+	}).BS.watched;
 }
 
-const alfa = { title: 'Alfa' };
-const beta = { title: 'Beta' };
-const ep = (sortKey: string) => ({ id: 'ep-' + sortKey, sortKey });
+const alfa = { id: 'a', title: 'Same' };
+const beta = { id: 'b', title: 'Same' };
+const ep = (number: string) => ({ id: 'ep-' + number, title: 'Same' });
 
-test('tracks watched episodes by ID even when their sort order changes', () => {
+test('tracks watched episodes by ID even when their titles change', () => {
 	const storage = fakeStorage();
 	const watched = setup(storage);
 
@@ -28,15 +30,15 @@ test('tracks watched episodes by ID even when their sort order changes', () => {
 	watched.setWatched(beta, ep('1'));
 
 	assert.deepEqual(JSON.parse(storage.items.get('watched')!), {
-		Alfa: { 'id:ep-1': true, 'id:ep-2': true },
-		Beta: { 'id:ep-1': true }
+		a: ['ep-1', 'ep-2'],
+		b: ['ep-1']
 	});
-	assert.equal(watched.isWatched(alfa, { ...ep('2'), sortKey: 'changed' }), true);
-	assert.equal(watched.isWatched(alfa, { ...ep('3'), sortKey: '1' }), false);
+	assert.equal(watched.isWatched(alfa, { ...ep('2'), title: 'changed' }), true);
+	assert.equal(watched.isWatched(alfa, ep('3')), false);
 });
 
 test('clearing a show leaves other shows alone', () => {
-	const storage = fakeStorage({ watched: '{"Alfa":{"id:ep-1":true},"Beta":{"id:ep-1":true}}' });
+	const storage = fakeStorage({ watched: '{"a":["ep-1"],"b":["ep-1"]}' });
 	const watched = setup(storage);
 
 	watched.clearWatched(alfa);
@@ -59,4 +61,36 @@ test('survives broken or unavailable storage', () => {
 	});
 	assert.doesNotThrow(() => failing.setWatched(alfa, ep('1')));
 	assert.equal(failing.isWatched(alfa, ep('1')), false);
+});
+
+test('a grid reads once, ignores failed changes and follows other tabs', () => {
+	const storage = fakeStorage({ watched: '{"a":["ep-1"],"b":3}' });
+	let reads = 0;
+	let refresh = (_event: { key: string | null }) => {};
+	const { BS } = loadRuntime(['core/state.js', 'core/storage.js', 'core/watched.js'], {
+		localStorage: {
+			...storage,
+			getItem(key: string) {
+				reads++;
+				return storage.getItem(key);
+			}
+		},
+		addEventListener(name: string, listener: typeof refresh) {
+			if (name === 'storage') refresh = listener;
+		}
+	});
+	const changes: boolean[] = [];
+	BS.derive(() => BS.watched.isWatched(alfa, ep('1'))).subscribe((value: boolean) =>
+		changes.push(value)
+	);
+	for (let i = 0; i < 52; i++) BS.watched.isWatched(alfa, ep(String(i)));
+	assert.equal(reads, 1);
+	BS.storage.write = () => false;
+	BS.watched.clearWatched(alfa);
+	BS.watched.setWatched(alfa, ep('2'));
+	assert.equal(BS.watched.isWatched(alfa, ep('2')), false);
+	assert.deepEqual(changes, [true]);
+	storage.items.clear();
+	refresh({ key: null });
+	assert.deepEqual(changes, [true, false]);
 });

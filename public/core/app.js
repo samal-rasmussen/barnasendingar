@@ -63,11 +63,15 @@
 			var app = document.getElementById('app');
 			if (!app) return;
 			BS.boot.hide();
-			BS.router = BS.createRouter({
-				root: app,
-				routes: BS.routes,
-				notFound: BS.renderNotFound
-			});
+			// The generic router matches the app's checked table. Decoded IDs
+			// still have to be looked up before a page can render.
+			BS.router = /** @type {Window['BS']['router']} */ (
+				BS.createRouter({
+					root: app,
+					routes: /** @type {RouteDefinition[]} */ (BS.routes),
+					notFound: BS.renderNotFound
+				})
+			);
 			BS.router.start();
 		});
 	};

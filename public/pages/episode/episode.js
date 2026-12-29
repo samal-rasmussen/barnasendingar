@@ -17,9 +17,9 @@
 	page.render = function (root, show, episode) {
 		var scope = BS.createScope();
 		var session = BS.createViewingSession(show, episode);
-		var title = h.p();
+		var title = BS.state(episode.title);
 		var back = h.iconButton('back', 'Aftur', function () {
-			BS.router.back('show', { show: show.title });
+			BS.router.back('show', { show: show.id });
 		});
 		/** @type {ScenePlayer|null} */
 		var scene = null;
@@ -50,7 +50,7 @@
 					return;
 				}
 				var next = decision.episode;
-				var address = { show: show.title, id: next.id };
+				var address = { show: show.id, id: next.id };
 				if (!next.mediaId) {
 					BS.router.go('episode', address, { replace: true });
 					return;
@@ -140,7 +140,7 @@
 			if (BS.limit.status() === 'asleep') {
 				BS.router.refresh();
 			} else {
-				BS.router.go('show', { show: show.title }, { replace: true });
+				BS.router.go('show', { show: show.id }, { replace: true });
 			}
 		}
 
@@ -161,7 +161,7 @@
 			episode = shownEpisode;
 			BS.pages.show.rememberEpisode(show, shownEpisode);
 			BS.dom.setTitle(shownEpisode.title, show.title);
-			title.textContent = shownEpisode.title;
+			title.val = shownEpisode.title;
 			if (shownEpisode.mediaId) {
 				if (scene) {
 					player.unload();
@@ -192,7 +192,7 @@
 				h.div(
 					{ className: 'episode-header' },
 					back,
-					h.div({ className: 'episode-heading' }, h.h1(show.title), title),
+					h.div({ className: 'episode-heading' }, h.h1(show.title), h.p(title)),
 					fullscreenButton,
 					quality.element
 				),

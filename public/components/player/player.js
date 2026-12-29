@@ -83,11 +83,8 @@
 		// The quality levels hls.js switched to, for error reports.
 		/** @type {string[]} */
 		var levelSwitches = [];
-		// The watchdog that reports playback stuck at one position: the
-		// interval, the position it last saw and since when, and whether
-		// it has reported being stuck there.
-		/** @type {?number} */
-		var watchdog = null;
+		// The watchdog belongs to the stream. A player can outlive many streams.
+		var stream = BS.createScope();
 		var lastPosition = -1;
 		var positionSince = 0;
 		var stuckReported = false;
@@ -100,9 +97,7 @@
 		/** @type {?((error: unknown) => void)} */
 		var onRefused = null;
 
-		// The timer that hides the controls.
-		/** @type {?number} */
-		var idleTimer = null;
+		var scheduleHide = scope.timer(hideControls);
 
 		video.onmousemove = function (event) {
 			// Browsers also send mousemove when only the page under the
@@ -166,26 +161,17 @@
 		 * The controls stay off while an overlay shows.
 		 */
 		function showControls() {
-			stopIdleTimer();
 			if (overlay.hidden && !video.controls) {
 				video.controls = true;
 			}
 			element.classList.remove('player-idle');
-			idleTimer = window.setTimeout(hideControls, controlsIdleMs);
+			scheduleHide(controlsIdleMs);
 		}
 
 		function hideControls() {
-			idleTimer = null;
 			if (!video.paused && isFullscreen(element)) {
 				video.controls = false;
 				element.classList.add('player-idle');
-			}
-		}
-
-		function stopIdleTimer() {
-			if (idleTimer !== null) {
-				window.clearTimeout(idleTimer);
-				idleTimer = null;
 			}
 		}
 
@@ -289,13 +275,6 @@
 			}
 		}
 
-		function stopWatchdog() {
-			if (watchdog !== null) {
-				window.clearInterval(watchdog);
-				watchdog = null;
-			}
-		}
-
 		/**
 		 * What the player was doing, for error reports: the position, what
 		 * is buffered, the quality level and its history, and the error.
@@ -334,7 +313,7 @@
 			}
 			hls = null;
 			ready = false;
-			stopWatchdog();
+			stream.destroy();
 			video.onloadedmetadata = null;
 			video.oncanplay = null;
 			video.pause();
@@ -390,7 +369,8 @@
 			levelSwitches = [];
 			lastPosition = -1;
 			stuckReported = false;
-			watchdog = window.setInterval(checkStuck, 1000);
+			stream = BS.createScope();
+			stream.interval(checkStuck, 1000);
 			if (!video.parentNode) {
 				element.insertBefore(video, message);
 			}
@@ -517,7 +497,7 @@
 
 			destroy: function () {
 				scope.destroy();
-				stopIdleTimer();
+
 				video.onmousemove = null;
 				video.onplay = null;
 				video.onended = null;

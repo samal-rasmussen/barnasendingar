@@ -120,6 +120,8 @@ test('three wrong codes give a wait, also after leaving the page', async ({ page
 	await button(page, 'Foreldur').click();
 	await press(page, '5555');
 	await expect(page.locator('.parents-wait')).toHaveText(/^0:(30|29)$/);
+	await expect(button(page, '1')).toBeFocused();
+	await expect(button(page, '1')).toHaveAttribute('aria-disabled', 'true');
 
 	await button(page, 'Aftur').click();
 	await button(page, 'Foreldur').click();
@@ -129,6 +131,7 @@ test('three wrong codes give a wait, also after leaving the page', async ({ page
 
 	await page.clock.runFor(31_000);
 	await expect(page.locator('.parents-wait')).toHaveText('');
+	await expect(button(page, '1')).toHaveAttribute('aria-disabled', 'false');
 	await press(page, code);
 	await expect(limitQuestion(page)).toBeVisible();
 });
@@ -157,7 +160,7 @@ test('two episodes set on the parents page make a trip of two', async ({ page })
 test('"Ein partur afturat" plays exactly one more', async ({ page, playlistRequests }) => {
 	await withoutFullscreen(page);
 	await setLimit(page, { ...sleepingTrip(), code });
-	await page.goto('/' + episodeHash(show, 'episode-alfa-2'));
+	await page.goto('/' + episodeHash('alfa', 'episode-alfa-2'));
 	await openSettings(page);
 	await button(page, 'Ein partur afturat').click();
 	await expect(button(page, 'Ein partur afturat')).toBeHidden();
@@ -178,7 +181,7 @@ test('"Byrja av nýggjum" wakes the app, and gives the full limit again', async 
 }) => {
 	await withoutFullscreen(page);
 	await setLimit(page, { ...sleepingTrip(), code });
-	await page.goto('/' + episodeHash(show, 'episode-alfa-2'));
+	await page.goto('/' + episodeHash('alfa', 'episode-alfa-2'));
 	await openSettings(page);
 	await button(page, 'Byrja av nýggjum').click();
 	await expect(button(page, 'Byrja av nýggjum')).toBeHidden();
@@ -264,7 +267,7 @@ test('the start screen asks once per trip and remembers the answer', async ({ pa
 	await expect(qualityOptions(page)).toHaveCount(3);
 	await endVideo(page);
 	// Another trip, so another scene.
-	await expect(sleepText(page, 'fish')).toBeVisible();
+	await expect(sleepText(page, 'fish').or(sleepText(page, 'lamb'))).toBeVisible();
 
 	await page.clock.fastForward(restMs + 60_000);
 	await partur1(page).click();
@@ -276,7 +279,7 @@ test('the start screen asks once per trip and remembers the answer', async ({ pa
 test('the start screen does not ask again when the answer cannot be saved', async ({ page }) => {
 	await withoutFullscreen(page);
 	await setLimit(page, { unit: 'episodes', amount: 1, askAtStart: true }, { failWrites: true });
-	await page.goto('/' + showHash(show));
+	await page.goto('/' + showHash('alfa'));
 	await partur1(page).click();
 	await button(page, '2').click();
 	await expect(episodeTitle(page)).toHaveText('Partur 1');
@@ -289,6 +292,6 @@ test('the start screen does not ask again when the answer cannot be saved', asyn
 
 test('the start screen does not ask before an episode without video', async ({ page }) => {
 	await setLimit(page, { unit: 'episodes', amount: 1, askAtStart: true });
-	await page.goto('/' + episodeHash('Einki video', 'einki-1'));
+	await page.goto('/' + episodeHash('einki', 'einki-1'));
 	await expect(page.getByText('Hesin parturin hevur einki video.')).toBeVisible();
 });

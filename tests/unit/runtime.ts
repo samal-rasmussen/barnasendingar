@@ -10,6 +10,7 @@ const publicDir = new URL('../../public/', import.meta.url);
 export function loadRuntime(files: string[], globals: Record<string, unknown> = {}): vm.Context {
 	const context = vm.createContext({
 		document: {},
+		addEventListener() {},
 		console: { error() {} },
 		...globals
 	});
@@ -26,3 +27,7 @@ export function loadRuntime(files: string[], globals: Record<string, unknown> = 
 export function plain<T>(value: T): T {
 	return JSON.parse(JSON.stringify(value));
 }
+
+export const storyScripts = ['motion', 'flying', 'jumping', 'eating'].map(
+	(name) => 'components/scene/' + name + '.js'
+);

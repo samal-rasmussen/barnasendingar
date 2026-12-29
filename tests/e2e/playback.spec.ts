@@ -8,7 +8,7 @@ import {
 	withoutFullscreen
 } from './app.ts';
 
-const show = 'Alfa og Beta';
+const show = 'alfa';
 
 test('loads the playlist by mediaId and advances in the same player', async ({
 	page,
@@ -27,7 +27,7 @@ test('loads the playlist by mediaId and advances in the same player', async ({
 
 	await expect(page).toHaveTitle('Partur 2 - Alfa og Beta - Barnasendingar');
 	expect(await page.evaluate(() => location.hash)).toBe(episodeHash(show, 'episode-alfa-2'));
-	expect(await storedWatched(page)).toEqual({ [show]: { 'id:episode-alfa-1': true } });
+	expect(await storedWatched(page)).toEqual({ [show]: ['episode-alfa-1'] });
 	await expect.poll(() => playlistRequests.at(-1)).toContain('/alfa-2.smil');
 	await expect(qualityOptions(page)).toHaveCount(3);
 	// The player's container keeps fullscreen, so it must stay in the page, and
@@ -43,13 +43,13 @@ test('stays on the last episode when it ends', async ({ page }) => {
 
 	await endVideo(page);
 
-	expect(await storedWatched(page)).toEqual({ [show]: { 'id:episode-alfa-3': true } });
+	expect(await storedWatched(page)).toEqual({ [show]: ['episode-alfa-3'] });
 	expect(await page.evaluate(() => location.hash)).toBe(episodeHash(show, 'episode-alfa-3'));
 	await expect(page).toHaveTitle('Partur 3 - Alfa og Beta - Barnasendingar');
 });
 
 test('explains when an episode has no video', async ({ page }) => {
-	await page.goto('/' + episodeHash('Einki video', 'einki-1'));
+	await page.goto('/' + episodeHash('einki', 'einki-1'));
 
 	await expect(page.locator('.player-message')).toHaveText('Hesin parturin hevur einki video.');
 	await expect(page.locator('video')).toHaveCount(0);

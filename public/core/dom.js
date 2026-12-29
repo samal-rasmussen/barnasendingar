@@ -11,8 +11,13 @@
 	/** @typedef {Node & {bsScope?: ReturnType<Window['BS']['createScope']>}} BoundNode */
 	/** @param {BoundNode} node @param {() => void} release */
 	dom.onRemove = function (node, release) {
+		dom.scope(node).cleanup(release);
+	};
+
+	/** @param {BoundNode} node */
+	dom.scope = function (node) {
 		if (!node.bsScope) node.bsScope = BS.createScope();
-		node.bsScope.cleanup(release);
+		return node.bsScope;
 	};
 
 	/** @param {BoundNode} node */
@@ -34,16 +39,11 @@
 		}
 	};
 
-	/**
-	 * Lights a button up as the chosen one of several, or as a setting that
-	 * is on (see .button-lit in components/button/).
-	 *
-	 * @param {Element} button
-	 * @param {boolean} lit
-	 */
-	dom.setLit = function (button, lit) {
-		button.classList.toggle('button-lit', lit);
-		button.setAttribute('aria-pressed', String(lit));
+	/** @param {Readable<boolean>} lit @param {string=} classes */
+	dom.litClass = function (lit, classes) {
+		return function () {
+			return (classes || 'button') + (lit.val ? ' button-lit' : '');
+		};
 	};
 
 	/**

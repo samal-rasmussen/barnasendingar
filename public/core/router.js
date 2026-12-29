@@ -341,11 +341,23 @@
 			},
 
 			/**
-			 * @returns {?{name: ?string, params: Params}} the current page,
+			 * @returns {?{name: ?string, params: Params, back: (()=>void)|null}} the current page,
 			 *   with name null when no route matched
 			 */
 			current: function () {
-				return current ? { name: current.name, params: copy(current.params) } : null;
+				if (!current) return null;
+				var name = current.name;
+				var params = current.params;
+				return {
+					name: name,
+					params: copy(params),
+					back:
+						name === null
+							? null
+							: function () {
+									if (name) router.back(name, params);
+								}
+				};
 			}
 		};
 

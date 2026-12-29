@@ -11,8 +11,7 @@
 		"test:e2e": "playwright test --project=e2e",
 		"lint": "prettier --check . --cache --cache-location node_modules/.cache/prettier-lint && eslint . --cache --cache-strategy content --cache-location node_modules/.cache/eslint",
 		"format": "prettier --write .",
-		"scrape": "node scripts/scrape.ts && node --run delete-duplicates",
-		"delete-duplicates": "node scripts/delete_duplicates.ts",
+		"scrape": "node scripts/scrape.ts",
 		"download-show": "node scripts/download-show.ts"
 	},
 	"devDependencies": {

@@ -80,7 +80,7 @@ Check the [4.8.9 reference](https://pixijs.download/v4.8.9/docs/index.html) firs
 
 ### Build a story
 
-Register a `SceneDefinition` under a unique key in `BS.scene.stories`. Give it a Faroese title and bedtime caption, a sound setting (`night`), timing, named beats and a `build(total, stage, scenery)` function. See [the lamb](../public/components/scene/jumping.js) for a complete example. Load new scripts in [index.html](../public/index.html) after `motion.js` creates the namespace and before `scene.js`. Add shared helper types in [bs.ts](../scripts/types/bs.ts). Add the story to the [demo selector](../public/pages/demo/demo.js) and the [trip choices](../public/core/limit.js).
+Register a `SceneDefinition` under a unique key with `BS.scene.register(id, definition)`. Give it a Faroese title and bedtime caption, a sound setting (`night`), timing, named beats and a `build(total, stage, scenery)` function. See [the lamb](../public/components/scene/jumping.js) for a complete example. Load new scripts in [index.html](../public/index.html) after `motion.js` creates the namespace and before `scene.js`. Add shared helper types in [bs.ts](../scripts/types/bs.ts). The [demo selector](../public/pages/demo/demo.js) and [trip choices](../public/core/limit.js) both read the registered IDs and Faroese titles from `BS.stories()`.
 
 Build the cast and set once per interlude. Return a `SceneStory` with its poses, ground, contact points, sound cues and bedtime framing. The player owns the clock and the renderer. A story can use PixiJS directly, including these patterns from the current stories.
 

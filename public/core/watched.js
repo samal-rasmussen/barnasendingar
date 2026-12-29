@@ -3,61 +3,51 @@
 	'use strict';
 
 	var BS = window.BS;
-	var storageKey = 'watched';
+	/** @typedef {Record<string, string[]>} HistoryByShow */
 
-	var history = {};
-
-	/**
-	 * @typedef {Object<string, Object<string, boolean>>} WatchedState
-	 *   Show title to prefixed episode ID to true.
-	 */
-
-	/**
-	 * @returns {WatchedState}
-	 */
-	function getAll() {
-		return /** @type {WatchedState} */ (BS.storage.read(storageKey));
+	/** @returns {HistoryByShow} */
+	function read() {
+		var stored = BS.storage.read('watched');
+		/** @type {HistoryByShow} */
+		var result = Object.create(null);
+		Object.keys(stored).forEach(function (id) {
+			var entries = stored[id];
+			if (Array.isArray(entries)) {
+				result[id] = entries.filter(function (entry) {
+					return typeof entry === 'string';
+				});
+			}
+		});
+		return result;
 	}
 
-	/**
-	 * @param {WatchedState} watched
-	 */
-	function saveAll(watched) {
-		BS.storage.write(storageKey, watched);
+	var history = BS.state(read());
+	BS.storage.onChange('watched', function () {
+		history.val = read();
+	});
+
+	/** @param {Show} show @param {string[]} ids */
+	function save(show, ids) {
+		/** @type {HistoryByShow} */
+		var next = Object.create(null);
+		Object.keys(history.val).forEach(function (key) {
+			if (key !== show.id) next[key] = history.val[key];
+		});
+		if (ids.length) next[show.id] = ids;
+		if (BS.storage.write('watched', next)) history.val = next;
 	}
 
-	/**
-	 * @param {Show} show
-	 * @param {Episode} episode
-	 */
-	history.setWatched = function (show, episode) {
-		var watched = getAll();
-		if (watched[show.title] == null) {
-			watched[show.title] = {};
+	BS.watched = {
+		setWatched: function (show, episode) {
+			var ids = history.val[show.id] || [];
+			if (ids.indexOf(episode.id) < 0) save(show, ids.concat(episode.id));
+		},
+		isWatched: function (show, episode) {
+			var ids = history.val[show.id];
+			return !!ids && ids.indexOf(episode.id) >= 0;
+		},
+		clearWatched: function (show) {
+			save(show, []);
 		}
-		watched[show.title]['id:' + episode.id] = true;
-		saveAll(watched);
 	};
-
-	/**
-	 * @param {Show} show
-	 * @param {Episode} episode
-	 * @returns {boolean}
-	 */
-	history.isWatched = function (show, episode) {
-		var watched = getAll();
-		var entries = watched[show.title];
-		return entries != null && entries['id:' + episode.id] === true;
-	};
-
-	/**
-	 * @param {Show} show
-	 */
-	history.clearWatched = function (show) {
-		var watched = getAll();
-		delete watched[show.title];
-		saveAll(watched);
-	};
-
-	BS.watched = history;
 })(window);

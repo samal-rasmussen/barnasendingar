@@ -308,7 +308,7 @@
 		};
 	}
 
-	BS.scene.stories.fish = {
+	BS.scene.register('fish', {
 		title: 'Fiskarnir',
 		asleepText: 'Lundin er mettur og svevur.',
 		night: 'ripples',
@@ -319,5 +319,5 @@
 			{ label: 'Svølgir', time: meal.gulp }
 		],
 		build: drawFish
-	};
+	});
 })(window);

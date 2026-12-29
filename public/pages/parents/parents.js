@@ -5,7 +5,7 @@
 	var BS = window.BS;
 	var h = BS.html;
 
-	var codeLength = 4;
+	var digitPositions = [0, 1, 2, 3];
 	var maxWrongTries = 3;
 	var digitWords = [
 		'null',
@@ -31,7 +31,7 @@
 	page.waitMs = 30 * 1000;
 
 	// Where the back button leads. Null when the page was opened by its address.
-	/** @type {?{name: string, params: Object<string, string>}} */
+	/** @type {?(() => void)} */
 	var opener = null;
 
 	// Kept while the page is closed, so leaving and coming back gives no new
@@ -47,33 +47,18 @@
 	page.open = function () {
 		var current = BS.router.current();
 		// An address that matches no route has no name to go back to.
-		opener = current && current.name ? { name: current.name, params: current.params } : null;
+		opener = current && current.back;
 		BS.router.go('parents');
 	};
 
 	/**
 	 * @param {HTMLElement} root
-	 * @returns {() => void} cleanup, called when leaving the page
 	 */
 	page.render = function (root) {
 		var back = h.iconButton('back', 'Aftur');
 		var step = h.div();
-		/** @type {?(() => void)} */
-		var stopStep = null;
-
-		/**
-		 * Replaces what shows below the header.
-		 *
-		 * @param {HTMLElement} element
-		 * @param {() => void} onBack
-		 * @param {(() => void)=} stop called when the step is replaced or the
-		 *   page is left
-		 */
-		function showStep(element, onBack, stop) {
-			if (stopStep) {
-				stopStep();
-			}
-			stopStep = stop || null;
+		/** @param {HTMLElement} element @param {() => void} onBack */
+		function showStep(element, onBack) {
 			BS.dom.clear(step);
 			step.appendChild(element);
 			back.onclick = onBack;
@@ -81,7 +66,7 @@
 
 		function leave() {
 			if (opener) {
-				BS.router.back(opener.name, opener.params);
+				opener();
 			} else {
 				BS.router.back('home');
 			}
@@ -91,8 +76,6 @@
 			var hasCode = BS.limit.hasCode();
 			// Without a code, the digits that are spelled out.
 			var spelledOut = '';
-			/** @type {number|undefined} */
-			var timer;
 			var digits = createDigits(function (code) {
 				if (hasCode ? BS.limit.checkCode(code) : code === spelledOut) {
 					wrongTries = 0;
@@ -140,19 +123,16 @@
 			function wait() {
 				var leftMs = waitEnd - window.performance.now();
 				if (leftMs > 0) {
-					digits.setWait(Math.ceil(leftMs / 1000));
-					timer = window.setTimeout(wait, Math.min(leftMs, 1000));
-				} else if (timer !== undefined) {
-					timer = undefined;
-					digits.setWait(0);
+					digits.seconds.val = Math.ceil(leftMs / 1000);
+					schedule(Math.min(leftMs, 1000));
+				} else if (digits.seconds.val) {
+					digits.seconds.val = 0;
 					ask();
 				}
 			}
 
-			showStep(digits.element, leave, function () {
-				window.clearTimeout(timer);
-				digits.destroy();
-			});
+			var schedule = BS.dom.scope(digits.element).timer(wait);
+			showStep(digits.element, leave);
 			ask();
 			wait();
 		}
@@ -175,74 +155,81 @@
 					showSettings();
 				}
 			});
-			showStep(digits.element, showSettings, digits.destroy);
+			showStep(digits.element, showSettings);
 			digits.ask('Vel loynital');
 		}
 
 		function showSettings() {
-			var ask = h.button({ className: 'button' }, 'Spyr hvørja ferð');
-			var chooseCode = h.button({ className: 'button', onclick: showChooseCode }, 'Vel loynital');
-			var reset = h.button({ className: 'button' }, 'Byrja av nýggjum');
-			var oneMore = h.button({ className: 'button' }, 'Ein partur afturat');
-			var sleep = h.button({ className: 'button' }, 'Lat sova nú');
-			var settings = BS.limit.getSettings();
+			var view = BS.limit.view;
+			var settings = BS.derive(function () {
+				return view.val.settings;
+			});
+			var asking = BS.derive(function () {
+				return settings.val.askAtStart;
+			});
 			var limitSelect = BS.components.limitSelect({
-				choices: BS.limit.choices(settings),
-				onChange: function (limit) {
+				choices: BS.limit.choices(settings.val),
+				selected: settings,
+				onChange: function (choice) {
 					BS.limit.setSettings({
-						unit: limit.unit,
-						amount: limit.amount,
-						askAtStart: settings.askAtStart
+						unit: choice.unit,
+						amount: choice.amount,
+						askAtStart: asking.val
 					});
-					update();
 				}
 			});
+			var ask = h.button(
+				{
+					className: BS.dom.litClass(asking),
+					'aria-pressed': asking,
+					onclick: function () {
+						BS.limit.setSettings({
+							unit: settings.val.unit,
+							amount: settings.val.amount,
+							askAtStart: !asking.val
+						});
+					}
+				},
+				'Spyr hvørja ferð'
+			);
+			var chooseCode = h.button({ className: 'button', onclick: showChooseCode }, 'Vel loynital');
 
-			/**
-			 * Shows what is stored now, which stays as it was when a change
-			 * couldn't be saved.
-			 */
-			function update() {
-				var asleep = BS.limit.status() === 'asleep';
-				var hasTrip = BS.limit.hasTrip();
-				settings = BS.limit.getSettings();
-				limitSelect.setValue(settings);
-				BS.dom.setLit(ask, settings.askAtStart);
-				reset.hidden = !hasTrip;
-				oneMore.hidden = !asleep;
-				// Without a limit there is nothing to put to sleep: BS.limit.sleep()
-				// does nothing then.
-				sleep.hidden = !hasTrip || asleep || settings.unit === 'none';
+			// A trip action can hide its own button. Move focus back to the selection.
+			/** @param {string} label @param {()=>boolean} hidden @param {()=>void} change */
+			function action(label, hidden, change) {
+				return h.button(
+					{
+						className: 'button',
+						hidden: hidden,
+						onclick: function () {
+							change();
+							limitSelect.focus();
+						}
+					},
+					label
+				);
 			}
-
-			/**
-			 * Makes a button change the trip. The button may be gone after that,
-			 * so focus moves to the lit one.
-			 *
-			 * @param {HTMLButtonElement} button
-			 * @param {() => void} change
-			 */
-			function onTripButton(button, change) {
-				button.onclick = function () {
-					change();
-					update();
-					limitSelect.focus();
-				};
-			}
-
-			ask.onclick = function () {
-				BS.limit.setSettings({
-					unit: settings.unit,
-					amount: settings.amount,
-					askAtStart: !settings.askAtStart
-				});
-				update();
-			};
-			onTripButton(reset, BS.limit.reset);
-			onTripButton(oneMore, BS.limit.oneMore);
-			onTripButton(sleep, BS.limit.sleep);
-
-			update();
+			var reset = action(
+				'Byrja av nýggjum',
+				function () {
+					return view.val.phase === 'off' || view.val.phase === 'ready';
+				},
+				BS.limit.reset
+			);
+			var oneMore = action(
+				'Ein partur afturat',
+				function () {
+					return view.val.phase !== 'asleep';
+				},
+				BS.limit.oneMore
+			);
+			var sleep = action(
+				'Lat sova nú',
+				function () {
+					return view.val.phase !== 'watching' || settings.val.unit === 'none';
+				},
+				BS.limit.sleep
+			);
 			showStep(
 				h.div(
 					limitSelect.element,
@@ -267,12 +254,6 @@
 			)
 		);
 		showLock();
-
-		return function () {
-			if (stopStep) {
-				stopStep();
-			}
-		};
 	};
 
 	/**
@@ -280,7 +261,7 @@
 	 */
 	function randomDigits() {
 		var digits = '';
-		while (digits.length < codeLength) {
+		while (digits.length < digitPositions.length) {
 			digits += Math.floor(Math.random() * 10);
 		}
 		return digits;
@@ -293,16 +274,26 @@
 	 * @param {(code: string) => void} onCode called with every four digits
 	 */
 	function createDigits(onCode) {
-		var heading = h.h2({ className: 'parents-question' });
-		var messageText = h.span({ role: 'alert' });
-		var wait = h.span({ className: 'parents-wait' });
-		/** @type {HTMLSpanElement[]} */
-		var dots = [];
-		for (var i = 0; i < codeLength; i += 1) dots.push(h.span({ className: 'parents-dot' }));
+		var question = BS.state('');
+		var message = BS.state('');
+		var entered = BS.state('');
+		var seconds = BS.state(0);
+		var waiting = BS.derive(function () {
+			return seconds.val > 0;
+		});
+		var dots = digitPositions.map(function (index) {
+			return h.span({
+				className: function () {
+					return 'parents-dot' + (index < entered.val.length ? ' parents-dot-filled' : '');
+				}
+			});
+		});
 		var buttons = '1234567890'.split('').map(function (digit) {
 			return h.button(
 				{
 					className: 'button',
+					// Native disabled would discard remote focus during the wait.
+					'aria-disabled': waiting,
 					onclick: function () {
 						enter(digit);
 					}
@@ -310,30 +301,23 @@
 				digit
 			);
 		});
-		var digits = h.div({ className: 'parents-digits' }, buttons);
-		var entered = '';
-		var waiting = false;
-
-		function showEntered() {
-			var i;
-			for (i = 0; i < dots.length; i += 1) {
-				dots[i].classList.toggle('parents-dot-filled', i < entered.length);
-			}
-		}
+		var digits = h.div(
+			{
+				className: function () {
+					return 'parents-digits' + (waiting.val ? ' parents-digits-waiting' : '');
+				}
+			},
+			buttons
+		);
 
 		/**
 		 * @param {string} digit
 		 */
 		function enter(digit) {
-			if (waiting) {
-				return;
-			}
-			entered += digit;
-			messageText.textContent = '';
-			showEntered();
-			if (entered.length === codeLength) {
-				onCode(entered);
-			}
+			if (waiting.val) return;
+			entered.val += digit;
+			message.val = '';
+			if (entered.val.length === digitPositions.length) onCode(entered.val);
 		}
 
 		/**
@@ -354,47 +338,28 @@
 			}
 		}
 
-		document.addEventListener('keydown', onKeyDown);
-
+		var element = h.div(
+			h.h2({ className: 'parents-question' }, question),
+			h.div({ className: 'parents-dots', 'aria-hidden': true }, dots),
+			digits,
+			h.p(
+				{ className: 'parents-message' },
+				h.span({ role: 'alert' }, message),
+				h.span({ className: 'parents-wait' }, function () {
+					return waiting.val ? '0:' + (seconds.val < 10 ? '0' : '') + seconds.val : '';
+				})
+			)
+		);
+		BS.dom.scope(element).listen(document, 'keydown', onKeyDown);
 		return {
-			element: h.div(
-				heading,
-				h.div({ className: 'parents-dots', 'aria-hidden': true }, dots),
-				digits,
-				h.p({ className: 'parents-message' }, messageText, wait)
-			),
-
-			/**
-			 * Starts over with no digits, and focus on the first button.
-			 *
-			 * @param {string} question
-			 * @param {string=} message such as what was wrong with the last try
-			 */
-			ask: function (question, message) {
-				entered = '';
-				showEntered();
-				heading.textContent = question;
-				messageText.textContent = message || '';
+			element: element,
+			seconds: seconds,
+			/** @param {string} prompt @param {string=} error */
+			ask: function (prompt, error) {
+				entered.val = '';
+				question.val = prompt;
+				message.val = error || '';
 				buttons[0].focus();
-			},
-
-			/**
-			 * Takes no digits while there are seconds left. The buttons are not
-			 * disabled, because that would lose the focus.
-			 *
-			 * @param {number} seconds
-			 */
-			setWait: function (seconds) {
-				waiting = seconds > 0;
-				wait.textContent = waiting ? '0:' + (seconds < 10 ? '0' : '') + seconds : '';
-				digits.classList.toggle('parents-digits-waiting', waiting);
-				buttons.forEach(function (button) {
-					button.setAttribute('aria-disabled', String(waiting));
-				});
-			},
-
-			destroy: function () {
-				document.removeEventListener('keydown', onKeyDown);
 			}
 		};
 	}

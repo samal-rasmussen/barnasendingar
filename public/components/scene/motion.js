@@ -97,10 +97,22 @@
 	BS.scene = /** @type {SceneBS['scene']} */ ({
 		motion: motion,
 		stories: Object.create(null),
+		register: function (id, definition) {
+			if (!id || BS.scene.stories[id]) throw new Error('Invalid or duplicate story ID: ' + id);
+			BS.scene.stories[id] = definition;
+		},
 		width: 960,
 		height: 540,
 		margin: 24,
 		breathMs: 4600,
 		maxSteps: 12
 	});
+
+	// Story scripts register in script order. The limit and demo only need
+	// the public IDs and labels, without access to any drawing functions.
+	BS.stories = function () {
+		return Object.keys(BS.scene.stories).map(function (id) {
+			return { id: id, title: BS.scene.stories[id].title };
+		});
+	};
 })(window);

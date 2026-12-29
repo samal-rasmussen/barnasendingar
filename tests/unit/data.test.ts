@@ -2,20 +2,20 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { loadRuntime, plain } from './runtime.ts';
 
-const episode = (title: string, sortKey: string) => ({
+const episode = (title: string, number: string) => ({
 	title,
-	id: 'id-' + sortKey,
-	sortKey,
-	mediaId: sortKey
+	id: 'id-' + number,
+	mediaId: number
 });
 
 /** Each test gets its own catalogue, served in non-alphabetical order. */
 function setup() {
 	const alfa = {
 		title: 'Alfa',
+		id: 'a',
 		episodes: [episode('Partur 1', '1'), episode('Partur 2', '2'), episode('Partur 1', '3')]
 	};
-	const beta = { title: 'Beta', episodes: [episode('Partur 1', '1')] };
+	const beta = { title: 'Beta', id: 'b', episodes: [episode('Partur 1', '1')] };
 	const BS = loadRuntime(['core/http.js', 'core/data.js']).BS;
 	BS.http.getJson = (url: string, callback: (error: Error | null, result?: unknown) => void) => {
 		assert.equal(url, '/assets/shows.json');
@@ -27,7 +27,7 @@ function setup() {
 test('has no shows until the catalogue loads, then all of them in order', () => {
 	const { data } = setup();
 	assert.deepEqual(plain(data.getShows()), []);
-	assert.equal(data.getShow('Alfa'), undefined);
+	assert.equal(data.getShow('a'), undefined);
 
 	data.load(() => {});
 	const shows: { title: string }[] = data.getShows();
@@ -48,10 +48,11 @@ test('passes on a failed load', () => {
 	assert.deepEqual(results, [failure]);
 });
 
-test('finds shows by title', () => {
+test('finds shows by ID, with no fallback to a title', () => {
 	const { data, beta } = setup();
 	data.load(() => {});
-	assert.equal(data.getShow('Beta'), beta);
+	assert.equal(data.getShow('b'), beta);
+	assert.equal(data.getShow('Beta'), undefined);
 	assert.equal(data.getShow('Gamma'), undefined);
 	assert.equal(data.getShow('constructor'), undefined);
 });
@@ -67,7 +68,7 @@ test('finds the next episode by ID', () => {
 	assert.equal(data.getNextEpisode(alfa, alfa.episodes[0]), alfa.episodes[1]);
 	assert.equal(data.getNextEpisode(alfa, { id: 'id-2' }), alfa.episodes[2]);
 	assert.equal(data.getNextEpisode(alfa, alfa.episodes[2]), undefined);
-	assert.equal(data.getNextEpisode(alfa, { id: 'missing', sortKey: '1' }), undefined);
+	assert.equal(data.getNextEpisode(alfa, { id: 'missing', mediaId: '1' }), undefined);
 });
 
 test('builds the playlist address from a mediaId', () => {

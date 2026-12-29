@@ -38,7 +38,7 @@ test('browse from the front page to an episode and back with the remote', async 
 
 test('back buttons stay in the app after opening an episode by its address', async ({ page }) => {
 	await withoutFullscreen(page);
-	await page.goto('/#/sending/Alfa%20og%20Beta/partur/episode-alfa-2');
+	await page.goto('/#/sending/alfa/partur/episode-alfa-2');
 	await expect(qualityOptions(page)).toHaveCount(3);
 	const historyLength = await page.evaluate(() => history.length);
 
@@ -59,11 +59,11 @@ test('"Sæð" marks watched episodes until it is reset', async ({ page }) => {
 			sessionStorage.setItem('seeded', '1');
 			localStorage.setItem(
 				'watched',
-				JSON.stringify({ 'Alfa og Beta': { 'id:episode-alfa-1': true, 'id:episode-alfa-3': true } })
+				JSON.stringify({ alfa: ['episode-alfa-1', 'episode-alfa-3'] })
 			);
 		}
 	});
-	await page.goto('/#/sending/Alfa%20og%20Beta');
+	await page.goto('/#/sending/alfa');
 
 	const watchedTiles = page.locator('.tile').filter({ has: page.locator('.tile-watched:visible') });
 	await expect(watchedTiles.locator('.tile-title')).toHaveText(['Partur 1', 'Partur 3']);

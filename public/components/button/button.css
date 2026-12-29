@@ -21,7 +21,7 @@
 
 /*
  * The chosen one of several buttons, or a setting that is on. Set it with
- * BS.dom.setLit. White, so the focus outline stays visible around it.
+ * BS.dom.litClass. White, so the focus outline stays visible around it.
  */
 .button-lit {
 	color: #1a1a1a;

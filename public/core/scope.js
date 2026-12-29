@@ -19,6 +19,25 @@
 					target.removeEventListener(type, listener, !!capture);
 				});
 			},
+			interval: function (callback, ms) {
+				var id = window.setInterval(callback, ms);
+				cleanups.push(function () {
+					window.clearInterval(id);
+				});
+			},
+			// A reschedulable timeout. Repeated input owns just one cleanup.
+			timer: function (callback) {
+				/** @type {number|undefined} */
+				var id;
+				function cancel() {
+					window.clearTimeout(id);
+				}
+				cleanups.push(cancel);
+				return function (ms) {
+					cancel();
+					id = window.setTimeout(callback, ms);
+				};
+			},
 			destroy: function () {
 				var release;
 				while ((release = cleanups.pop())) {

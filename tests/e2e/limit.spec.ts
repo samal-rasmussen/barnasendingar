@@ -20,7 +20,7 @@ import {
 	sleepingTrip
 } from './app.ts';
 
-const show = 'Alfa og Beta';
+const show = 'alfa';
 
 const storedTrip = async (page: Page) => (await storedLimit(page)).trip;
 
@@ -321,7 +321,7 @@ test('the start preview keeps shared episodes while the middle of a long list ch
 		img: '/favicon.png'
 	}));
 	await page.route('**/assets/shows.json', (route) =>
-		route.fulfill({ json: [{ title: show, episodes }] })
+		route.fulfill({ json: [{ id: show, title: 'Alfa og Beta', episodes }] })
 	);
 	await setLimit(page, { unit: 'episodes', amount: 7, askAtStart: true });
 	await page.goto('/' + episodeHash(show, '0'));

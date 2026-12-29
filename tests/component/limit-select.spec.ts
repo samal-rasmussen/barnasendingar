@@ -5,7 +5,9 @@ const mount = (page: Page, unit: LimitChoice['unit'], amount: number) =>
 	page.evaluate(
 		([unit, amount]) => {
 			window.testChanges = [];
+			window.testSelected = window.BS.state({ unit, amount });
 			window.testSelect = window.BS.components.limitSelect({
+				selected: window.testSelected,
 				choices: {
 					initial: { unit, amount },
 					episodes: [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12],
@@ -43,9 +45,9 @@ test('has a button for every limit, with the current one lit', async ({ page }) 
 	await expect(lit(page)).toHaveText(['45']);
 	await expect(option(page, '45')).toHaveAttribute('aria-pressed', 'true');
 
-	await page.evaluate(() => window.testSelect.setValue({ unit: 'episodes', amount: 3 }));
+	await page.evaluate(() => (window.testSelected.val = { unit: 'episodes', amount: 3 }));
 	await expect(lit(page)).toHaveText(['3']);
-	await page.evaluate(() => window.testSelect.setValue({ unit: 'none', amount: 0 }));
+	await page.evaluate(() => (window.testSelected.val = { unit: 'none', amount: 0 }));
 	await expect(lit(page)).toHaveText(['Einki mark']);
 });
 
@@ -71,7 +73,7 @@ test('focus() focuses the lit button, or the first when none is lit', async ({ p
 	await expect(option(page, '5')).toBeFocused();
 
 	// Not one of the choices.
-	await page.evaluate(() => window.testSelect.setValue({ unit: 'minutes', amount: 7 }));
+	await page.evaluate(() => (window.testSelected.val = { unit: 'minutes', amount: 7 }));
 	await expect(lit(page)).toHaveCount(0);
 	await page.evaluate(() => window.testSelect.focus());
 	await expect(option(page, '1')).toBeFocused();

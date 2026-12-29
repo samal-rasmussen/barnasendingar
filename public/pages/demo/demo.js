@@ -70,23 +70,74 @@
 	}
 
 	// Controls stay mounted when a change of story replaces the canvas.
-	function controls() {
+	/** @param {Record<string,unknown>} stored */
+	function controls(stored) {
+		var playing = BS.state(false);
+		var choosing = BS.state(false);
+		var scenery = BS.state(false);
+		var on = {
+			guides: BS.state(stored.guides === true),
+			cues: BS.state(stored.cues === true),
+			muted: BS.state(stored.muted === true),
+			sound: BS.state(stored.sound === true)
+		};
+		/** @type {State<Array<{from:number,to:number,label:string}>>} */
+		var stretches = BS.state([]);
+		/** @type {State<Array<{id:string,time:number,label:string}>>} */
+		var moments = BS.state([]);
 		var dock = {};
+		dock.playing = playing;
+		dock.choosing = choosing;
+		dock.sceneryOpen = scenery;
+		dock.on = on;
+		dock.stretches = stretches;
+		dock.moments = moments;
 		dock.stage = h.div({ className: 'demo-stage' });
 		dock.hint = h.span(
-			{ className: 'demo-hint', hidden: true },
+			{
+				className: 'demo-hint',
+				hidden: function () {
+					return !choosing.val;
+				}
+			},
 			'Vel tíð við pílatastunum. Trýst á OK.'
 		);
 		dock.progress = h.span({ className: 'demo-progress' });
-		dock.steps = h.span({ className: 'demo-steps' });
-		dock.markers = h.span({ className: 'demo-markers', hidden: true });
+		dock.steps = h.span(
+			{ className: 'demo-steps' },
+			BS.each(
+				stretches,
+				function (step) {
+					return step.label || (step.from === 0 ? 'arrival' : 'bedtime');
+				},
+				function (step) {
+					var element = h.span(
+						{ className: 'demo-step' },
+						h.span({ className: 'demo-step-number' }, step.val.label)
+					);
+					BS.dom.onRemove(
+						element,
+						step.subscribe(function (value) {
+							element.style.flexGrow = String(value.to - value.from);
+						})
+					);
+					return element;
+				}
+			)
+		);
+		dock.markers = h.span({
+			className: 'demo-markers',
+			hidden: function () {
+				return !on.cues.val;
+			}
+		});
 		dock.head = h.span({ className: 'demo-head' });
 		dock.track = h.button(
 			{
-				className: 'button demo-track',
+				className: BS.dom.litClass(choosing, 'button demo-track'),
 				title: 'Vel tíð við pílatastunum',
 				'aria-label': 'Tíðarlinja',
-				'aria-pressed': false
+				'aria-pressed': choosing
 			},
 			h.span({ className: 'demo-rail' }, dock.progress, dock.steps, dock.markers, dock.head)
 		);
@@ -94,9 +145,9 @@
 		dock.home = h.iconButton('back', 'Forsíða');
 		dock.scene = h.select(
 			{ className: 'select', 'aria-label': 'Søga' },
-			h.option({ value: 'puffin' }, 'Lundin'),
-			h.option({ value: 'lamb' }, 'Lambið'),
-			h.option({ value: 'fish' }, 'Fiskarnir')
+			BS.stories().map(function (story) {
+				return h.option({ value: story.id }, story.title);
+			})
 		);
 		dock.total = h.select({ className: 'select', 'aria-label': 'Partar' });
 		for (var i = 1; i <= 14; i += 1) {
@@ -109,12 +160,24 @@
 			{ className: 'button button-icon', title: 'Ein mynd aftur', 'aria-label': 'Ein mynd aftur' },
 			h.icon('frame', 'demo-previous')
 		);
-		dock.pause = h.span(h.icon('pause'));
-		dock.play = h.span({ hidden: true }, h.icon('play'));
+		var toggleLabel = BS.derive(function () {
+			return playing.val ? 'Steðga' : 'Spæl';
+		});
 		dock.toggle = h.button(
-			{ className: 'button button-icon demo-toggle', title: 'Steðga', 'aria-label': 'Steðga' },
-			dock.pause,
-			dock.play
+			{
+				className: 'button button-icon demo-toggle',
+				title: toggleLabel,
+				'aria-label': toggleLabel
+			},
+			h.span(
+				{
+					hidden: function () {
+						return !playing.val;
+					}
+				},
+				h.icon('pause')
+			),
+			h.span({ hidden: playing }, h.icon('play'))
 		);
 		dock.next = h.iconButton('frame', 'Ein mynd fram');
 		dock.repeat = h.iconButton('replay', 'Vís stigið aftur');
@@ -122,7 +185,25 @@
 		dock.length = h.span();
 		dock.beat = h.select(
 			{ className: 'select demo-beat', 'aria-label': 'Vel løtu' },
-			h.option({ value: '' }, 'Vel løtu')
+			h.option({ value: '' }, 'Vel løtu'),
+			BS.each(
+				moments,
+				function (moment) {
+					return moment.id;
+				},
+				function (moment) {
+					return h.option(
+						{
+							value: function () {
+								return String(moment.val.time);
+							}
+						},
+						function () {
+							return moment.val.label;
+						}
+					);
+				}
+			)
 		);
 		dock.speed = h.select(
 			{ className: 'select demo-speed', 'aria-label': 'Ferð' },
@@ -141,13 +222,26 @@
 			dock.speed
 		);
 		dock.scenery = h.button(
-			{ className: 'button', 'aria-expanded': false, 'aria-controls': 'demo-scenery' },
+			{
+				className: BS.dom.litClass(scenery),
+				'aria-expanded': scenery,
+				'aria-controls': 'demo-scenery'
+			},
 			'Lendi'
 		);
-		dock.guides = h.button({ className: 'button', 'aria-pressed': false }, 'Hjálparlinjur');
+		dock.guides = h.button(
+			{ className: BS.dom.litClass(on.guides), 'aria-pressed': on.guides },
+			'Hjálparlinjur'
+		);
 		dock.sound = h.button(
-			{ className: 'button demo-sound', 'aria-expanded': false, 'aria-controls': 'demo-mix' },
-			'Ljóð'
+			{
+				className: BS.dom.litClass(on.sound, 'button demo-sound'),
+				'aria-expanded': on.sound,
+				'aria-controls': 'demo-mix'
+			},
+			function () {
+				return on.muted.val ? 'Einki ljóð' : 'Ljóð';
+			}
 		);
 		var bar = h.div(
 			{ className: 'demo-bar' },
@@ -164,16 +258,33 @@
 			numberedOptions(['Sóljur', 'Sóljur og summardáar', 'Tjaldursbørkubóndi', 'Mýrifípa'])
 		);
 		dock.choices = h.div(
-			{ className: 'demo-panel demo-scenery', id: 'demo-scenery', hidden: true },
+			{
+				className: 'demo-panel demo-scenery',
+				id: 'demo-scenery',
+				hidden: function () {
+					return !scenery.val;
+				}
+			},
 			level('Bakgrund', dock.background),
 			level('Blómur', dock.flowers)
 		);
 		dock.animal = volumeSelect();
 		dock.landscape = volumeSelect();
-		dock.cues = h.button({ className: 'button', 'aria-pressed': false }, 'Ljóðmerki');
-		dock.mute = h.button({ className: 'button' }, 'Sløkk ljóðið');
+		dock.cues = h.button(
+			{ className: BS.dom.litClass(on.cues), 'aria-pressed': on.cues },
+			'Ljóðmerki'
+		);
+		dock.mute = h.button({ className: 'button' }, function () {
+			return on.muted.val ? 'Tendra ljóðið' : 'Sløkk ljóðið';
+		});
 		dock.mixer = h.div(
-			{ className: 'demo-panel', id: 'demo-mix', hidden: true },
+			{
+				className: 'demo-panel',
+				id: 'demo-mix',
+				hidden: function () {
+					return !on.sound.val;
+				}
+			},
 			level('Dýr', dock.animal),
 			level('Umhvørvi', dock.landscape),
 			dock.cues,
@@ -193,31 +304,25 @@
 		 * docs/scene-animation.md).
 		 *
 		 * @param {HTMLElement} root
-		 * @param {{ scene?: string, total?: string, time?: string, background?:string, flowers?:string }} at
+		 * @param {DemoParams} at
 		 *   The frame the address names. With a time the trip opens paused
 		 *   there, and without one it plays from the beginning.
 		 */
 		render: function (root, at) {
 			var scope = BS.createScope();
-			var dock = controls();
+			var stored = BS.storage.read(storageKey);
+			var dock = controls(stored);
+			var on = dock.on;
+			var playing = dock.playing;
+			var choosing = dock.choosing;
 			var position = 0;
 			// Where a reload opens: the last time the trip stood still.
 			var paused = 0;
-			var playing = false;
+
 			/** @type {number | undefined} */
 			var until;
-			// The switches of the dock. sound is the open panel.
-			/** @type {Object<string, boolean>} */
-			var on = { guides: false, cues: false, muted: false, sound: false };
-			var stored = BS.storage.read(storageKey);
-			var choosing = false;
 			var dragging = false;
-			/** @type {number | undefined} */
-			var addressTimer;
-			// The arrival, each step and bedtime, in order. A stretch with a
-			// label is a step.
-			/** @type {{ from: number, to: number, label: string }[]} */
-			var stretches = [];
+			var scheduleAddress = scope.timer(writeAddress);
 
 			if (at.scene !== undefined) pick(dock.scene, at.scene);
 			if (at.background !== undefined) pick(dock.background, at.background);
@@ -225,9 +330,6 @@
 			if (at.total !== undefined) pick(dock.total, at.total);
 			levels.forEach(function (name) {
 				if (typeof stored[name] === 'string') pick(dock[name], stored[name]);
-			});
-			Object.keys(on).forEach(function (name) {
-				on[name] = stored[name] === true;
 			});
 			var scene = create();
 
@@ -257,7 +359,7 @@
 				mix();
 				dock.length.textContent = clock(timeline.duration);
 
-				stretches = [{ from: 0, to: timeline.start(0), label: '' }];
+				var stretches = [{ from: 0, to: timeline.start(0), label: '' }];
 				for (var i = 0; i < total; i += 1) {
 					stretches.push({
 						from: timeline.start(i),
@@ -267,37 +369,29 @@
 				}
 				stretches.push({ from: timeline.bedtime, to: timeline.duration, label: '' });
 
-				BS.dom.clear(dock.steps);
-				while (dock.beat.options.length > 1) dock.beat.remove(1);
-				addMoment('Byrjan', 0);
+				dock.stretches.val = stretches;
+				var moments = [{ id: 'start', label: 'Byrjan', time: 0 }];
 				stretches.forEach(function (stretch) {
-					var step = h.span(
-						{ className: 'demo-step' },
-						h.span({ className: 'demo-step-number' }, stretch.label)
-					);
-					step.style.flexGrow = String(stretch.to - stretch.from);
-					dock.steps.appendChild(step);
 					if (!stretch.label) return;
-					scene.beats.forEach(function (beat) {
-						addMoment(stretch.label + ' · ' + beat.label, stretch.from + beat.time);
+					scene.beats.forEach(function (beat, index) {
+						moments.push({
+							id: stretch.label + '/' + index,
+							label: stretch.label + ' · ' + beat.label,
+							time: stretch.from + beat.time
+						});
 					});
 				});
-				addMoment('Sovnar', timeline.bedtime);
-				addMoment('Sovnað', timeline.duration);
-
+				moments.push(
+					{ id: 'bedtime', label: 'Sovnar', time: timeline.bedtime },
+					{ id: 'end', label: 'Sovnað', time: timeline.duration }
+				);
+				dock.moments.val = moments;
 				BS.dom.clear(dock.markers);
 				showMarkers();
 			}
 
-			/** @param {string} label @param {number} time */
-			function addMoment(label, time) {
-				dock.beat.appendChild(h.option({ value: String(time) }, label));
-			}
-
 			function showMarkers() {
-				BS.dom.setLit(dock.cues, on.cues);
-				dock.markers.hidden = !on.cues;
-				if (!on.cues || dock.markers.firstChild) return;
+				if (!on.cues.val || dock.markers.firstChild) return;
 				scene.cueTimes().forEach(function (time) {
 					var mark = h.span({ className: 'demo-cue' });
 					mark.style.left = (100 * time) / scene.timeline.duration + '%';
@@ -307,22 +401,13 @@
 
 			// Playing, stopping and moving in time.
 
-			/** @param {boolean} active */
-			function setPlaying(active) {
-				playing = active;
-				dock.pause.hidden = !active;
-				dock.play.hidden = active;
-				dock.toggle.title = active ? 'Steðga' : 'Spæl';
-				dock.toggle.setAttribute('aria-label', dock.toggle.title);
-			}
-
 			/** @param {number} time */
 			function update(time) {
 				var duration = scene.timeline.duration;
 				var progress = time / duration;
 				// The time readout only needs millisecond precision when paused.
 				if (
-					!playing ||
+					!playing.val ||
 					Math.floor(position / 100) !== Math.floor(time / 100) ||
 					time === duration ||
 					time === until
@@ -332,7 +417,7 @@
 				position = time;
 				dock.progress.style.transform = 'scaleX(' + progress + ')';
 				dock.head.style.transform = 'translateX(' + 100 * progress + '%)';
-				if (time === duration || time === until) setPlaying(false);
+				if (time === duration || time === until) playing.val = false;
 			}
 
 			/** @param {number} time @param {number=} end */
@@ -340,14 +425,14 @@
 				until = end;
 				dock.beat.value = '';
 				dock.current.textContent = clock(time);
-				setPlaying(true);
+				playing.val = true;
 				scene.playFrom(time, Number(dock.speed.value), update, until);
 			}
 
 			/** @param {number} time */
 			function seek(time) {
 				time = Math.max(0, Math.min(scene.timeline.duration, time));
-				setPlaying(false);
+				playing.val = false;
 				scene.seek(time);
 				update(time);
 				paused = time;
@@ -361,18 +446,19 @@
 			 * paused time. A reload after changing a drawing returns to it.
 			 */
 			function remember() {
-				window.clearTimeout(addressTimer);
-				addressTimer = window.setTimeout(function () {
-					/** @type {Params} */
-					var frame = {
-						scene: dock.scene.value,
-						total: dock.total.value,
-						time: String(Math.round(paused))
-					};
-					if (dock.background.selectedIndex) frame.background = dock.background.value;
-					if (dock.flowers.selectedIndex) frame.flowers = dock.flowers.value;
-					BS.router.go('demo', frame, { replace: true, render: false });
-				}, addressMs);
+				scheduleAddress(addressMs);
+			}
+
+			function writeAddress() {
+				/** @type {DemoParams} */
+				var frame = {
+					scene: dock.scene.value,
+					total: dock.total.value,
+					time: String(Math.round(paused))
+				};
+				if (dock.background.selectedIndex) frame.background = dock.background.value;
+				if (dock.flowers.selectedIndex) frame.flowers = dock.flowers.value;
+				BS.router.go('demo', frame, { replace: true, render: false });
 			}
 
 			/**
@@ -384,21 +470,16 @@
 				levels.forEach(function (name) {
 					settings[name] = dock[name].value;
 				});
-				Object.keys(on).forEach(function (name) {
-					settings[name] = on[name];
-				});
+				settings.guides = on.guides.val;
+				settings.sound = on.sound.val;
+				settings.cues = on.cues.val;
+				settings.muted = on.muted.val;
 				BS.storage.write(storageKey, settings);
 			}
 
-			/**
-			 * Turns a switch of the dock on or off.
-			 *
-			 * @param {string} name
-			 * @param {() => void} show
-			 */
-			function flip(name, show) {
-				on[name] = !on[name];
-				show();
+			/** @param {State<boolean>} flag */
+			function flip(flag) {
+				flag.val = !flag.val;
 				save();
 			}
 
@@ -417,13 +498,13 @@
 			// Switch just the scenery at the same point in the action.
 			dock.background.onchange = dock.flowers.onchange = function () {
 				rebuild();
-				if (playing) {
+				if (playing.val) {
 					play(position, until);
 					remember();
 				} else seek(position);
 			};
 			dock.toggle.onclick = function () {
-				if (playing) seek(position);
+				if (playing.val) seek(position);
 				else play(position === scene.timeline.duration ? 0 : position);
 			};
 			dock.previous.onclick = function () {
@@ -433,6 +514,7 @@
 				seek(position + frameMs);
 			};
 			dock.repeat.onclick = function () {
+				var stretches = dock.stretches.val;
 				var stretch = stretches[0];
 				stretches.forEach(function (next) {
 					if (position >= next.from) stretch = next;
@@ -444,19 +526,12 @@
 				if (dock.beat.value !== '') seek(Number(dock.beat.value));
 			};
 			dock.speed.onchange = function () {
-				if (playing) play(position, until);
+				if (playing.val) play(position, until);
 				save();
 			};
 
 			// The timeline. OK enters and leaves it, so that the arrows can
 			// also navigate the TV.
-
-			/** @param {boolean} active */
-			function choose(active) {
-				choosing = active;
-				BS.dom.setLit(dock.track, active);
-				dock.hint.hidden = !active;
-			}
 
 			/** @param {number} x */
 			function scrub(x) {
@@ -468,17 +543,17 @@
 			dock.track.onclick = function (event) {
 				// A click without a pointer is OK or Enter.
 				if (!event.detail) {
-					if (!choosing) seek(position);
-					choose(!choosing);
+					if (!choosing.val) seek(position);
+					choosing.val = !choosing.val;
 				}
 			};
 			dock.track.onblur = function () {
-				choose(false);
+				choosing.val = false;
 			};
 
 			/** @param {KeyboardEvent} event */
 			dock.track.onkeydown = function (event) {
-				if (!choosing) return;
+				if (!choosing.val) return;
 				if (event.keyCode === 37 || event.keyCode === 39) {
 					event.preventDefault();
 					seek(position + (event.keyCode === 37 ? -1000 : 1000));
@@ -514,56 +589,44 @@
 			// Looking closer and listening.
 
 			function showGuides() {
-				BS.dom.setLit(dock.guides, on.guides);
-				scene.guides(on.guides);
+				scene.guides(on.guides.val);
 			}
 
 			function mix() {
 				scene.mix(
-					on.muted ? 0 : Number(dock.animal.value),
-					on.muted ? 0 : Number(dock.landscape.value)
+					on.muted.val ? 0 : Number(dock.animal.value),
+					on.muted.val ? 0 : Number(dock.landscape.value)
 				);
-				dock.mute.textContent = on.muted ? 'Tendra ljóðið' : 'Sløkk ljóðið';
-				dock.sound.textContent = on.muted ? 'Einki ljóð' : 'Ljóð';
 			}
 
-			function showMixer() {
-				dock.mixer.hidden = !on.sound;
-				dock.sound.classList.toggle('button-lit', on.sound);
-				dock.sound.setAttribute('aria-expanded', String(on.sound));
-			}
-
-			/** @param {boolean} open */
-			function showScenery(open) {
-				dock.choices.hidden = !open;
-				dock.scenery.classList.toggle('button-lit', open);
-				dock.scenery.setAttribute('aria-expanded', String(open));
-			}
 			dock.scenery.onclick = function () {
-				showScenery(!!dock.choices.hidden);
+				dock.sceneryOpen.val = !dock.sceneryOpen.val;
 			};
 			dock.guides.onclick = function () {
-				flip('guides', showGuides);
+				flip(on.guides);
+				showGuides();
 			};
 			dock.cues.onclick = function () {
-				flip('cues', showMarkers);
+				flip(on.cues);
+				showMarkers();
 			};
 			dock.mute.onclick = function () {
-				flip('muted', mix);
+				flip(on.muted);
+				mix();
 			};
 			dock.sound.onclick = function () {
-				flip('sound', showMixer);
+				flip(on.sound);
 			};
 			// The panel stays open while its sound is tried out. A keyboard
 			// can also close it from inside.
 			/** @param {KeyboardEvent} event */
 			dock.element.onkeydown = function (event) {
 				if (event.keyCode !== 27) return;
-				if (!dock.choices.hidden) {
-					showScenery(false);
+				if (dock.sceneryOpen.val) {
+					dock.sceneryOpen.val = false;
 					dock.scenery.focus();
-				} else if (on.sound) {
-					flip('sound', showMixer);
+				} else if (on.sound.val) {
+					flip(on.sound);
 					dock.sound.focus();
 				}
 			};
@@ -579,14 +642,13 @@
 			BS.dom.setTitle('Á ferð');
 			root.appendChild(dock.element);
 			dock.toggle.focus();
-			showMixer();
+
 			mount();
 			if (at.time === undefined) play(0);
 			else seek(Number(at.time) || 0);
 
 			scope.cleanup(function () {
 				scene.destroy();
-				window.clearTimeout(addressTimer);
 			});
 			return scope.destroy;
 		}

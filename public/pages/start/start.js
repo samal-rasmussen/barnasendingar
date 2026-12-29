@@ -129,13 +129,13 @@
 		}
 		var limitSelect = BS.components.limitSelect({
 			choices: choices,
+			selected: selected,
 			onPreview: preview,
 			onChange: function (limit) {
 				// Taps and some TV pointers can activate without first focusing.
 				preview(limit);
 				if (BS.input.current() === 'touch') {
 					showPlayButton();
-					limitSelect.setValue(limit);
 				} else {
 					play();
 				}
@@ -145,7 +145,7 @@
 		BS.pages.show.rememberEpisode(show, episode);
 		BS.dom.setTitle(episode.title, show.title);
 		var back = h.iconButton('back', 'Aftur', function () {
-			BS.router.back('show', { show: show.title });
+			BS.router.back('show', { show: show.id });
 		});
 		var summary = h.div(
 			{ className: 'start-summary' },

@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { loadRuntime, plain } from './runtime.ts';
+import { loadRuntime, plain, storyScripts } from './runtime.ts';
 
 const minuteMs = 60 * 1000;
 const hourMs = 60 * minuteMs;
@@ -30,7 +30,6 @@ function ep(durationSec?: number) {
 		id: String(lastKey),
 		mediaId: String(lastKey),
 		title: `Partur ${lastKey}`,
-		sortKey: String(lastKey),
 		durationSec
 	};
 }
@@ -45,18 +44,28 @@ function setup(settings?: object, storage: object = fakeStorage()) {
 	const events: string[] = [];
 	const context: Record<string, string> = {};
 	const clock = { now: 1_798_380_000_000 };
-	const { limit } = loadRuntime(['core/data.js', 'core/storage.js', 'core/limit.js'], {
-		localStorage: storage,
-		// The module already asks for the time while it loads.
-		Date: { now: () => clock.now },
-		BS: {
-			errors: {
-				report: (message: string) => void errors.push(message),
-				note: (text: string) => void events.push(text),
-				setContext: (name: string, value: string) => void (context[name] = value)
+	const { limit } = loadRuntime(
+		[
+			'core/state.js',
+			'core/data.js',
+			'core/storage.js',
+			'core/trip-rules.js',
+			'core/limit.js',
+			...storyScripts
+		],
+		{
+			localStorage: storage,
+			// The module already asks for the time while it loads.
+			Date: { now: () => clock.now },
+			BS: {
+				errors: {
+					report: (message: string) => void errors.push(message),
+					note: (text: string) => void events.push(text),
+					setContext: (name: string, value: string) => void (context[name] = value)
+				}
 			}
 		}
-	}).BS;
+	).BS;
 	limit.now = () => clock.now;
 	// The first scene of those a trip can get.
 	limit.random = () => 0;
@@ -346,7 +355,7 @@ test('preview includes only consecutive playable episodes and estimates unknown 
 	assert.equal(limit.preview(unknown, unknown.episodes[0], minutes(30)).episodes.length, 3);
 	show.episodes[2].mediaId = '';
 	assert.equal(limit.preview(show, first, episodes(6)).episodes.length, 2);
-	assert.equal(limit.hasTrip(), false);
+	assert.equal(limit.getTrip(), null);
 });
 
 test('a saved plan survives a reload, inserted episodes and skipped playback time', () => {
@@ -428,18 +437,19 @@ test('with nothing set, nothing is limited or stored', () => {
 	assert.equal(context.limit, 'off');
 });
 
-test('hasTrip() from the first episode until the trip is cleared or the rest is over', () => {
+test('the settings view follows start, sleep, reset and the end of a rest', () => {
 	const { limit, clock, playWhole } = setup(episodes(1));
-	assert.equal(limit.hasTrip(), false);
+	const phases: string[] = [];
+	limit.view.subscribe(({ phase }: { phase: string }) => {
+		if (phase !== phases.at(-1)) phases.push(phase);
+	});
 	playWhole(600);
-	assert.equal(limit.hasTrip(), true);
 	limit.sleep();
-	assert.equal(limit.hasTrip(), true);
 	limit.reset();
-	assert.equal(limit.hasTrip(), false);
 	playWhole(600);
 	clock.now += 2 * hourMs + 1;
-	assert.equal(limit.hasTrip(), false);
+	assert.equal(limit.getTrip(), null);
+	assert.deepEqual(phases, ['ready', 'watching', 'asleep', 'ready', 'watching', 'ready']);
 });
 
 test('getTrip() gives the scene, the count and whether anything has played', () => {
@@ -537,7 +547,7 @@ test('each trip gets a random scene, never the same twice in a row', () => {
 test('the shore and flowers are drawn separately and stay through reload and sleep', () => {
 	const storage = fakeStorage();
 	const { limit, playWhole } = setup(episodes(2), storage);
-	const draws = [0.5, 0.99, 0.27];
+	const draws = [0.9, 0.99, 0.27];
 	limit.random = () => draws.shift() ?? 0;
 	playWhole(600);
 	const first = limit.getTrip();
@@ -697,4 +707,62 @@ test('survives broken or unavailable storage, as if no limit were set', () => {
 		'Could not read limit from storage.',
 		'Could not save limit to storage.'
 	]);
+});
+
+test('the trip rules can replay a queue without storage, a clock or changes to earlier snapshots', () => {
+	const { tripRules: rules } = loadRuntime(['core/trip-rules.js']).BS;
+	const ready = episodes(2);
+	const playing = rules.transition(ready, { type: 'start', queue: ['1', '2'] }, 1000);
+	const first = rules.transition(playing, { type: 'ended', duration: 10 }, 11000);
+	const asleep = rules.transition(first, { type: 'sleep' }, 12000);
+	assert.deepEqual([none(), ready, playing, asleep].map(rules.phase), [
+		'off',
+		'ready',
+		'watching',
+		'asleep'
+	]);
+	assert.deepEqual(plain(playing.trip.queue), ['1', '2']);
+	assert.deepEqual(plain(first.trip.queue), ['2']);
+	assert.equal(asleep.trip.queue, undefined);
+	assert.deepEqual(
+		plain(rules.transition(playing, { type: 'ended', duration: 10 }, 11000)),
+		plain(first)
+	);
+});
+
+test('progress and autoplay share one storage read and failed settings stay out of the view', () => {
+	const storage = fakeStorage();
+	let reads = 0;
+	const read = storage.getItem;
+	storage.getItem = (key) => {
+		reads++;
+		return read(key);
+	};
+	const { limit, watch } = setup(episodes(2), storage);
+	const show = { episodes: [ep(10), ep(10)] };
+	limit.started(show.episodes[0], show);
+	for (let i = 0; i < 40; i++) watch(0.25);
+	limit.ended(10);
+	assert.equal(limit.nextEpisode(show, show.episodes[0]), show.episodes[1]);
+	assert.equal(reads, 1);
+	storage.setItem = () => {
+		throw new Error('full');
+	};
+	limit.setSettings(none());
+	assert.deepEqual(plain(limit.view.val), { settings: episodes(2), phase: 'watching' });
+});
+
+test('the next successful save includes progress from a failed checkpoint', () => {
+	const storage = fakeStorage();
+	const { limit, watch } = setup(minutes(15), storage);
+	limit.started(ep(600));
+	const write = storage.setItem;
+	storage.setItem = () => {
+		throw new Error('full');
+	};
+	watch(10);
+	storage.setItem = write;
+	watch(2);
+	limit.left(0.02);
+	assert.equal(JSON.parse(storage.items.get('limit')!).trip.playedSeconds, 12);
 });

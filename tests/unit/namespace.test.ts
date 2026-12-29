@@ -28,7 +28,7 @@ for (const [project, extension] of [
 			`
 			${component}
 			var tile = component.components.tile({title:'A', image:'a.png', onActivate:function() {}});
-			tile.setWatched(true);
+			tile.focus();
 			var h = component.html;
 			var image = h.img({alt: '', src: 'a.png'});
 			image.src = 'b.png';
@@ -39,10 +39,13 @@ for (const [project, extension] of [
 			h.div(component.each(rows, function (row) { return row.id; }, function (row) {
 				return h.button(function () { return row.val.title; });
 			}));
-			window.BS.data.getShow('A');
-			tile.setWatched('yes');
+			var show = window.BS.data.getShows()[0];
+			var episode = show.episodes[0];
+			window.BS.router.go('episode', {show:show.id,id:episode.id});
+			window.BS.data.getShow(show.id);
+			component.components.tile({title:'A', image:'a.png', watched: component.state('yes'), onActivate:function(){}});
 			component.components.tile({title:'A', image:'a.png'});
-			window.BS.data.getShow('A').episodes;
+			window.BS.data.getShow(show.id).episodes;
 			component.data.getShows();
 			component.components.tile = function () { return { element: document.createElement('button') }; };
 			h.imgae();
@@ -56,6 +59,12 @@ for (const [project, extension] of [
 			h.button({hidden: function () { return 'yes'; }});
 			component.each(rows, function (row) { return row.missing; }, function () { return h.li(); });
 			component.each(rows, function (row) { return row.id; }, function (row) { return h.li(row.val.typo); });
+			window.BS.router.go('episod');
+			window.BS.router.go('episode',{show:show.id});
+			window.BS.router.href('show',{show:show.title});
+			window.BS.router.back('show',{show:episode.id});
+			window.BS.router.go('demo',{speed:'2'});
+			window.BS.data.playlistUrl(episode.id);
 		`
 		);
 		writeFileSync(
@@ -78,7 +87,7 @@ for (const [project, extension] of [
 		);
 		assert.ifError(result.error);
 		const diagnostics = result.stdout.split('\n').filter((line) => line.includes('error TS'));
-		assert.equal(diagnostics.length, 16, result.stdout + result.stderr);
+		assert.equal(diagnostics.length, 22, result.stdout + result.stderr);
 		assert.match(diagnostics[0], /boolean/);
 		assert.match(diagnostics[1], /onActivate/);
 		assert.match(diagnostics[2], /possibly 'undefined'/);
@@ -95,5 +104,11 @@ for (const [project, extension] of [
 		assert.match(diagnostics[13], /hidden.*"yes"/);
 		assert.match(diagnostics[14], /missing/);
 		assert.match(diagnostics[15], /typo/);
+		assert.match(diagnostics[16], /episod/);
+		assert.match(diagnostics[17], /episode/);
+		assert.match(diagnostics[18], /string/);
+		assert.match(diagnostics[19], /EpisodeId/);
+		assert.match(diagnostics[20], /speed/);
+		assert.match(diagnostics[21], /MediaId/);
 	});
 }

@@ -267,3 +267,25 @@ test('replaying a step plays just that step, and again from its start', async ({
 	await button('Vís stigið aftur').press('Enter');
 	await expect(scene(page).getByRole('img')).toHaveAccessibleName('Lambið · 1 av 3');
 });
+
+test('changing story and count retains shared timeline nodes and updates their timing', async ({
+	page
+}) => {
+	await page.goto('/#/demo?scene=puffin&total=3&time=0');
+	const step = page.locator('.demo-step').nth(1);
+	const moment = page.getByLabel('Vel løtu').locator('option').nth(2);
+	const before = await moment.getAttribute('value');
+	await step.evaluate((node) => {
+		window.testFirstStep = node;
+	});
+	await moment.evaluate((node) => {
+		window.testFirstBeat = node;
+	});
+	await page.getByLabel('Søga').selectOption('lamb');
+	await page.getByLabel('Partar').selectOption('1');
+	await expect(page.locator('.demo-step')).toHaveCount(3);
+	await expect(moment).toHaveText('1 · Setur av');
+	expect(await moment.getAttribute('value')).not.toBe(before);
+	expect(await moment.evaluate((node) => node === window.testFirstBeat)).toBe(true);
+	expect(await step.evaluate((node) => node === window.testFirstStep)).toBe(true);
+});

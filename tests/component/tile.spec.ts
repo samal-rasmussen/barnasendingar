@@ -9,11 +9,12 @@ async function mountTile(page: Page, watched: boolean, durationSec?: number) {
 	await page.evaluate(
 		({ watched, durationSec }) => {
 			window.testActivations = 0;
+			window.testWatched = window.BS.state(watched);
 			window.testTile = window.BS.components.tile({
 				title: 'Alfa og Beta',
 				image: '/favicon.png',
 				durationSec,
-				watched,
+				watched: window.testWatched,
 				onActivate: () => {
 					window.testActivations += 1;
 				}
@@ -37,14 +38,16 @@ test('is a button named by its title, with a decorative image', async ({ page })
 	await expect(page.locator('.tile-length')).toBeHidden();
 });
 
-test('shows the "Sæð" marker when watched, and setWatched toggles it', async ({ page }) => {
+test('shows the "Sæð" marker when watched, and follows changes to the watch state', async ({
+	page
+}) => {
 	await mountTile(page, true);
 	await expect(marker(page)).toBeVisible();
 
-	await page.evaluate(() => window.testTile.setWatched(false));
+	await page.evaluate(() => (window.testWatched.val = false));
 	await expect(marker(page)).toBeHidden();
 
-	await page.evaluate(() => window.testTile.setWatched(true));
+	await page.evaluate(() => (window.testWatched.val = true));
 	await expect(marker(page)).toBeVisible();
 });
 

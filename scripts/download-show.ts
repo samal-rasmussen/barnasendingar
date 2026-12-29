@@ -17,10 +17,6 @@ interface DownloadOptions {
 	format: string;
 }
 
-function findShow(showTitle: string): Show | undefined {
-	return shows.find((show) => show.title === showTitle);
-}
-
 function errorMessage(error: unknown): string {
 	return error instanceof Error ? error.message : String(error);
 }
@@ -113,7 +109,7 @@ function promptShowSelection(): Promise<Show> {
 	return new Promise((resolve) => {
 		console.log('\n📺 Available shows:');
 		shows.forEach((show, index) => {
-			console.log(`  ${index + 1}. ${show.title}`);
+			console.log(`  ${index + 1}. ${show.title} (${show.id})`);
 		});
 
 		const promptUser = () => {
@@ -141,25 +137,19 @@ function promptShowSelection(): Promise<Show> {
 					return;
 				}
 
-				// Try to match by title (case-insensitive, partial match)
-				const matchedShow = shows.find(
-					(show) => show.title.toLowerCase() === trimmed.toLowerCase()
-				);
-
-				if (matchedShow) {
+				const query = trimmed.toLowerCase();
+				const exact = shows.filter((show) => show.title.toLowerCase() === query);
+				const matches = exact.length
+					? exact
+					: shows.filter((show) => show.title.toLowerCase().includes(query));
+				if (matches.length === 1) {
 					rl.close();
-					resolve(matchedShow);
+					resolve(matches[0]);
 					return;
 				}
-
-				// Try partial match
-				const partialMatch = shows.find((show) =>
-					show.title.toLowerCase().includes(trimmed.toLowerCase())
-				);
-
-				if (partialMatch) {
-					rl.close();
-					resolve(partialMatch);
+				if (matches.length > 1) {
+					console.log('Several shows match. Choose one by number.');
+					promptUser();
 					return;
 				}
 
@@ -264,26 +254,24 @@ function downloadWithYtDlp(
 }
 
 async function downloadShow(
-	showTitle: string,
+	show: Show,
 	options: DownloadOptions = {
 		outputDir: './downloads',
 		format: 'best'
 	}
 ): Promise<void> {
-	const show = findShow(showTitle);
-
-	if (!show) {
-		console.error(`❌ Show "${showTitle}" not found.`);
-		console.log('Available shows:');
-		shows.forEach((s) => console.log(`  - ${s.title}`));
-		process.exit(1);
-	}
-
 	console.log(`📺 Found show: ${show.title}`);
 	console.log(`📊 Total episodes: ${show.episodes.length}`);
 
 	// Create output directory for this show
-	const showDir = join(options.outputDir, sanitizeFilename(show.title));
+	const folder = sanitizeFilename(show.title);
+	const sharedName = shows.some(
+		(other) => other.id !== show.id && sanitizeFilename(other.title) === folder
+	);
+	const showDir = join(
+		options.outputDir,
+		sharedName ? folder + '_' + sanitizeFilename(show.id) : folder
+	);
 	if (!existsSync(showDir)) {
 		mkdirSync(showDir, { recursive: true });
 	}
@@ -294,7 +282,7 @@ async function downloadShow(
 	const episodesWithMediaId = show.episodes.filter((episode) => episode.mediaId);
 
 	if (episodesWithMediaId.length === 0) {
-		console.error(`❌ No episodes with mediaId found for show "${showTitle}"`);
+		console.error(`❌ No episodes with mediaId found for show "${show.title}"`);
 		process.exit(1);
 	}
 
@@ -404,7 +392,7 @@ async function main() {
 	}
 
 	try {
-		await downloadShow(show.title, options);
+		await downloadShow(show, options);
 	} catch (error) {
 		console.error(`❌ Download failed: ${errorMessage(error)}`);
 		process.exit(1);

@@ -1,18 +1,10 @@
 // @ts-check
-
 /**
- * Every choice of how much may play in one sitting, as buttons, with the
- * current one lit. A press only calls onChange: the page decides what it
- * does, and calls setValue if another button should be lit. With onPreview,
- * moving focus also lights the option and reports it without committing.
- *
+ * The page owns the selection. On the start screen focus previews a choice.
+ * On the parents page the selection follows the saved settings.
  * @callback LimitSelectFactory
- * @param {{choices: LimitChoices, onChange: (limit: LimitChoice) => void, onPreview?: (limit: LimitChoice) => void}} options
- * @returns {{
- *   element: HTMLElement,
- *   setValue: (limit: LimitChoice) => void,
- *   focus: () => void
- * }} focus() focuses the lit button, or the first one if none is lit
+ * @param {{choices: LimitChoices, selected:Readable<LimitChoice>, onChange: (limit: LimitChoice) => void, onPreview?: (limit: LimitChoice) => void}} options
+ * @returns {{element:HTMLElement,focus:()=>void}}
  */
 (function (window) {
 	'use strict';
@@ -22,82 +14,68 @@
 	var h = BS.html;
 
 	BS.components.limitSelect = function (options) {
-		/** @type {Array<{unit: LimitChoice['unit'], amount: number, element: HTMLButtonElement}>} */
+		/** @type {Array<{lit:Readable<boolean>, button:HTMLButtonElement}>} */
 		var choices = [];
-		/** @type {?HTMLButtonElement} */
-		var lit = null;
 
-		/**
-		 * @param {LimitChoice['unit']} unit
-		 * @param {number} amount
-		 * @param {HTMLButtonElement} element
-		 */
-		function addChoice(unit, amount, element) {
+		/** @param {LimitChoice} choice */
+		function option(choice) {
+			var lit = BS.derive(function () {
+				var current = options.selected.val;
+				return current.unit === choice.unit && current.amount === choice.amount;
+			});
+			var none = choice.unit === 'none';
+			var button = h.button(
+				{
+					className: BS.dom.litClass(lit, none ? 'button' : 'button limit-select-option'),
+					'aria-pressed': lit,
+					onclick: function () {
+						options.onChange(choice);
+					}
+				},
+				none ? 'Einki mark' : choice.amount
+			);
 			if (options.onPreview) {
-				element.onfocus = function () {
-					var choice = { unit: unit, amount: amount };
-					setValue(choice);
+				button.onfocus = function () {
 					if (options.onPreview) options.onPreview(choice);
 				};
-				element.onmousemove = function () {
-					if (BS.input.current() === 'mouse') element.focus();
+				button.onmousemove = function () {
+					if (BS.input.current() === 'mouse') button.focus();
 				};
 			}
-			element.onclick = function () {
-				options.onChange({ unit: unit, amount: amount });
-			};
-			choices.push({ unit: unit, amount: amount, element: element });
+			choices.push({ lit: lit, button: button });
+			return button;
 		}
 
-		/**
-		 * @param {LimitChoice['unit']} unit
-		 * @param {number[]} amounts
-		 * @param {string} label
-		 */
+		/** @param {LimitChoice['unit']} unit @param {number[]} amounts @param {string} label */
 		function row(unit, amounts, label) {
-			var buttons = amounts.map(function (amount) {
-				var button = h.button({ className: 'button limit-select-option' }, amount);
-				addChoice(unit, amount, button);
-				return button;
-			});
 			return h.div(
 				{ className: 'limit-select-row', role: 'group', 'aria-label': label },
 				h.div({ className: 'limit-select-label', 'aria-hidden': true }, label),
-				h.div({ className: 'limit-select-options' }, buttons)
+				h.div(
+					{ className: 'limit-select-options' },
+					amounts.map(function (amount) {
+						return option({ unit: unit, amount: amount });
+					})
+				)
 			);
 		}
 
-		/**
-		 * @param {LimitChoice} limit
-		 */
-		function setValue(limit) {
-			lit = null;
-			choices.forEach(function (choice) {
-				var isLit =
-					choice.unit === limit.unit && (limit.unit === 'none' || choice.amount === limit.amount);
-				BS.dom.setLit(choice.element, isLit);
-				if (isLit) {
-					lit = choice.element;
-				}
-			});
-		}
-
-		var none = h.button({ className: 'button' }, 'Einki mark');
-		var element = h.div(
-			{ className: 'limit-select' },
-			h.h2({ className: 'limit-select-question' }, 'Hvussu nógv í senn?'),
-			row('episodes', options.choices.episodes, 'Partar'),
-			options.choices.minutes.length ? row('minutes', options.choices.minutes, 'Minuttir') : null,
-			none
-		);
-		addChoice('none', 0, none);
-		setValue(options.choices.initial);
-
 		return {
-			element: element,
-			setValue: setValue,
+			element: h.div(
+				{ className: 'limit-select' },
+				h.h2({ className: 'limit-select-question' }, 'Hvussu nógv í senn?'),
+				row('episodes', options.choices.episodes, 'Partar'),
+				options.choices.minutes.length ? row('minutes', options.choices.minutes, 'Minuttir') : null,
+				option({ unit: 'none', amount: 0 })
+			),
 			focus: function () {
-				(lit || choices[0].element).focus();
+				for (var i = 0; i < choices.length; i++) {
+					if (choices[i].lit.val) {
+						choices[i].button.focus();
+						return;
+					}
+				}
+				choices[0].button.focus();
 			}
 		};
 	};

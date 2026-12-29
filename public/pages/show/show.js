@@ -11,7 +11,7 @@
 	// The episode that was open last, so coming back focuses its tile. The
 	// episode page sets it, which also covers moving on to the next episode
 	// and opening an episode by its address.
-	/** @type {?{show: string, id: string}} */
+	/** @type {?{show: ShowId, id: EpisodeId}} */
 	var lastEpisode = null;
 
 	/**
@@ -21,7 +21,7 @@
 	 * @param {Episode} episode
 	 */
 	page.rememberEpisode = function (show, episode) {
-		lastEpisode = { show: show.title, id: episode.id };
+		lastEpisode = { show: show.id, id: episode.id };
 	};
 
 	/**
@@ -44,9 +44,6 @@
 		// Updates the tiles in place, so focus stays on the button.
 		clear.onclick = function () {
 			BS.watched.clearWatched(show);
-			tiles.forEach(function (tile) {
-				tile.setWatched(false);
-			});
 		};
 
 		root.appendChild(h.h1(show.title));
@@ -67,7 +64,7 @@
 		var episodes = show.episodes;
 		var i;
 
-		if (lastEpisode && lastEpisode.show === show.title) {
+		if (lastEpisode && lastEpisode.show === show.id) {
 			for (i = 0; i < episodes.length; i += 1) {
 				if (episodes[i].id === lastEpisode.id) {
 					return i;
@@ -91,9 +88,11 @@
 			title: episode.title,
 			image: episode.img,
 			durationSec: episode.durationSec,
-			watched: BS.watched.isWatched(show, episode),
+			watched: BS.derive(function () {
+				return BS.watched.isWatched(show, episode);
+			}),
 			onActivate: function () {
-				BS.router.go('episode', { show: show.title, id: episode.id });
+				BS.router.go('episode', { show: show.id, id: episode.id });
 			}
 		});
 	}
