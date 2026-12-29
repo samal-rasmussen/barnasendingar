@@ -21,7 +21,7 @@ Check local species, breeds, buildings and smaller details against multiple real
 
 Open [the demo](http://localhost:4387/#/demo) while the app is awake. No limit is needed. A [paused lamb jump](http://localhost:4387/#/demo?scene=lamb&total=3&time=23662&background=3&flowers=4) illustrates what a link preserves. Time is milliseconds from the start of the whole trip. Without it, playback starts at the beginning. The dock’s speed, guides and mix stay on the device.
 
-**Vel løtu** jumps to a named moment. The frame buttons move by 1/60 second. **Hjálparlinjur** marks ground, pivots and contact points. OK on the timeline enters or leaves one-second arrow seeking. **Lendi** changes scenery in place. On narrow screens, **Meira** holds secondary controls so the toolbar stays on one line with Back on the far left.
+Left and Right move between visible controls, including open panels. **Vel løtu** jumps to a named moment. The frame buttons move by 1/60 second. **Hjálparlinjur** marks ground, pivots and contact points. OK on the timeline enters or leaves one-second arrow seeking. **Lendi** changes scenery in place. On narrow screens, **Meira** holds secondary controls so the toolbar stays on one line with Back on the far left.
 
 Episode presets stop at twelve, but a minute limit can include dozens of short songs. Above twelve the caption gives the exact count. A child who can’t read may need help until all the markers fit.
 

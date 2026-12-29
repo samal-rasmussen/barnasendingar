@@ -193,7 +193,7 @@
 			h.div(
 				{ className: 'episode' },
 				h.div(
-					{ className: 'episode-header' },
+					{ className: 'episode-header', onkeydown: BS.input.navigateToolbar },
 					back,
 					h.div({ className: 'episode-heading' }, h.h1(show.title), h.p(title)),
 					fullscreenButton,

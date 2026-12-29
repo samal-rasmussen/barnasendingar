@@ -9,9 +9,6 @@
 		padding: 0.35rem 0.4rem;
 	}
 }
-.quality-select .select {
-	min-height: 2.75rem;
-}
 @media (max-width: 600px) {
 	.quality-select {
 		padding: 0;

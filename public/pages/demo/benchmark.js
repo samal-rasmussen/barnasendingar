@@ -192,7 +192,7 @@
 		part.onchange = metric.onchange = show;
 		show();
 		var card = h.div(
-			{ className: 'demo-results' },
+			{ className: 'demo-results panel' },
 			h.div({ className: 'demo-result-bar' }, part, metric),
 			h.div(
 				{ className: 'demo-result demo-result-heading' },
@@ -226,7 +226,7 @@
 		var back = h.button({ className: 'button', onclick: close }, 'Steðga royndini');
 		var overlay = h.div(
 			{ className: 'demo-test' },
-			h.div({ className: 'demo-meter' }, counter, label, progress),
+			h.div({ className: 'demo-meter panel' }, counter, label, progress),
 			back
 		);
 		stage.appendChild(overlay);

@@ -9,7 +9,7 @@
 		render: function (root) {
 			var home = h.button(
 				{
-					className: 'button',
+					className: 'button button-primary',
 					onclick: function () {
 						BS.router.go('home');
 					}
@@ -19,7 +19,7 @@
 			BS.dom.setTitle('Ikki funnið');
 			root.appendChild(
 				h.div(
-					{ className: 'not-found' },
+					{ className: 'not-found panel' },
 					h.h1('Ikki funnið'),
 					h.p({ className: 'not-found-text' }, 'Sendingin ella parturin finst ikki.'),
 					home

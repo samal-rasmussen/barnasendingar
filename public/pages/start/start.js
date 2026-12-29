@@ -187,7 +187,7 @@
 				{ className: 'start-body' },
 				h.div({ className: 'start-choices' }, limitSelect.element),
 				h.section(
-					{ className: 'start-preview' },
+					{ className: 'start-preview panel' },
 					details,
 					h.div(
 						{ className: 'start-end' },

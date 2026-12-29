@@ -10,7 +10,8 @@
 		0 0 0 0.16rem #fff,
 		0 0 0 0.3rem #35657e;
 }
-[data-input='mouse'] .button:hover {
+[data-input='mouse'] .button:hover,
+[data-input='mouse'] .select:enabled:hover {
 	background: #ffe391;
 	color: #16374a;
 }
@@ -22,18 +23,29 @@
 [data-input='mouse'] .button-lit:hover {
 	text-decoration: underline;
 }
-.start-preview,
-.parents-panel,
-.not-found,
+.panel,
+[data-theme] .errors-overlay,
 .start-touch .start-summary {
 	background: white;
 	color: #16374a;
 }
-.start-preview,
-.parents-panel,
-.not-found {
+.panel {
 	border-radius: 1.3rem;
 	box-shadow: 0 0.22rem 0 rgba(8, 34, 47, 0.14);
+}
+.button:focus,
+.select:focus,
+.demo-track:focus,
+.themes-card:focus {
+	z-index: 1;
+	outline: 3px solid transparent;
+	box-shadow:
+		0 0 0 0.15rem #153748,
+		0 0 0 0.39rem #ffbb26;
+}
+[data-theme] .errors-info {
+	color: inherit;
+	font-weight: bold;
 }
 .start-note {
 	color: #88440a;
@@ -89,7 +101,7 @@
 [data-theme='hagi'] .tile:focus .tile-count {
 	color: inherit;
 }
-[data-theme='hagi'] .parents-panel .button {
+[data-theme='hagi'] .panel .button {
 	border: 2px solid #91a6b3;
 }
 @media (max-width: 1100px) {
@@ -173,10 +185,10 @@
 	background: #10192e url(/assets/themes/sky.svg) top center/100% auto no-repeat;
 }
 [data-theme='natt'] .button,
-[data-theme='natt'] .start-preview,
+[data-theme='natt'] .select,
 [data-theme='natt'] .start-touch .start-summary,
-[data-theme='natt'] .parents-panel,
-[data-theme='natt'] .not-found {
+[data-theme='natt'] .errors-overlay,
+[data-theme='natt'] .panel {
 	color: #f3faff;
 	background: #23344e;
 	box-shadow: inset 0 0 0 2px #3a506c;
@@ -191,14 +203,19 @@
 [data-theme='natt'] .start-note {
 	color: #ffdf90;
 }
-[data-input='mouse'] [data-theme='natt'] .button:hover {
+[data-input='mouse'] [data-theme='natt'] .button:hover,
+[data-input='mouse'] [data-theme='natt'] .select:enabled:hover {
 	background: #37506b;
 	color: white;
 }
+[data-input='mouse'] [data-theme='natt'] .button-primary:hover,
 [data-input='mouse'] [data-theme='natt'] .button-lit:hover {
 	background: #a4ffed;
 	color: #12283b;
 }
+[data-theme='natt'] .select:focus,
+[data-theme='natt'] .demo-track:focus,
+[data-theme='natt'] .themes-card:focus,
 [data-theme='natt'] .button:focus,
 [data-theme='natt'] .tile:focus {
 	box-shadow:
@@ -309,7 +326,7 @@
 [data-theme='sol'] .grid {
 	background: url(/assets/themes/pappir.svg) center top/100% auto no-repeat;
 }
-[data-theme='sol'] .header h1,
+[data-theme='sol'] h1,
 [data-theme='sol'] .tile-title,
 [data-theme='sol'] h2 {
 	font-family: Lilita, Arial, sans-serif;
@@ -341,16 +358,13 @@
 	width: 88%;
 }
 [data-theme='sol'] .button,
-[data-theme='sol'] .start-preview,
-[data-theme='sol'] .parents-panel,
-[data-theme='sol'] .not-found {
+[data-theme='sol'] .select,
+[data-theme='sol'] .errors-overlay,
+[data-theme='sol'] .panel {
 	color: #251c42;
 	border: 0.15rem solid #251c42;
 	border-radius: 0.65rem;
 	box-shadow: 0.16rem 0.19rem 0 #251c42;
-}
-[data-theme='sol'] .button-icon {
-	padding: 0.3rem;
 }
 [data-theme='sol'] .header-parents,
 [data-theme='sol'] .button-lit,
@@ -358,14 +372,19 @@
 	background: #4139b4;
 	color: white;
 }
-[data-input='mouse'] [data-theme='sol'] .button:hover {
+[data-input='mouse'] [data-theme='sol'] .button:hover,
+[data-input='mouse'] [data-theme='sol'] .select:enabled:hover {
 	background: #ffc73e;
 	color: #251c42;
 }
+[data-input='mouse'] [data-theme='sol'] .button-primary:hover,
 [data-input='mouse'] [data-theme='sol'] .button-lit:hover {
 	background: #29248b;
 	color: white;
 }
+[data-theme='sol'] .select:focus,
+[data-theme='sol'] .demo-track:focus,
+[data-theme='sol'] .themes-card:focus,
 [data-theme='sol'] .button:focus {
 	box-shadow:
 		0 0 0 0.15rem #fff,
@@ -500,36 +519,90 @@
 		font-size: 1.24rem;
 	}
 }
-/* Shared dark surfaces around video. */
-[data-input='mouse'] .select:hover {
-	border-color: white;
-}
-.select:focus,
+
+/* Only the picture stays dark. The toolbar and failure states use the
+   same controls and panels as the rest of the app. */
 .player-video:focus {
 	outline: 3px solid #ffce59;
 	outline-offset: -3px;
 }
-[data-theme='natt'] .select:focus,
 [data-theme='natt'] .player-video:focus {
 	outline-color: #87f9dc;
 }
-[data-theme='sol'] .select:focus,
 [data-theme='sol'] .player-video:focus {
 	outline-color: #c8b7ff;
 }
-[data-theme='natt'] .episode-header {
-	background: #10192e;
+[data-theme='natt'] .select {
+	border-color: #627e99;
 }
-[data-theme='sol'] .episode-header {
-	background: #251c42;
+[data-theme='sol'] .errors-overlay,
+[data-theme='sol'] .start-touch .start-summary {
+	background: #fff;
+	color: #251c42;
+	border-color: #251c42;
 }
-[data-theme='sol'] .episode .button:focus,
 [data-theme='sol'] .sleep .button:focus {
 	box-shadow:
 		0 0 0 0.17rem #251c42,
 		0 0 0 0.4rem #ffcb44;
 }
-[data-input='mouse'] [data-theme] .demo .button:hover {
-	border-color: #91d6f0;
-	box-shadow: 0 0 0 2px #91d6f0;
+.tile-picture,
+.start-picture {
+	background: #afe3f6 url(/assets/themes/hagi.svg) 76% center/cover no-repeat;
+}
+[data-theme='natt'] .tile-picture,
+[data-theme='natt'] .start-picture {
+	background: #23344e url(/assets/themes/natt.svg) center/28% auto no-repeat;
+}
+[data-theme='sol'] .tile-picture,
+[data-theme='sol'] .start-picture {
+	background: #fff0c9 url(/assets/themes/sol.svg) center/30% auto no-repeat;
+}
+[data-theme='sol'] .tile-watched {
+	background: #251c42;
+	border-radius: 0.45rem;
+}
+
+/* The timeline is a native button, with the same focus ring as the
+   transport. The progress colour also identifies the active theme. */
+.demo-progress,
+.demo-test-progress {
+	background: #17465b;
+}
+.demo-head:before {
+	background: #ffca44;
+}
+[data-theme='natt'] .demo-progress,
+[data-theme='natt'] .demo-test-progress,
+[data-theme='natt'] .demo-head:before {
+	background: #87f9dc;
+}
+[data-theme='natt'] .demo-step {
+	border-color: #10192e;
+}
+[data-theme='natt'] .demo-fps,
+[data-theme='natt'] .demo-result-heading {
+	color: #87f9dc;
+}
+[data-theme='sol'] .demo-progress,
+[data-theme='sol'] .demo-test-progress {
+	background: #4139b4;
+}
+[data-theme='sol'] .demo-head:before {
+	background: #ff9976;
+}
+[data-input='mouse'] .demo-track:hover .demo-head:before,
+.demo-track[aria-pressed='true'] .demo-head:before {
+	box-shadow: 0 0 0 3px currentColor;
+}
+@media (max-width: 1050px) {
+	.demo-tools {
+		background: #fff9ed;
+	}
+	[data-theme='natt'] .demo-tools {
+		background: #10192e;
+	}
+	[data-theme='sol'] .demo-tools {
+		background: #fff0c9;
+	}
 }

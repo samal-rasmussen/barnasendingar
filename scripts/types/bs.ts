@@ -249,6 +249,7 @@ export interface App {
 		current: () => InputMethod;
 		onChange: (listener: (method: InputMethod) => void) => Cleanup;
 		navigateButtons: (event: KeyboardEvent) => void;
+		navigateToolbar: (event: KeyboardEvent) => void;
 	};
 	dom: {
 		onRemove: (node: Node, cleanup: Cleanup) => void;

@@ -10,8 +10,6 @@
 	right: 0;
 	bottom: 0;
 	left: 0;
-	background: #000000;
-	color: #ffffff;
 }
 
 .episode-header {
@@ -20,7 +18,6 @@
 	box-sizing: border-box;
 	height: 4.875rem;
 	padding: 0.75rem 1rem;
-	background: #181818;
 }
 
 .episode-player {
@@ -54,7 +51,7 @@
 
 .episode-heading p {
 	margin: 0.2rem 0 0 0;
-	color: rgba(255, 255, 255, 0.72);
+	opacity: 0.85;
 	white-space: nowrap;
 	overflow: hidden;
 	text-overflow: ellipsis;

@@ -20,7 +20,7 @@
 	vertical-align: -0.18em;
 }
 .button-icon {
-	padding: 0.5rem;
+	padding: 0;
 	width: 2.75rem;
 	height: 2.75rem;
 }
@@ -36,11 +36,4 @@
 .button-primary {
 	color: #fff;
 	background: #17465b;
-}
-.button:focus {
-	z-index: 1;
-	outline: 3px solid transparent;
-	box-shadow:
-		0 0 0 0.15rem #153748,
-		0 0 0 0.39rem #ffbb26;
 }

@@ -77,13 +77,6 @@
 	background: #87f9dc;
 	color: #12283b;
 }
-.themes-card:focus {
-	outline: 3px solid transparent;
-	box-shadow:
-		0 0 0 0.15rem #fff,
-		0 0 0 0.36rem #16334b,
-		0 0 0 0.56rem #ffbd35;
-}
 .themes p {
 	text-align: center;
 }

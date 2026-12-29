@@ -57,7 +57,7 @@
 	 */
 	page.render = function (root) {
 		var back = h.iconButton('back', 'Aftur');
-		var step = h.div({ className: 'parents-panel' });
+		var step = h.div({ className: 'parents-panel panel' });
 		/** @param {HTMLElement} element @param {() => void} onBack */
 		function showStep(element, onBack) {
 			BS.dom.clear(step);

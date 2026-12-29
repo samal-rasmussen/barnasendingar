@@ -53,6 +53,16 @@
 
 .player-message {
 	box-sizing: border-box;
+	width: 90%;
+	max-width: 32rem;
+	margin: 0 auto;
+	position: absolute;
+	top: 50%;
+	left: 0;
+	right: 0;
+	transform: translateY(-50%);
+	max-height: 100%;
+	overflow: auto;
 	padding: 2rem;
 	text-align: center;
 }
@@ -78,11 +88,6 @@
 }
 
 .player-failure {
-	position: absolute;
-	top: 50%;
-	left: 0;
-	right: 0;
-	transform: translateY(-50%);
 	font-size: 1.65rem;
 	font-weight: 600;
 	line-height: 1.3;

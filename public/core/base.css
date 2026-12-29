@@ -12,8 +12,7 @@
 	font-family: Lilita;
 	src: url(/assets/themes/lilita-one-latin-400-normal.woff) format('woff');
 }
-/* Shared type scale. Titles and controls grow with the TV picture.
-   The diagnostic dock has its own compact scale and a fixed stage. */
+/* Shared type scale. Titles and controls grow with the TV picture. */
 html {
 	height: 100%;
 	font-size: 18px;
@@ -43,9 +42,6 @@ html {
 	html {
 		font-size: 16px;
 	}
-}
-html.demo-open {
-	font-size: 16px;
 }
 body {
 	margin: 0;

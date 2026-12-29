@@ -83,7 +83,7 @@
 		});
 		video.setAttribute('playsinline', '');
 		video.setAttribute('webkit-playsinline', '');
-		var message = h.div({ className: 'player-message', hidden: true });
+		var message = h.div({ className: 'player-message panel', hidden: true });
 		var overlay = h.div({ className: 'player-overlay', hidden: true });
 		var element = h.div({ className: 'player' }, video, message, overlay);
 		var fullscreen = BS.playback.fullscreen(element, video, overlay, options.onFullscreenChange);

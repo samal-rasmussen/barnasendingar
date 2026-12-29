@@ -56,7 +56,7 @@
 		var scope = BS.createScope();
 		var canvas = h.canvas({ role: 'img' });
 		var failure = h.p(
-			{ className: 'scene-error', role: 'status', hidden: true },
+			{ className: 'scene-error panel', role: 'status', hidden: true },
 			'Kundi ikki vísa myndina.'
 		);
 		var element = h.div({ className: 'scene' }, canvas, failure);

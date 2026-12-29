@@ -135,5 +135,30 @@
 		if (target) target.focus();
 	};
 
+	// In a toolbar, Left and Right follow the visible controls in Tab
+	// order, including any open panels. Up and Down still change a native
+	// select, and a timeline in seek mode has already handled its arrows.
+	/** @param {KeyboardEvent} event */
+	input.navigateToolbar = function (event) {
+		if (event.defaultPrevented || event.altKey || event.metaKey || event.ctrlKey) return;
+		if (event.keyCode !== 37 && event.keyCode !== 39) return;
+		var root = /** @type {HTMLElement} */ (event.currentTarget);
+		var controls = root.querySelectorAll('button:enabled, select:enabled');
+		var step = event.keyCode === 37 ? -1 : 1;
+		var i;
+		for (i = 0; i < controls.length; i++) {
+			if (controls[i] === event.target) break;
+		}
+		if (i === controls.length) return;
+		event.preventDefault();
+		for (i += step; i >= 0 && i < controls.length; i += step) {
+			var next = /** @type {HTMLElement} */ (controls[i]);
+			if (next.offsetWidth) {
+				next.focus();
+				return;
+			}
+		}
+	};
+
 	BS.input = input;
 })(window, document);

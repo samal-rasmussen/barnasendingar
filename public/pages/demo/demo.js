@@ -101,7 +101,7 @@
 		dock.saveFailed = saveFailed;
 		dock.hint = h.span(
 			{
-				className: 'demo-hint',
+				className: 'demo-hint panel',
 				hidden: function () {
 					return !choosing.val && !saveFailed.val;
 				}
@@ -144,7 +144,7 @@
 		dock.head = h.span({ className: 'demo-head' });
 		dock.track = h.button(
 			{
-				className: BS.dom.litClass(choosing, 'button demo-track'),
+				className: 'demo-track',
 				title: 'Vel tíð við pílatastunum',
 				'aria-label': 'Tíðarlinja',
 				'aria-pressed': choosing
@@ -181,7 +181,7 @@
 		});
 		dock.toggle = h.button(
 			{
-				className: 'button button-icon demo-toggle',
+				className: 'button button-icon button-primary',
 				title: toggleLabel,
 				'aria-label': toggleLabel
 			},
@@ -302,7 +302,7 @@
 		);
 		dock.choices = h.div(
 			{
-				className: 'demo-panel demo-scenery',
+				className: 'demo-panel demo-scenery panel',
 				id: 'demo-scenery',
 				hidden: function () {
 					return !scenery.val;
@@ -322,7 +322,7 @@
 		});
 		dock.mixer = h.div(
 			{
-				className: 'demo-panel',
+				className: 'demo-panel panel',
 				id: 'demo-mix',
 				hidden: function () {
 					return !on.sound.val;
@@ -376,10 +376,6 @@
 		 */
 		render: function (root, at) {
 			var scope = BS.createScope();
-			document.documentElement.classList.add('demo-open');
-			scope.cleanup(function () {
-				document.documentElement.classList.remove('demo-open');
-			});
 			var stored = BS.storage.read(storageKey);
 			var dock = controls(stored);
 			scope.listen(window, 'resize', function () {
@@ -732,7 +728,10 @@
 			// can also close it from inside.
 			/** @param {KeyboardEvent} event */
 			dock.element.onkeydown = function (event) {
-				if (event.keyCode !== 27) return;
+				if (event.keyCode !== 27) {
+					BS.input.navigateToolbar(event);
+					return;
+				}
 				if (stopBenchmark) {
 					returnToDemo();
 					return;

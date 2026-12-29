@@ -311,7 +311,9 @@ test('unavailable storage leaves demo switches usable and explains the failed sa
 
 test('the longest story and episode choices keep the toolbar on one line', async ({ page }) => {
 	await page.goto('/#/demo?scene=collie&total=14&time=6000');
-	for (const width of [1920, 1280, 1181, 1024, 901, 768, 390, 320, 1366]) {
+	for (const width of [
+		1920, 1280, 1241, 1181, 1051, 1050, 1024, 901, 768, 541, 461, 390, 320, 1366
+	]) {
 		await page.setViewportSize({ width, height: 720 });
 		await expect(page.getByLabel('Partar').locator('option:checked')).toHaveText(
 			width <= 460 ? '14' : '14 partar'

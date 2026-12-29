@@ -16,6 +16,12 @@ The [theme store](../public/core/theme.js) reads a validated [device preference]
 
 The [grid](../public/components/grid/grid.js) remembers the focused card for a visit to the [picker](../public/pages/themes/themes.js). The page translates that position back to a show or episode ID. A column number would point at the wrong item after reflow. The [input helper](../public/core/input.js) follows actual positions. Focus has an outside edge, a saved selection has a fill or check mark, and hover is reserved for mouse input. Keep native OK clicks and Tab order. See [theme tests](../tests/e2e/themes.spec.ts).
 
+## Shared controls and exceptions
+
+Use the shared `button`, `select` and `panel` styles for controls and surfaces, including overlays and failure messages. Page styles set their size and position. The theme sheet loads last so a compact toolbar can use the same type, colours and focus rings as the grids. The [demo](scene-animation.md#the-demo) and video toolbar use Left and Right in Tab order, leaving native selects in charge of Up and Down.
+
+The theme surrounds the picture. Preserve the video, the story artwork and the dark space around them. The video keeps focus in fullscreen without a ring around the picture. The ring returns when the viewer leaves fullscreen. Each sample in the theme picker always shows the look it represents.
+
 ## What the view audit found
 
 These observations describe the starting point before themes. Desktop Chromium with catalogue titles and 16:9 image stand-ins showed four truncated home titles at 1280px and a 345px document at 320px. In the catalogue and on digit 1, Right left focus in place. The start screen already handled arrows. Those differences mattered more from the sofa than matching corner radii.
@@ -28,7 +34,7 @@ These observations describe the starting point before themes. Desktop Chromium w
 | Parent lock, code setup and confirmation | The ten digits wrapped unpredictably. Keep two rows of five buttons, number-key support, visible progress without exposing the digits, and focus during a lockout.                                                                                                                                                                |
 | Episode, quality and failures            | The player has a fixed header and native video controls. Its retry buttons used white focus fill, also used for saved settings elsewhere. Share the ring and action sizes. Keep a dark stage, accessible quality label and stable fullscreen container. Missing media and retryable failures need different actions.              |
 | Interludes and sleep                     | The [story](scene-animation.md) carries the countdown. Keep its palette and timing intact. The parent lock stays in a quiet corner after exiting fullscreen. No theme or browsing control belongs there.                                                                                                                          |
-| Scene demo and benchmark                 | The timeline, transport and panels have their own keyboard meanings and tight space constraints. Preserve the compact dock and stage size even when TV text elsewhere gets larger.                                                                                                                                                |
+| Scene demo and benchmark                 | The timeline, transport and panels have their own keyboard meanings and tight space constraints. Use the shared TV type scale, move secondary tools into **Meira** when space runs out and keep the stage steady while panels open.                                                                                               |
 
 ## Checks from the sofa
 
