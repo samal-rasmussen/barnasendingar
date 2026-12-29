@@ -103,6 +103,7 @@
 				if (canvas.height === pixels) return;
 				app.renderer.resolution = pixels / height;
 				app.renderer.resize(width, height);
+				root.emit('resolution');
 			},
 			destroy: function () {
 				app.destroy(false, { children: true });

@@ -2,7 +2,8 @@
 /**
  * @typedef {{scene:string, step:number, total:number, start_height:number, end_height:number}} ScenePlayback
  * @typedef {ScenePlayback & {next_height:number, drop_to_720_ms:number|null, drop_to_540_ms:number|null,
- *   measured_fps:number|null, rating:string, smooth:number, failed720:number, failed1080:number,
+ *   measured_fps:number|null, motion_fps:number|null, p95_ms:number|null, p99_ms:number|null,
+ *   rating:string, smooth:number, failed720:number, failed1080:number,
  *   renderer_version:number}} SceneQualityReport
  * @typedef {{ height:number, begin:()=>void, sample:(elapsedMS:number)=>number, finish:(playback:ScenePlayback)=>void }} SceneQuality
  */
@@ -13,7 +14,7 @@
 	var key = 'sceneQuality';
 	var heights = [540, 720, 1080];
 	// Bump only after a rendering improvement worth trying on older TVs.
-	var rendererVersion = 1;
+	var rendererVersion = 2;
 	// Indexed by previous drops from the target height. Four ends retries.
 	var waits = [2, 10, 30, 100];
 
@@ -23,8 +24,8 @@
 	}
 
 	/**
-	 * Each real interlude gets a fresh measurement. Estimate the browser’s
-	 * cadence from its quicker frames, even on a high-refresh display.
+	 * Aim for a steady 30 fps regardless of the display refresh rate.
+	 * A missed refresh on a fast screen can still be a perfectly good frame.
 	 * Only promote between interludes, so a probe never spoils a landing.
 	 * @param {boolean} remember only real trips teach the device
 	 * @returns {SceneQuality}
@@ -50,22 +51,25 @@
 			} else smooth = counter(streak, 1);
 		}
 		// Keep the resolution history across a hidden tab or long stall,
-		// even when the controller has to learn the frame cadence again.
+		// even when an interruption restarts the measurement windows.
 		var elapsedMs = 0;
 		var measuredMs = 0;
 		var frames = 0;
 		/** @type {(number|null)[]} */
 		var drops = [null, null];
+		var motionMs = 0;
+		var motionFrames = 0;
+		// Millisecond buckets bound the work even for a very long demo.
+		/** @type {number[]} */
+		var intervals = [];
 		var windowMs = 0;
-		var budget = 0;
-		var slow = 0;
+		var longest = 0;
 		var seen = 0;
-		var misses = 0;
-		var clean = true;
+		var late = 0;
+		var slow = 0;
 		var windows = 0;
 		var settleMs = 0;
-		/** @type {number[]} */
-		var warmup = [];
+		var dropped = false;
 
 		function save() {
 			if (remember)
@@ -78,67 +82,73 @@
 				});
 		}
 
-		function reset() {
-			windowMs = 0;
-			warmup = [];
-			slow = seen = misses = windows = 0;
-			budget = 0;
-			settleMs = 0;
-			clean = true;
+		function clearWindow() {
+			windowMs = longest = seen = late = 0;
+		}
+
+		function restart() {
+			clearWindow();
+			slow = windows = 0;
+			settleMs = 1450;
+		}
+
+		/** @param {number} fraction */
+		function percentile(fraction) {
+			var rank = Math.ceil(motionFrames * fraction);
+			for (var i = 0; i < intervals.length; i++) {
+				rank -= intervals[i] || 0;
+				if (rank <= 0) return i;
+			}
+			return null;
 		}
 
 		/** @param {number} elapsed the uncapped interval from the Pixi ticker */
 		function sample(elapsed) {
 			elapsedMs += elapsed;
 			if (elapsed > 500 || document.hidden) {
-				// A tab switch and an interrupted clock tell us nothing about drawing.
-				reset();
+				restart();
 				return heights[level];
 			}
 			frames++;
 			measuredMs += elapsed;
 			if (settleMs > 0) {
 				settleMs -= elapsed;
-				if (settleMs > 0) return heights[level];
-			}
-			windowMs += elapsed;
-			if (!budget) {
-				if (elapsed > 4 && elapsed < 80) warmup.push(elapsed);
-				if (windowMs < 1450) return heights[level];
-				warmup.sort(function (a, b) {
-					return a - b;
-				});
-				// Cap at 24 ms so a consistently overloaded stage can't declare 20 fps smooth.
-				budget = Math.min(24, warmup[Math.floor(warmup.length / 5)] || 20);
-				// A steady but already slow opening leaves no headroom to try more pixels.
-				if (budget === 24) clean = false;
-				windowMs = 0;
 				return heights[level];
 			}
+
+			motionFrames++;
+			motionMs += elapsed;
+			var ms = Math.round(elapsed);
+			intervals[ms] = (intervals[ms] || 0) + 1;
+			windowMs += elapsed;
+			longest = Math.max(longest, elapsed);
 			seen++;
-			if (elapsed > 1.5 * budget) misses++;
+			if (ms > 50) late++;
 			if (windowMs >= 750) {
-				var late = misses / seen;
+				// Ignore the worst interval for the short-window average. A lone
+				// stall must not shrink the canvas. Count every frame in the tail.
+				var fps = (1000 * (seen - 1)) / (windowMs - longest);
+				var uneven = late >= 2 && late / seen > 0.1;
+				var severe = fps < 23 || (late >= 3 && late / seen >= 0.25);
+				slow = fps < 27 || uneven ? slow + 1 : 0;
 				windows++;
-				if (misses >= 2 && late > 0.045) clean = false;
-				slow = misses >= 3 && late >= 0.09 ? slow + 1 : 0;
-				if (level && (slow >= 2 || (misses >= 5 && late >= 0.28))) {
+				if (level && (slow >= 2 || severe)) {
 					level--;
+					dropped = true;
 					drops[level] = Math.round(elapsedMs);
 					failures[level] = Math.min(failures[level] + 1, waits.length);
 					smooth = 0;
 					save();
-					// Give the new canvas a window to settle before deciding again.
 					slow = 0;
 					settleMs = 750;
 				}
-				windowMs = 0;
-				seen = misses = 0;
+				clearWindow();
 			}
 			return heights[level];
 		}
 
-		function considerUpgrade() {
+		/** @param {boolean} clean */
+		function considerUpgrade(clean) {
 			if (windows < 4 || level === 2 || failures[level] === waits.length) return;
 			var required = waits[failures[level]];
 			// Keep the cooldown earned so far, but require two smooth
@@ -155,13 +165,23 @@
 		return {
 			height: heights[level],
 			begin: function () {
-				reset();
+				restart();
 				elapsedMs = measuredMs = frames = 0;
+				motionMs = motionFrames = 0;
+				intervals = [];
+				dropped = false;
 				drops = [null, null];
 			},
 			sample: sample,
 			finish: function (playback) {
-				considerUpgrade();
+				// Require headroom across the whole moving picture, including
+				// the partial last window. A steady 30 fps can stay at this size.
+				var fps = motionMs ? (1000 * motionFrames) / motionMs : 0;
+				var p95 = percentile(0.95);
+				var p99 = percentile(0.99);
+				var steady = !dropped && p95 !== null && p95 <= 42 && p99 !== null && p99 <= 67;
+				var clean = steady && fps >= 36;
+				considerUpgrade(clean);
 				if (!remember || !BS.reportSceneQuality) return;
 				BS.reportSceneQuality({
 					scene: playback.scene,
@@ -173,7 +193,17 @@
 					drop_to_720_ms: drops[1],
 					drop_to_540_ms: drops[0],
 					measured_fps: measuredMs ? Math.round((1000 * frames) / measuredMs) : null,
-					rating: windows < 4 ? 'insufficient' : clean ? 'smooth' : 'uneven',
+					motion_fps: motionMs ? Math.round(fps) : null,
+					p95_ms: p95,
+					p99_ms: p99,
+					rating:
+						windows < 4
+							? 'insufficient'
+							: clean
+								? 'smooth'
+								: steady && fps >= 27
+									? 'steady'
+									: 'uneven',
 					smooth: smooth,
 					failed720: failures[0],
 					failed1080: failures[1],

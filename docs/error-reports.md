@@ -47,7 +47,8 @@ Use the query API above with this HogQL to check the Samsung. Remove the Tizen c
 select timestamp, properties.scene, properties.step, properties.total,
        properties.start_height, properties.end_height, properties.next_height,
        properties.drop_to_720_ms, properties.drop_to_540_ms, properties.measured_fps,
-       properties.rating, properties.smooth, properties.failed720, properties.failed1080
+       properties.motion_fps, properties.p95_ms, properties.p99_ms, properties.rating,
+       properties.smooth, properties.failed720, properties.failed1080, properties.renderer_version
 from events
 where event = 'scene_quality' and properties.$raw_user_agent like '%Tizen%'
   and timestamp > now() - interval 1 day
@@ -56,7 +57,9 @@ order by timestamp desc limit 30
 
 Step zero is the arrival. A complete three-episode trip normally has four rows. Heights are canvas pixels, independent of the TV screen and video stream. A drop time is the number of milliseconds from the start of this interlude, or null if that drop never happened. An upgrade changes only `next_height`, the choice for the next interlude.
 
-`measured_fps` averages sampled intervals before video loading, excluding hidden frames and gaps over 500 ms. The controller rates its latest uninterrupted measurement as smooth, uneven or insufficient. The remaining counters show progress and previous drops after the [quality decision](scene-animation.md#direct-a-frame).
+`measured_fps` averages sampled intervals before video loading, excluding hidden frames and gaps over 500 ms. From renderer version 2, `motion_fps`, `p95_ms` and `p99_ms` also exclude the opening and time spent settling after interruptions or resolution changes. They cover all sampled resolutions together. The percentiles are frame intervals rounded to milliseconds. For example, `p95_ms = 40` means at least 95% of those intervals took 40 ms or less.
+
+A `smooth` result earns upgrade progress where possible. A `steady` result has acceptable pacing with less headroom. An `uneven` result missed the average or tail targets or dropped resolution. `insufficient` means fewer than four complete windows since the last interruption. The remaining counters show progress and previous drops after the [quality decision](scene-animation.md#direct-a-frame).
 
 ## What A Report Holds
 

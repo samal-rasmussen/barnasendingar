@@ -118,6 +118,20 @@ test('the landscape has a quiet opening before each entrance and step', async ({
 	}
 });
 
+test('sky gradients use smoothing only when their rows need rescaling', async ({ page }) => {
+	await mount(page, 'puffin', 3);
+	const modes = await page.evaluate(() => {
+		const stage = window.testStage;
+		const sky = stage.background.children[0];
+		if (!(sky instanceof PIXI.Sprite)) throw new Error('Missing sky');
+		return [720, 540, 720].map((height) => {
+			stage.resize(height);
+			return sky.texture.baseTexture.scaleMode === PIXI.SCALE_MODES.LINEAR;
+		});
+	});
+	expect(modes).toEqual([false, true, false]);
+});
+
 test('the sun travels down and right before disappearing behind the hills', async ({ page }) => {
 	await mount(page, 'lamb', 4);
 	const at = async (done: number) => {

@@ -6,6 +6,24 @@
 	var BS = window.BS;
 	var m = BS.scene.motion;
 
+	// A vertical gradient repeats the same colour across the row. When the
+	// rows align with the canvas, skip per-pixel smoothing. Keep it after a
+	// resolution drop, when the texture has more rows than the output.
+	/** @param {PixiStage} stage @param {PIXI.Container} parent @param {Piece} piece */
+	function washStrip(stage, parent, piece) {
+		var strip = stage.sprite(parent, piece);
+		strip.width = BS.scene.width;
+		var base = piece.texture.baseTexture;
+		var modes = window.PIXI.SCALE_MODES;
+		function filter() {
+			base.scaleMode =
+				piece.h * stage.app.renderer.resolution === base.height ? modes.NEAREST : modes.LINEAR;
+		}
+		filter();
+		stage.root.on('resolution', filter);
+		return strip;
+	}
+
 	/** @param {PixiStage} stage @param {Paint} paint @param {CoastPieces} art @param {CoastSetting} setting */
 	function inlet(stage, paint, art, setting) {
 		var group = stage.group,
@@ -15,20 +33,19 @@
 		// Wide washes need only a strip of colour. The gradients don't change with the output size.
 		/** @param {string[]} colours @param {number} stop @param {number} height */
 		function wash(colours, stop, height) {
-			var strip = group(root);
-			strip.scale.set(120, 1);
-			sprite(
-				strip,
+			return washStrip(
+				stage,
+				root,
 				paint(8, height, 0, 0, function (b) {
 					b.ctx.fillStyle = b.wash(0, stop, colours);
 					b.ctx.fillRect(0, 0, 8, height);
 				})
 			);
-			return strip;
 		}
-		wash(['#62bddd', '#abe4e7', '#fff4c8'], 258, 265);
-		var sunset = wash(['#747fc2', '#f59791', '#ffcc8f', '#fff5c1'], 266, 265);
-		var night = wash(['#182057', '#374589', '#776798', '#f4a493'], 300, 265);
+		// Multiples of three keep rows aligned at 720p (4/3 scale) too.
+		var daylight = wash(['#62bddd', '#abe4e7', '#fff4c8'], 258, 267);
+		var sunset = wash(['#747fc2', '#f59791', '#ffcc8f', '#fff5c1'], 266, 267);
+		var night = wash(['#182057', '#374589', '#776798', '#f4a493'], 300, 267);
 		/** @param {number} r @param {string} colour */
 		function light(r, colour) {
 			return paint(r * 2, r * 2, r, r, function (b) {
@@ -118,10 +135,12 @@
 			0,
 			112
 		);
+		// The fixed meadow covers the shore below y=395. Stop the sea,
+		// reflection and shade there, keeping the original gradient stops.
 		var sea = group(root, 0, 263);
 		sprite(
 			sea,
-			paint(960, 282, 0, 0, function (b) {
+			paint(960, water ? 282 : 132, 0, 0, function (b) {
 				b.ctx.fillStyle = b.wash(0, 276, ['#b9e3d3', '#56b5be', '#328da9', '#205e8a']);
 				b.ctx.fillRect(0, 0, 960, 282);
 				b.path(
@@ -144,7 +163,7 @@
 		var reflected = group(sea);
 		sprite(
 			reflected,
-			paint(228, 258, 114, 0, function (b) {
+			paint(228, water ? 258 : 132, 114, 0, function (b) {
 				for (var j = 0; j < 82; j++) {
 					var y = 2 + ((j * 31) % 254);
 					b.dot(
@@ -215,7 +234,7 @@
 		var shade = wash(
 			['rgba(31,39,92,0.27)', 'rgba(31,39,92,0.52)', 'rgba(22,28,83,0.76)', 'rgba(26,31,84,0.63)'],
 			465,
-			540
+			water ? 540 : 396
 		);
 		var trail = group(root, moon.x, 274);
 		var silver = paint(135, 182, 67, 0, function (b) {
@@ -261,6 +280,10 @@
 			var t = moment.seconds;
 			var dark = moment.night;
 			var low = m.pulse(day, 0.04, 0.51, 0.91);
+			// An opaque sky covers the earlier washes. Pixi skips a hidden
+			// subtree during transforms too, unlike a zero-alpha container.
+			daylight.visible = dark < 1 && low < 1;
+			sunset.visible = dark < 1 && low > 0;
 			sunset.alpha = low;
 			night.alpha = dark;
 			stars.alpha = m.ease(m.part(day, 0.67, 0.32));
@@ -285,9 +308,13 @@
 			boat.alpha = water ? 0 : 1 - dark;
 			shade.alpha = dark + 0.22 * low;
 			lamps.alpha = m.ease(m.part(day, 0.52, 0.32));
+			lamps.visible = lamps.alpha > 0;
+			stars.visible = stars.alpha > 0;
 			var j;
-			for (j = 0; j < twinkles.length; j++)
-				twinkles[j].alpha = 0.67 + 0.32 * Math.sin(1.47 * t + j * 7);
+			if (stars.visible) {
+				for (j = 0; j < twinkles.length; j++)
+					twinkles[j].alpha = 0.67 + 0.32 * Math.sin(1.47 * t + j * 7);
+			}
 			for (j = 0; j < glints.length; j++) {
 				var ripple = glints[j];
 				ripple.x = ((j * 83 + 125) % 960) + 10 * Math.sin(1.38 * t + j * 7);
@@ -355,18 +382,17 @@
 			stage.sprite(stage.background, meadow.field, 0, 310);
 			flowers(stage, meadow, setting.bankScale || 1);
 		}
-		var tint = stage.group(stage.foreground);
-		tint.scale.set(120, 1);
-		stage.sprite(
-			tint,
-			paint(8, 335, 0, -205, function (b) {
+		var tint = washStrip(
+			stage,
+			stage.foreground,
+			paint(8, 336, 0, -204, function (b) {
 				b.ctx.fillStyle = b.wash(205, 540, [
 					'rgba(35,34,97,0)',
 					'rgba(35,34,97,0.32)',
 					'rgba(30,33,83,0.54)',
 					'rgba(24,32,85,0.63)'
 				]);
-				b.ctx.fillRect(0, 205, 8, 335);
+				b.ctx.fillRect(0, 204, 8, 336);
 			})
 		);
 		stage.root.on('pose', function (/** @type {SceneMoment} */ a) {

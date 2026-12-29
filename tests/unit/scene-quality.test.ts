@@ -42,7 +42,7 @@ function device(initial: object = {}) {
 		}
 	};
 }
-test('uses the local cadence and ignores a bad start, a single stall and hidden-tab gaps', () => {
+test('ignores a bad start, a single stall and hidden-tab gaps', () => {
 	for (const period of [1000 / 120, 1000 / 60, 20]) {
 		const screen = device({ height: 1080 });
 		const run = screen.run();
@@ -59,21 +59,76 @@ test('uses the local cadence and ignores a bad start, a single stall and hidden-
 	}
 });
 
-test('drops a level for sustained misses at either refresh rate, without bouncing on the next trip', () => {
-	for (const period of [1000 / 120, 20]) {
-		const screen = device({ height: 1080 });
+test('occasional missed refreshes at 44 fps still earn a higher resolution', () => {
+	const screen = device({ version: 1, height: 540, failed720: 1, smooth: 6 });
+	for (let i = 0; i < 2; i++) {
 		const run = screen.run();
-		run.frames(Math.ceil(1500 / period), period);
-		assert.equal(run.frames(Math.floor(760 / period), period, 6), 1080);
-		assert.equal(run.frames(Math.ceil(950 / period), period, 6), 720);
-		run.frames(600, period);
+		assert.equal(run.height, 540);
+		run.frames(73, 20);
+		// A 50 Hz display with every eighth interval lasting two refreshes.
+		assert.equal(run.frames(240, 20, 8), 540);
 		run.finish();
-		for (let i = 0; i < 3; i++) {
-			const next = screen.run();
-			assert.equal(next.height, 720);
-			next.frames(1200, period);
-			next.finish();
-		}
+	}
+	const report = screen.reports[1];
+	assert.equal(report.motion_fps, 44);
+	assert.equal(report.p95_ms, 40);
+	assert.equal(report.p99_ms, 40);
+	assert.equal(report.rating, 'smooth');
+	assert.equal(screen.run().height, 720);
+});
+
+test('a fast opening does not penalise steady 30 fps motion', () => {
+	const screen = device({ height: 1080 });
+	const run = screen.run();
+	run.frames(180, 1000 / 120);
+	assert.equal(run.frames(180, 1000 / 30), 1080);
+	run.finish();
+	assert.equal(screen.reports[0].rating, 'steady');
+});
+
+test('two slow windows drop a level even without outliers', () => {
+	const screen = device({ height: 1080 });
+	const run = screen.run();
+	run.frames(73, 20);
+	assert.equal(run.frames(19, 40), 1080);
+	assert.equal(run.frames(19, 40), 720);
+	run.frames(300, 20);
+	run.finish();
+	smooth(screen, 720, 3);
+});
+
+test('repeated long frames drop a level despite a high average', () => {
+	const screen = device({ height: 1080 });
+	const run = screen.run();
+	run.frames(73, 20);
+	for (let i = 0; i < 10; i++) {
+		run.frames(7, 16);
+		run.frames(1, 60);
+	}
+	run.finish();
+	const report = screen.reports[0];
+	assert.ok(report.motion_fps! > 40);
+	assert.equal(report.p95_ms, 60);
+	assert.equal(report.end_height, 720);
+});
+
+test('either a slow 95th or a slow 99th percentile can hold back an upgrade', () => {
+	for (const [every, delay, p95, p99] of [
+		[15, 48, 48, 48],
+		[50, 100, 20, 100]
+	]) {
+		const screen = device();
+		smooth(screen, 720, 1);
+		const run = screen.run();
+		run.frames(73, 20);
+		for (let i = 1; i <= 300; i++) run.frames(1, i % every === 0 ? delay : 20);
+		run.finish();
+		const report = screen.reports[1];
+		assert.ok(report.motion_fps! > 40);
+		assert.equal(report.p95_ms, p95);
+		assert.equal(report.p99_ms, p99);
+		assert.equal(report.rating, 'uneven');
+		assert.equal(report.next_height, 720);
 	}
 });
 
