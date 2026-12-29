@@ -15,7 +15,14 @@ declare global {
 	// Keep the page's decisions out of components, even through a local alias.
 	type ComponentBS = Pick<
 		App,
-		'components' | 'load' | 'templates' | 'dom' | 'logError' | 'logEvent' | 'setErrorContext'
+		| 'components'
+		| 'load'
+		| 'templates'
+		| 'dom'
+		| 'input'
+		| 'logError'
+		| 'logEvent'
+		| 'setErrorContext'
 	>;
 	type SceneBS = ComponentBS & Pick<App, 'scene' | 'audio' | 'sleepSound'>;
 
@@ -97,6 +104,13 @@ interface App {
 		checkCode: (code: string) => boolean;
 		setCode: (code: string) => void;
 	};
+	whenAwake: (callback: () => void) => Cleanup;
+	input: {
+		hasTouch: () => boolean;
+		current: () => InputMethod;
+		onChange: (listener: (method: InputMethod) => void) => Cleanup;
+		navigateButtons: (event: KeyboardEvent) => void;
+	};
 	dom: {
 		clear: (element: Element) => void;
 		replace: (placeholder: Element, element: Element) => void;
@@ -122,7 +136,7 @@ interface App {
 		};
 		start: { render: (root: HTMLElement, show: Show, episode: Episode) => void };
 		episode: { render: (root: HTMLElement, show: Show, episode: Episode) => Cleanup };
-		sleep: { render: (root: HTMLElement) => Cleanup; whenAwake: (callback: () => void) => Cleanup };
+		sleep: { render: (root: HTMLElement) => Cleanup };
 		parents: { render: (root: HTMLElement) => Cleanup; waitMs: number; open: () => void };
 		notFound: { render: Render };
 		demo: { render: (root: HTMLElement, params: Params) => Cleanup };

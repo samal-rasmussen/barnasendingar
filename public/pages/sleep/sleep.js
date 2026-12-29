@@ -6,9 +6,6 @@
 
 	BS.load('sleep.html');
 
-	// How often the page looks whether the app is awake again.
-	var checkIntervalMs = 30 * 1000;
-
 	/**
 	 * Shows the trip's scene, with the animal asleep, in place of every other
 	 * page while the app is asleep (see
@@ -17,30 +14,6 @@
 	 */
 	var page = {};
 	BS.pages.sleep = page;
-
-	/**
-	 * Calls back once the app is awake. Looks every 30 seconds and when the
-	 * tab is shown, but not while it is hidden. The episode page uses it too,
-	 * for the end of a trip in fullscreen.
-	 *
-	 * @param {() => void} callback may be called again until stopped
-	 * @returns {() => void} stops waiting
-	 */
-	page.whenAwake = function (callback) {
-		var timer = window.setInterval(check, checkIntervalMs);
-
-		function check() {
-			if (!document.hidden && BS.limit.status() !== 'asleep') {
-				callback();
-			}
-		}
-
-		document.addEventListener('visibilitychange', check);
-		return function () {
-			window.clearInterval(timer);
-			document.removeEventListener('visibilitychange', check);
-		};
-	};
 
 	/**
 	 * @param {HTMLElement} root
@@ -58,7 +31,7 @@
 			done: steps,
 			asleepMs: trip ? trip.asleepMs : 0
 		});
-		var stopWaiting = page.whenAwake(function () {
+		var stopWaiting = BS.whenAwake(function () {
 			if (!leaveEpisode(true)) {
 				BS.router.refresh();
 			}

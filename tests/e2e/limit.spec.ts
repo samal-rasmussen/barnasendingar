@@ -342,6 +342,24 @@ test.describe('touch preview', () => {
 		expect(playlistRequests).toHaveLength(1);
 	});
 
+	test('a tap opening the start screen on a hybrid device carries over, then a mouse can play directly', async ({
+		page
+	}) => {
+		await page.addInitScript(() =>
+			Object.defineProperty(navigator, 'maxTouchPoints', { value: 0 })
+		);
+		await setLimit(page, { unit: 'episodes', amount: 1, askAtStart: true });
+		await page.goto('/' + showHash(show));
+		await page.getByRole('button', { name: 'Partur 1' }).tap();
+		await expect(page.getByRole('button', { name: 'Spæl' })).toBeVisible();
+		const two = page.getByRole('button', { name: '2', exact: true });
+		await two.tap();
+		await expect(page.locator('.start-name')).toHaveCount(2);
+		await two.click();
+		await expect(qualityOptions(page)).toHaveCount(3);
+		expect((await storedLimit(page)).amount).toBe(2);
+	});
+
 	test('a tablet can preview and go back without saving', async ({ page }) => {
 		await page.setViewportSize({ width: 1024, height: 768 });
 		await setLimit(page, { unit: 'episodes', amount: 2, askAtStart: true });

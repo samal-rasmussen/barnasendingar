@@ -36,6 +36,7 @@ export async function loadComponents(page: Page, components: string[]) {
 	<script src="/core/app.js"></script>
 	<script src="/core/http.js"></script>
 	<script src="/core/dom.js"></script>
+	<script src="/core/input.js"></script>
 	<script src="/core/audio.js"></script>
 	<script src="/core/sleep-sound.js"></script>
 	<script src="/core/templates.js"></script>

@@ -37,36 +37,6 @@
 		list.appendChild(row.element);
 	}
 
-	// The number of buttons per row changes with the screen. Follow their
-	// actual positions and leave OK to the native button for fullscreen.
-	/** @param {KeyboardEvent} event */
-	function navigate(event) {
-		var key = event.keyCode;
-		if (key < 37 || key > 40) return;
-		var root = /** @type {HTMLElement} */ (event.currentTarget);
-		var buttons = root.getElementsByTagName('button');
-		var active = /** @type {HTMLElement} */ (event.target);
-		var here = active.getBoundingClientRect();
-		var best = Infinity;
-		var target;
-		for (var i = 0; i < buttons.length; i++) {
-			if (!buttons[i].offsetWidth) continue;
-			var rect = buttons[i].getBoundingClientRect();
-			var dx = rect.left - here.left;
-			var dy = rect.top - here.top;
-			if (key === 37 || key === 39) {
-				if (dy !== 0 || (key === 37 ? dx >= 0 : dx <= 0)) continue;
-			} else if (key === 38 ? dy >= 0 : dy <= 0) continue;
-			var distance = Math.abs(dy) * root.clientWidth + Math.abs(dx);
-			if (distance < best) {
-				best = distance;
-				target = buttons[i];
-			}
-		}
-		event.preventDefault();
-		if (target) target.focus();
-	}
-
 	/** @param {HTMLElement} root @param {Show} show @param {Episode} episode */
 	page.render = function (root, show, episode) {
 		var view = BS.templates.clone('start-page');
@@ -126,21 +96,13 @@
 			BS.router.refresh();
 		}
 
-		// A TV pointer also generates clicks. Use touch capability for the
-		// initial layout, and actual taps for devices with both input types.
-		var touch =
-			window.navigator.maxTouchPoints > 0 &&
-			!!window.matchMedia &&
-			window.matchMedia('(pointer: coarse)').matches;
+		// On a hybrid device, wait until a tap lands before changing the
+		// layout under the finger. Keep the play button available afterwards.
 		function showPlayButton() {
 			refs.play.hidden = false;
 			view.element.classList.add('start-touch');
 		}
-		if (touch) showPlayButton();
-		view.element.ontouchstart = function () {
-			// Wait for the click before changing layout under a finger.
-			touch = true;
-		};
+		if (BS.input.current() === 'touch') showPlayButton();
 		refs.play.onclick = play;
 
 		var limitSelect = BS.components.limitSelect({
@@ -149,7 +111,7 @@
 			onChange: function (limit) {
 				// Taps and some TV pointers can activate without first focusing.
 				preview(limit);
-				if (touch) {
+				if (BS.input.current() === 'touch') {
 					showPlayButton();
 					limitSelect.setValue(limit);
 				} else {
@@ -165,11 +127,7 @@
 			BS.router.back('show', { show: show.title });
 		};
 		BS.dom.replace(refs.limitSelect, limitSelect.element);
-		view.element.onkeydown = function (event) {
-			// A keyboard or remote can also be used on a touch device.
-			if (event.keyCode === 13 || event.keyCode === 32) touch = false;
-			navigate(event);
-		};
+		view.element.onkeydown = BS.input.navigateButtons;
 		root.appendChild(view.fragment);
 		limitSelect.focus();
 	};

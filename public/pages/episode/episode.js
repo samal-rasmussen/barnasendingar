@@ -199,7 +199,7 @@
 				showSleepPage();
 				return;
 			}
-			stopWaiting = BS.pages.sleep.whenAwake(showSleepPage);
+			stopWaiting = BS.whenAwake(showSleepPage);
 			var bedtime = scene;
 			bedtime.step(function () {
 				bedtime.fallAsleep(function () {

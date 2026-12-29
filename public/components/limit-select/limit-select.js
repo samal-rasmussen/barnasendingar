@@ -42,7 +42,7 @@
 					if (options.onPreview) options.onPreview(choice);
 				};
 				element.onmousemove = function () {
-					element.focus();
+					if (BS.input.current() === 'mouse') element.focus();
 				};
 			}
 			element.onclick = function () {
