@@ -237,7 +237,8 @@
 	BS.scene.flock = function (stage, total) {
 		var rows = [stage.group(stage.front), stage.group(stage.front)];
 		fold(stage);
-		var coats = [wool(stage.detail, 0), wool(stage.detail, 1), wool(stage.detail, 2)];
+		/** @type {EwePieces[]} */
+		var coats = [];
 		var mouths = BS.scene.sheepMouth(stage);
 		var shade = stage.paint(124, 21, 62, 10, function (b) {
 			b.dot(0, 0, 61, 9, 'rgba(38,54,43,.34)');
@@ -250,8 +251,6 @@
 		var gate = 796 - 85 * size;
 		/** @type {ReturnType<typeof ewe>[]} */
 		var sheep = [];
-		for (var i = 0; i < Math.min(total, 13); i++)
-			sheep.push(ewe(stage, rows[i < 6 ? 1 : 0], coats[i % 3], shade, mouths));
 		// Count from the tail of the queue. Thus the piebald ewe nearest
 		// the collie stays the very same animal until the last episode.
 		/** @param {number} left */
@@ -262,6 +261,14 @@
 			scale: size,
 			position: position,
 			move: function (left, cross, follow, graze, look, call) {
+				// A new interlude only needs the ewes still outside the fold.
+				// A backwards seek in the demo can bring earlier ones back.
+				while (sheep.length < Math.min(left, BS.scene.maxSteps + 1)) {
+					var i = sheep.length;
+					var colour = i % 3;
+					if (!coats[colour]) coats[colour] = wool(stage.detail, colour);
+					sheep.push(ewe(stage, rows[i < 6 ? 1 : 0], coats[colour], shade, mouths));
+				}
 				for (var j = 0; j < sheep.length; j++) {
 					var rear = j >= 6;
 					// A seventh slot feeds the far row on longer trips. Move each

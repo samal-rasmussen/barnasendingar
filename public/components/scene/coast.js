@@ -154,9 +154,23 @@
 				}
 			})
 		);
+		// The wide fjord hits the texture limit at 1080p. Fit its fixed
+		// shoreline once instead of filtering a million pixels every tick.
+		var piece = land.cliffs;
+		var source = piece.texture.baseTexture.source;
+		var scaleX = land.scaleX || 1;
+		var fit = source && piece.w * stage.app.renderer.resolution > source.width;
+		if (fit && source) {
+			var image = source;
+			var shore = paint(BS.scene.width, piece.h + land.y, 0, 0, function (b) {
+				b.ctx.drawImage(image, land.x, land.y, piece.w * scaleX, piece.h * land.scaleY);
+			});
+			sprite(root, shore);
+			piece.texture.destroy(true);
+		}
 		var cliffs = group(root, land.x, land.y);
-		cliffs.scale.set(land.scaleX || 1, land.scaleY);
-		sprite(cliffs, land.cliffs);
+		cliffs.scale.set(scaleX, land.scaleY);
+		if (!fit) sprite(cliffs, piece);
 		if (land.fall) waterfall(stage, cliffs, land.fall);
 		var boat = group(root);
 		sprite(boat, art.boat, 0, 0, 0.58);

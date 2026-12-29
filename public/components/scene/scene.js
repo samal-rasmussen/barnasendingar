@@ -17,7 +17,8 @@
  *   playFrom: (time: number, rate: number, onTime: (time: number) => void, until?:number) => void,
  *   guides: (show: boolean) => void
  * }} ScenePlayer
- * @typedef {{scene: string|undefined, scenery?:Scenery, total: number, done: number, asleepMs?: number, quality?:SceneQuality}} SceneOptions
+ * @typedef {{scene: string|undefined, scenery?:Scenery, total: number, done: number, asleepMs?: number, quality?:SceneQuality,
+ *   benchmark?:{height:number,begin:()=>void,sample:(ms:number)=>void}}} SceneOptions
  */
 (function (window, document) {
 	'use strict';
@@ -65,8 +66,9 @@
 		var definition = stories[options.scene || ''] || stories.puffin;
 		var timing = definition.timing;
 		var timeline = BS.scene.timeline(total, timing);
-		var quality = options.quality;
-		var resolution = quality ? quality.height : 720;
+		var benchmark = options.benchmark;
+		var quality = benchmark ? undefined : options.quality;
+		var resolution = benchmark ? benchmark.height : quality ? quality.height : 720;
 		/** @type {PixiStage|undefined} */
 		var stage;
 		/** @type {SceneStory|undefined} */
@@ -219,6 +221,8 @@
 				if (!dark && sound && breath !== lastBreath) sound.breathe();
 				lastBreath = breath;
 				repaint(now, age);
+				// Sleep deliberately skips ticks. Count only paints in the benchmark.
+				if (benchmark && lastPaint >= 0) benchmark.sample(now - lastPaint);
 				lastPaint = now;
 			}
 			if (stage && (dark || !sound) && peekSince < 0) stage.app.stop();
@@ -376,6 +380,7 @@
 			var measure = speed === 1 && from < timeline.bedtime ? quality : undefined;
 			var startHeight = canvas.height;
 			if (measure) measure.begin();
+			if (benchmark) benchmark.begin();
 			var elapsed = 0;
 			advance = function (elapsedMS) {
 				elapsed += elapsedMS;
@@ -383,6 +388,7 @@
 				if (time < to) {
 					if (audio === session) {
 						// Once the stream starts loading, its work says little about the canvas.
+						if (benchmark && elapsedMS > 0) benchmark.sample(elapsedMS);
 						if (measure && elapsedMS > 0) resolution = measure.sample(elapsedMS);
 						playSounds(time);
 						atmosphere(time);
@@ -550,7 +556,11 @@
 								},
 								time
 							);
-						} else showTime(time);
+						} else if (time !== position || currentFrame.action !== 'hold') {
+							// A fresh stage already shows this exact opening pose.
+							// Keep the first audio tick without painting it twice.
+							showTime(time);
+						}
 					},
 					callback,
 					onQuiet

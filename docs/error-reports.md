@@ -63,11 +63,16 @@ A [completed demo suite](scene-animation.md#benchmark-all-stories) on Vercel sen
 
 ```sql
 select timestamp, distinct_id, properties.deployment, properties.$raw_user_agent,
-       properties.suite_id, properties.renderer_version, properties.step, properties.total,
+       properties.suite_id, properties.renderer_version,
        properties.animal_volume, properties.landscape_volume, properties.results
 from events
 where event = 'scene_benchmark_suite' and timestamp > now() - interval 7 day
 order by timestamp desc limit 10
 ```
 
-Each result pairs `scene` and fixed canvas `height` with `measured_fps` and `longest_ms` for the whole step. `motion_fps`, `p95_ms` and `p99_ms` exclude the opening, as in the player. The demo includes the quiet end of the step without any video load. Compare runs on the same device and mix. For the resolutions a child actually saw, use [interlude resolution](#interlude-resolution).
+Each result identifies the story (`scene`), fixed canvas `height`, episode count (`total`) and `part`. Look for `arrive`, `step1`, `step2`, `step3`, `settle`, `sleep` and `scroll`. Compare `step2` with the older single-step suite on the same device and sound mix. The demo includes the quiet end of the step without video load. For the resolutions a child actually saw, use [interlude resolution](#interlude-resolution).
+
+- `measured_fps` and `longest_ms` cover the whole part. `motion_fps`, `p95_ms` and `p99_ms` exclude the opening as in the player. Settling and sleep have no opening exclusion. Sleep counts paints, deliberately spaced at least 45 ms apart.
+- `setup_ms` measures preparation before playback. `first_frame_ms` measures the first interval. Neither measures when the TV presented the opening picture.
+- `longest_at_ms` gives the start of the longest interval. Zero means the first tick. Check `motion_longest_ms` and `motion_longest_at_ms` for hitches hidden by a slow opening.
+- Inspect `actions` within each part to separate a hold, movement and reaction or distinguish breathing from the peek. Each gives FPS, p95 and the longest gap. All offsets are milliseconds from the start of the **part**. An interval belongs to the action where it began.

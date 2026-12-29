@@ -382,7 +382,20 @@ test('the benchmark plays each story at fixed sizes and retries one complete rep
 		window.BS.stories().map(({ id, title }) => {
 			const scene = window.BS.scene;
 			const timeline = scene.timeline(3, scene.stories[id].timing);
-			return { id, title, duration: timeline.start(2) - timeline.start(1) };
+			const stride = timeline.start(1) - timeline.start(0);
+			return {
+				id,
+				title,
+				durations: [
+					timeline.start(0),
+					stride,
+					stride,
+					timeline.bedtime - timeline.start(2),
+					timeline.settle,
+					scene.breathMs + 2000,
+					stride
+				]
+			};
 		})
 	);
 	await page.getByLabel('Ferð', { exact: true }).selectOption('0.25');
@@ -395,26 +408,45 @@ test('the benchmark plays each story at fixed sizes and retries one complete rep
 		for (const height of [540, 720, 1080]) {
 			await expect(scene(page).locator('canvas')).toHaveAttribute('height', String(height));
 			await expect(page.locator('.demo-meter')).toContainText(story.title);
-			// Skip most ticks but leave measurable frames after the opening.
-			await page.clock.fastForward(1600);
-			await page.clock.fastForward(80);
-			await page.clock.fastForward(80);
-			await expect(page.locator('.demo-fps')).toHaveText(/\d+ fps/);
-			await page.clock.fastForward(story.duration - 1760);
+			for (const [i, duration] of story.durations.entries()) {
+				// Keep ticks on both sides of the action boundaries, including the sleepy peek.
+				const long = duration > 5300;
+				await page.clock.fastForward(long ? 3000 : 1600);
+				await page.clock.fastForward(long ? 2000 : 80);
+				await page.clock.fastForward(80);
+				if (i === 0) await expect(page.locator('.demo-fps')).toHaveText(/\d+ fps/);
+				await page.clock.fastForward(duration - (long ? 5080 : 1760));
+			}
 		}
 	}
 	await expect(page.getByRole('button', { name: 'Send aftur' })).toBeVisible();
 	const sent = await captured.jsonValue();
 	expect(sent).toHaveLength(1);
-	expect(sent[0].results.map((r) => [r.scene, r.height])).toEqual(
-		stories.flatMap((s) => [540, 720, 1080].map((height) => [s.id, height]))
+	const parts = ['arrive', 'step1', 'step2', 'step3', 'settle', 'sleep', 'scroll'];
+	expect(sent[0].results.map((r) => [r.scene, r.height, r.part])).toEqual(
+		stories.flatMap((s) =>
+			[540, 720, 1080].flatMap((height) => parts.map((part) => [s.id, height, part]))
+		)
 	);
 	const first = sent[0].results[0];
+	expect(first.actions.map((a) => a.action)).toEqual(['arrive', 'rest']);
+	expect(sent[0].results[1].actions.map((a) => a.action)).toContain('step');
+	expect(sent[0].results[4].actions[0].action).toBe('settle');
+	expect(sent[0].results[5].actions.map((a) => a.action)).toEqual(['breathe', 'peek']);
+	expect(sent[0].results[6].total).toBe(13);
 	expect(first.p95_ms).toBeGreaterThan(0);
+	expect(first.setup_ms).toBeGreaterThanOrEqual(0);
+	expect(first.first_frame_ms).toBe(first.longest_ms);
+	expect(first.longest_at_ms).toBe(0);
+	expect(first.motion_longest_ms).toBeGreaterThan(0);
+	expect(first.motion_longest_ms).toBeLessThan(first.longest_ms);
+	expect(first.motion_longest_at_ms).toBeGreaterThanOrEqual(first.first_frame_ms);
 	const cell = page.locator('.demo-result').nth(1).locator('span').nth(1);
 	await expect(cell).toHaveText(String(first.motion_fps));
 	await page.getByLabel('Mátital').selectOption('p95_ms');
 	await expect(cell).toHaveText(String(first.p95_ms));
+	await page.getByLabel('Løta', { exact: true }).selectOption('sleep');
+	await expect(cell).toHaveText(String(sent[0].results[5].p95_ms));
 	await button('Send aftur').press('Enter');
 	await expect(page.getByText('Sent til PostHog')).toBeVisible();
 	expect(await captured.jsonValue()).toEqual([sent[0], sent[0]]);

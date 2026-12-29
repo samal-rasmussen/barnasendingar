@@ -326,8 +326,6 @@
 					deployment: window.location.hostname,
 					suite_id: report.suite_id,
 					renderer_version: report.renderer_version,
-					step: report.step,
-					total: report.total,
 					animal_volume: report.animal_volume,
 					landscape_volume: report.landscape_volume,
 					results: report.results

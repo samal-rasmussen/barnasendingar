@@ -64,6 +64,7 @@ const step = (page: Page, done: number, offset = 0) =>
 		[done, offset]
 	);
 const canvas = (page: Page) => page.locator('.scene canvas');
+const picture = (page: Page) => page.evaluate(() => document.querySelector('canvas')!.toDataURL());
 const eyeClosed = (page: Page) =>
 	page.evaluate(() => {
 		const lids = window.testParts('eyelids')[0];
@@ -74,6 +75,52 @@ const caption = (page: Page) =>
 		const label = window.testParts('caption')[0];
 		return label.visible ? (label.children[1] as PIXI.Text).text : '';
 	});
+
+test('starting a step keeps the opening picture until the first tick', async ({ page }) => {
+	await mount(page, 'collie', 3, 1);
+	const draws = await page.evaluateHandle(() => {
+		const app = window.testStage.app;
+		const render = app.render.bind(app);
+		const counter = { count: 0 };
+		app.render = () => {
+			counter.count++;
+			render();
+		};
+		window.testScene.step();
+		return counter;
+	});
+	expect((await draws.jsonValue()).count).toBe(0);
+	await page.clock.runFor(64);
+	expect((await draws.jsonValue()).count).toBeGreaterThan(0);
+});
+
+test('the collie can bring the whole flock back on a backwards seek', async ({ page }) => {
+	await mount(page, 'collie', 12, 10);
+	const count = () => page.evaluate(() => window.testParts('ewe').length);
+	expect(await count()).toBe(2);
+	const before = await picture(page);
+	await step(page, 0);
+	expect(await count()).toBe(12);
+	await step(page, 10);
+	expect((await picture(page)) === before).toBe(true);
+});
+
+test('the fulmar builds the landing ledge once, on the last flight', async ({ page }) => {
+	await mount(page, 'fulmar', 3, 1);
+	const pieces = () => page.evaluate(() => window.testParts('home')[0].children.length);
+	await step(page, 2, -1000);
+	expect(await pieces()).toBe(0);
+	await step(page, 1);
+	expect(await pieces()).toBe(0);
+	const before = await picture(page);
+	await step(page, 2, 4600);
+	const landing = await pieces();
+	expect(landing).toBeGreaterThan(0);
+	await step(page, 1);
+	expect((await picture(page)) === before).toBe(true);
+	await step(page, 2, 4600);
+	expect(await pieces()).toBe(landing);
+});
 
 test('fits its container when that changes size', async ({ page }) => {
 	await mount(page, 'puffin', 3);

@@ -534,6 +534,10 @@
 	font-size: 0.85em;
 	color: #c7d8e8;
 }
+.demo-result-bar .select {
+	min-width: 0;
+	max-width: 60%;
+}
 .demo-result-bar .button {
 	margin-left: 0.5em;
 	white-space: nowrap;

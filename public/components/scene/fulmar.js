@@ -50,6 +50,14 @@
 			684,
 			367
 		);
+		return stage.sprite(
+			home,
+			stage.paint(210, 36, 105, 18, function (b) {
+				b.dot(0, 0, 99, 13, 'rgba(34,34,57,.54)');
+			}),
+			784,
+			366
+		);
 	}
 
 	/** @param {PixiStage} stage */
@@ -227,7 +235,8 @@
 			water,
 			357,
 			104,
-			stage.paint(960, 132, 0, 32, function (b) {
+			// The next swell always covers the sea below y = 427.
+			stage.paint(960, 102, 0, 32, function (b) {
 				b.path(
 					'M0 0C59 0 99-23 175-15S299 21 395 5S513-13 609-4S712 8 771-2S880 0 960 0V100H0Z',
 					b.wash(-16, 78, ['#5cbfc3', '#268ca4', '#17678e'])
@@ -384,15 +393,8 @@
 		water.addChild(waves[0]);
 		rollers(stage, water);
 		var home = stage.group(stage.front, 0, 0, 'home');
-		ledge(stage, home);
-		var shadow = stage.sprite(
-			home,
-			stage.paint(210, 36, 105, 18, function (b) {
-				b.dot(0, 0, 99, 13, 'rgba(34,34,57,.54)');
-			}),
-			784,
-			366
-		);
+		/** @type {PIXI.Sprite | undefined} */
+		var shadow;
 		var bird = fulmar(stage);
 		// Carry the body and its reflection over the smaller rolling swells
 		// between breakers. Ease out the bob for the precisely timed pass.
@@ -448,7 +450,7 @@
 
 			bird.gaze.look(1, bankAngle + 0.2);
 			bird.feet.scale.y = land * (1 - tuck);
-			shadow.alpha = land;
+			if (shadow) shadow.alpha = land;
 			shore.y = 112 * (1 - land);
 			water.y = 213 * land;
 			water.visible = land < 1;
@@ -534,8 +536,13 @@
 			bird.feet.scale.y = 1 - 0.22 * squash;
 			nod += 0.2 * squash + 0.16 * pulse(p, 0.25, 0.5, 0.88);
 		}
-		/** @param {number} done */
-		function place(done) {
+		/** @param {number} done @param {SceneFrame['action']} action */
+		function place(done, action) {
+			// The previous flight's rest already has the same count as the
+			// last flight. Wait for the new opening before painting the ledge.
+			home.visible =
+				done === total || (done === total - 1 && (action === 'hold' || action === 'step'));
+			if (home.visible && !shadow) shadow = ledge(stage, home);
 			home.x = done === total ? 0 : 330;
 			surf(done, 0);
 			reflection.alpha = 0;

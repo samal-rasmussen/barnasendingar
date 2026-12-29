@@ -155,18 +155,24 @@ test('one benchmark event carries the suite and confirms delivery only on Vercel
 	const report: SceneBenchmarkReport = {
 		suite_id: 'e0af4826-c1ce-425e-9bdc-f0af9f51afd4',
 		renderer_version: 2,
-		step: 2,
-		total: 3,
 		animal_volume: 0.5,
 		landscape_volume: 1,
 		results: [540, 720, 1080].map((height) => ({
 			scene: 'hare',
+			part: 'step2',
+			total: 3,
+			actions: [],
 			height,
 			measured_fps: 48,
 			motion_fps: 50,
 			p95_ms: 30,
 			p99_ms: 40,
-			longest_ms: 72
+			setup_ms: 110,
+			first_frame_ms: 72,
+			longest_ms: 72,
+			longest_at_ms: 0,
+			motion_longest_ms: 55,
+			motion_longest_at_ms: 3067
 		}))
 	};
 	for (const [host, code, expected] of [

@@ -10,7 +10,7 @@
  *   ground: (done:number)=>number,
  *   anchors: ()=>SceneAnchors,
  *   cues: SceneCues,
- *   place: (done:number)=>void,
+ *   place: (done:number,action:SceneFrame['action'])=>void,
  *   arrive: (done:number,progress:number)=>void,
  *   step: (done:number,time:number)=>void,
  *   rest: (done:number,progress:number)=>void,
@@ -52,7 +52,7 @@
 			}
 			if (lastAction !== action || done !== lastDone) {
 				stage.focus(0, 0, 1);
-				story.place(done);
+				story.place(done, action);
 				lastAction = action;
 				lastDone = done;
 			}

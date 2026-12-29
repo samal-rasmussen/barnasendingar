@@ -108,9 +108,9 @@
 			destroy: function () {
 				app.destroy(false, { children: true });
 				// A texture can be shared by many sprites, or have none yet
-				// if the story failed to build. Release each exactly once.
+				// if the story failed to build. The coast releases its source early.
 				textures.forEach(function (texture) {
-					texture.destroy(true);
+					if (texture.baseTexture) texture.destroy(true);
 				});
 				canvas.width = canvas.height = 0;
 			}
