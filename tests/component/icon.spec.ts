@@ -3,6 +3,7 @@ import { loadComponents } from './mount.ts';
 
 const icons: Record<IconName, string> = {
 	back: 'Aftur',
+	episodes: 'Partar',
 	frame: 'Ein mynd fram',
 	fullscreen: 'Fullur skíggi',
 	guides: 'Hjálparlinjur',

@@ -46,7 +46,9 @@
 	color: white;
 	border-radius: 1rem;
 	font-size: 0.82rem;
-	padding: 0.25em 0.65em;
+	width: 1.9em;
+	height: 1.9em;
+	box-shadow: 0 0 0 0.12em white;
 }
 .tile-caption {
 	display: flex;
@@ -72,6 +74,12 @@
 	color: #456272;
 	font-weight: 700;
 }
+.tile-count .icon {
+	width: 1.28em;
+	height: 1.28em;
+	margin-right: 0.22em;
+	vertical-align: -0.26em;
+}
 .tile-length {
 	background: #e3f1f2;
 	padding: 0.2em 0.42em;
@@ -89,10 +97,11 @@
 }
 .tile-watched:before {
 	content: '';
-	display: inline-block;
-	width: 0.55em;
-	height: 0.28em;
-	margin: 0 0.42em 0.22em 0.06em;
+	position: absolute;
+	top: 0.6em;
+	left: 0.5em;
+	width: 0.78em;
+	height: 0.38em;
 	border-left: 0.15em solid;
 	border-bottom: 0.15em solid;
 	transform: rotate(-45deg);

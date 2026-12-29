@@ -18,7 +18,7 @@
 	page.render = function (root, show, episode, selection) {
 		var scope = BS.createScope();
 		var session = BS.createViewingSession(show, episode, selection);
-		var title = BS.state(episode.title);
+		var subtitle = h.p();
 		function goBack() {
 			BS.router.back('show', { show: show.id });
 		}
@@ -164,7 +164,8 @@
 			episode = shownEpisode;
 			BS.pages.show.rememberEpisode(show, shownEpisode);
 			BS.dom.setTitle(shownEpisode.title, show.title);
-			title.val = shownEpisode.title;
+			subtitle.hidden = shownEpisode.title === show.title;
+			subtitle.textContent = shownEpisode.title;
 			if (shownEpisode.mediaId) {
 				if (scene) {
 					player.unload();
@@ -195,7 +196,7 @@
 				h.div(
 					{ className: 'episode-header', onkeydown: BS.input.navigateToolbar },
 					back,
-					h.div({ className: 'episode-heading' }, h.h1(show.title), h.p(title)),
+					h.div({ className: 'episode-heading' }, h.h1(show.title), subtitle),
 					fullscreenButton,
 					quality.element
 				),

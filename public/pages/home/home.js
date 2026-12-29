@@ -26,11 +26,7 @@
 	 * @param {HTMLElement} root
 	 */
 	page.render = function (root) {
-		var parents = h.button(
-			{ className: 'button header-parents', onclick: BS.pages.parents.open },
-			h.icon('lock'),
-			h.span('Foreldur')
-		);
+		var parents = h.iconButton('lock', 'Foreldur', BS.pages.parents.open);
 		var shows = BS.data.getShows();
 		var tiles = shows.map(showTile);
 		var focusIndex = 0;

@@ -14,17 +14,11 @@
 						BS.router.go('home');
 					}
 				},
-				'Aftur til forsíðuna'
+				h.icon('back'),
+				' Forsíða'
 			);
 			BS.dom.setTitle('Ikki funnið');
-			root.appendChild(
-				h.div(
-					{ className: 'not-found panel' },
-					h.h1('Ikki funnið'),
-					h.p({ className: 'not-found-text' }, 'Sendingin ella parturin finst ikki.'),
-					home
-				)
-			);
+			root.appendChild(h.div({ className: 'not-found panel' }, h.h1('Ikki funnið'), home));
 			home.focus();
 		}
 	};

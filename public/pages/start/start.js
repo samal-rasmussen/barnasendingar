@@ -55,11 +55,17 @@
 				if (!episode) {
 					return h.li(
 						{ className: 'start-more' },
-						'… ',
-						h.span(function () {
-							return BS.dom.parts(plan.val.episodes.length - 5);
-						}),
-						' afturat …'
+						h.span(
+							{
+								role: 'img',
+								'aria-label': function () {
+									return BS.dom.parts(plan.val.episodes.length - 5) + ' afturat';
+								}
+							},
+							function () {
+								return '+' + (plan.val.episodes.length - 5);
+							}
+						)
 					);
 				}
 				// Every choice starts at the same episode in catalogue order.
@@ -75,7 +81,7 @@
 		var choices = BS.limit.choices(settings, show, episode);
 		var selected = BS.state(choices.initial);
 		// A short show can hide the usual limit. Its equivalent button
-		// keeps that limit for the warning, the queue and the next trip.
+		// keeps that limit for the queue and the next trip.
 		var effective = BS.derive(function () {
 			var choice = selected.val;
 			return choice.unit === choices.initial.unit && choice.amount === choices.initial.amount
@@ -87,13 +93,6 @@
 		});
 		var unlimited = BS.derive(function () {
 			return selected.val.unit === 'none';
-		});
-		var note = BS.derive(function () {
-			var choice = effective.val;
-			if (choice.unit !== 'minutes' || plan.val.seconds <= choice.amount * 60) return '';
-			return plan.val.episodes.length === 1
-				? 'Fyrsti parturin er longri enn markið og verður vístur liðugur.'
-				: 'Seinasti parturin verður vístur liðugur.';
 		});
 		var playButton = h.button(
 			{ className: 'button button-primary start-play', hidden: true, onclick: play },
@@ -153,7 +152,7 @@
 		});
 		var summary = h.div(
 			{ className: 'start-summary' },
-			h.span(
+			h.h2(
 				{ className: 'start-runtime', 'aria-live': 'polite' },
 				h.span(function () {
 					return BS.dom.parts(plan.val.episodes.length);
@@ -165,21 +164,6 @@
 			),
 			playButton
 		);
-		var details = h.div(
-			{ className: 'start-details' },
-			h.h2({ className: 'start-heading' }, 'Hetta fara vit at hyggja at'),
-			summary,
-			h.p(
-				{
-					className: 'start-note',
-					hidden: function () {
-						return !note.val;
-					}
-				},
-				note
-			),
-			episodeList(plan)
-		);
 		var element = h.div(
 			{ className: 'start', onkeydown: BS.input.navigateButtons },
 			BS.components.header({ title: show.title, back: back }),
@@ -188,26 +172,16 @@
 				h.div({ className: 'start-choices' }, limitSelect.element),
 				h.section(
 					{ className: 'start-preview panel' },
-					details,
+					summary,
+					episodeList(plan),
 					h.div(
-						{ className: 'start-end' },
-						h.div(
-							{ hidden: unlimited },
-							h.div(
-								{ className: 'start-bedtime' },
-								h.icon('sleeping-lamb'),
-								h.span('So sovnar dýrið')
-							)
-						),
-						h.p(
-							{
-								className: 'start-unlimited',
-								hidden: function () {
-									return !unlimited.val;
-								}
-							},
-							'Einki mark'
-						)
+						{
+							className: 'start-bedtime',
+							hidden: unlimited,
+							role: 'img',
+							'aria-label': 'So sovnar dýrið'
+						},
+						h.icon('sleeping-lamb')
 					)
 				)
 			)

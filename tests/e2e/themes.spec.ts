@@ -18,6 +18,7 @@ test('a remote chooses a theme and returns to the same show in the new grid', as
 	await expect(page.locator('body')).toHaveAttribute('data-theme', 'hagi');
 	await page.keyboard.press('Enter');
 	await expect(cards.nth(1)).toBeFocused();
+	await expect(cards.first()).toHaveAccessibleDescription('3 partar');
 	await expect(page.locator('body')).toHaveAttribute('data-theme', 'natt');
 	await page.reload();
 	await expect(page.locator('body')).toHaveAttribute('data-theme', 'natt');
@@ -54,7 +55,7 @@ test('theme changes leave the trip and watched flags alone', async ({ page }) =>
 	await page.getByRole('button', { name: 'Sólskin' }).click();
 	await expect(cards.nth(2)).toBeFocused();
 	await expect(page.locator('body')).toHaveAttribute('data-theme', 'sol');
-	await expect(cards.first()).toContainText('Sæð');
+	await expect(cards.first().getByRole('img', { name: 'Sæð' })).toBeVisible();
 	expect(await storedWatched(page)).toEqual({ alfa: ['episode-alfa-1'] });
 	expect(await storedLimit(page)).toEqual(limit);
 	await page.getByRole('button', { name: 'Aftur' }).click();

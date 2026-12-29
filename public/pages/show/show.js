@@ -32,7 +32,15 @@
 		var back = h.iconButton('back', 'Aftur', function () {
 			BS.router.back('home');
 		});
-		var clear = h.button({ className: 'button header-reset' }, 'Nulstilla "Sæð"');
+		var nothingWatched = BS.derive(function () {
+			return !show.episodes.some(function (episode) {
+				return BS.watched.isWatched(show, episode);
+			});
+		});
+		var clear = h.button(
+			{ className: 'button header-reset', 'aria-disabled': nothingWatched },
+			'Nulstilla "Sæð"'
+		);
 		var failure = h.span(
 			{ className: 'grid-message', role: 'alert', hidden: true },
 			'Tað bar ikki til at nulstilla.'
@@ -47,7 +55,7 @@
 
 		// Updates the tiles in place, so focus stays on the button.
 		clear.onclick = function () {
-			failure.hidden = BS.watched.clearWatched(show);
+			if (!nothingWatched.val) failure.hidden = BS.watched.clearWatched(show);
 		};
 
 		root.appendChild(

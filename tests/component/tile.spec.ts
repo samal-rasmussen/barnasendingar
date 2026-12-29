@@ -26,7 +26,7 @@ async function mountTile(page: Page, watched: boolean, durationSec?: number) {
 }
 
 const activations = (page: Page) => page.evaluate(() => window.testActivations);
-const marker = (page: Page) => page.getByText('Sæð');
+const marker = (page: Page) => page.locator('.tile-watched');
 
 test('is a button named by its title, with a decorative image', async ({ page }) => {
 	await mountTile(page, false);
@@ -43,6 +43,8 @@ test('shows the "Sæð" marker when watched, and follows changes to the watch st
 }) => {
 	await mountTile(page, true);
 	await expect(marker(page)).toBeVisible();
+	await expect(marker(page)).toHaveAccessibleName('Sæð');
+	await expect(marker(page)).toBeEmpty();
 
 	await page.evaluate(() => (window.testWatched.val = false));
 	await expect(marker(page)).toBeHidden();

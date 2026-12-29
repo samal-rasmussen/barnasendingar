@@ -1,6 +1,6 @@
 # Components and pages
 
-[Architecture](architecture.md) explains how the app fits together. For a small example of the UI boundary, follow [the show page](../public/pages/show/show.js) into [a tile](../public/components/tile/tile.js). The page supplies a read-only watched flag and a callback. The tile shows _Sæð_ and reports activation. It works in isolation because it doesn’t need the catalogue, storage or router.
+[Architecture](architecture.md) explains how the app fits together. For a small example of the UI boundary, follow [the show page](../public/pages/show/show.js) into [a tile](../public/components/tile/tile.js). The page supplies a read-only watched flag and a callback. The tile shows a check mark labelled _Sæð_ and reports activation. It works in isolation because it doesn’t need the catalogue, storage or router.
 
 ## How a view fits into the app
 

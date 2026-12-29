@@ -47,9 +47,6 @@
 	color: inherit;
 	font-weight: bold;
 }
-.start-note {
-	color: #88440a;
-}
 
 /* Í haganum */
 [data-theme='hagi'] .header-home {
@@ -103,17 +100,6 @@
 }
 [data-theme='hagi'] .panel .button {
 	border: 2px solid #91a6b3;
-}
-@media (max-width: 1100px) {
-	[data-theme='hagi'] .header-parents {
-		padding: 0.45rem;
-	}
-	[data-theme='hagi'] .header-parents span {
-		position: absolute;
-		overflow: hidden;
-		width: 1px;
-		height: 1px;
-	}
 }
 @media (max-width: 950px) {
 	[data-theme='hagi'] .header-home h1 {
@@ -199,9 +185,6 @@
 	color: #12283b;
 	background: #86f4d8;
 	box-shadow: none;
-}
-[data-theme='natt'] .start-note {
-	color: #ffdf90;
 }
 [data-input='mouse'] [data-theme='natt'] .button:hover,
 [data-input='mouse'] [data-theme='natt'] .select:enabled:hover {
@@ -366,7 +349,6 @@
 	border-radius: 0.65rem;
 	box-shadow: 0.16rem 0.19rem 0 #251c42;
 }
-[data-theme='sol'] .header-parents,
 [data-theme='sol'] .button-lit,
 [data-theme='sol'] .button-primary {
 	background: #4139b4;

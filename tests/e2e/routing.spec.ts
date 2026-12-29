@@ -35,10 +35,13 @@ test('unknown addresses show the not-found page, which leads home', async ({ pag
 	]) {
 		await page.goto('/' + hash);
 		await expect(page.locator('h1')).toHaveText('Ikki funnið');
-		await expect(page.getByRole('button', { name: 'Aftur til forsíðuna' })).toBeFocused();
+		await expect(page.locator('.not-found')).toHaveText('Ikki funnið Forsíða', {
+			useInnerText: true
+		});
+		await expect(page.getByRole('button', { name: 'Forsíða' })).toBeFocused();
 	}
 
-	await page.getByRole('button', { name: 'Aftur til forsíðuna' }).click();
+	await page.getByRole('button', { name: 'Forsíða' }).click();
 	await expect(tileTitles(page)).toHaveCount(3);
 });
 

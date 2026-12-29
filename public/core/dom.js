@@ -80,6 +80,8 @@
 	 */
 	dom.setTitle = function () {
 		var all = Array.prototype.slice.call(arguments);
+		// A film often has the same title as its show.
+		if (all.length === 2 && all[0] === all[1]) all.pop();
 		all.push('Barnasendingar');
 		document.title = all.join(' - ');
 	};

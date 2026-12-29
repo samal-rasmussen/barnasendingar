@@ -8,12 +8,15 @@ test('browse from the front page to an episode and back with the remote', async 
 		'Einki video'
 	]);
 	await expect(page.locator('.tile-length:visible')).toHaveCount(0);
+	await expect(page.locator('.tile-count')).toHaveText(['3', '2', '1']);
+	await expect(page.getByRole('button', { name: 'Foreldur' })).toHaveText('');
 
 	// The first tile has focus, and the remote selects with Enter/OK.
 	await expect(page.getByRole('button', { name: 'Alfa og Beta' })).toBeFocused();
 	await page.keyboard.press('Enter');
 
 	await expect(page.locator('h1')).toHaveText('Alfa og Beta');
+	await expect(page.locator('.header-reset')).toBeHidden();
 	await expect(page).toHaveTitle('Alfa og Beta - Barnasendingar');
 	await expect(tileTitles(page)).toHaveText(['Partur 1', 'Partur 2', 'Partur 3']);
 	await expect(page.locator('.tile-length')).toHaveText(['7:00', '10:15', '5:40']);
@@ -78,6 +81,10 @@ test('"Sæð" marks watched episodes until it is reset', async ({ page }) => {
 	await expect(watchedTiles).toHaveCount(0);
 	// The tiles are updated in place, so the button keeps focus.
 	await expect(reset).toBeFocused();
+	await expect(reset).toBeDisabled();
+	await page.keyboard.press('ArrowLeft');
+	await expect(page.getByRole('button', { name: 'Vel snið' })).toBeFocused();
+	await expect(reset).toBeHidden();
 
 	await page.reload();
 	await expect(tileTitles(page)).toHaveCount(3);

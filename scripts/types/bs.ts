@@ -63,6 +63,7 @@ declare global {
 		| 'back'
 		| 'lock'
 		| 'fullscreen'
+		| 'episodes'
 		| 'play'
 		| 'pause'
 		| 'frame'

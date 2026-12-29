@@ -22,6 +22,12 @@ Use the shared `button`, `select` and `panel` styles for controls and surfaces, 
 
 The theme surrounds the picture. Preserve the video, the story artwork and the dark space around them. The video keeps focus in fullscreen without a ring around the picture. The ring returns when the viewer leaves fullscreen. Each sample in the theme picker always shows the look it represents.
 
+## What needs words
+
+A child can find a programme by picture, recognise a watched episode by its check mark and see the sleeping lamb at the end of a [limited preview](viewing-limits.md#who-chooses). Give these cues Faroese accessible names. Show the history reset only when there are checks to clear. Keep its wording explicit because clearing history takes one press.
+
+Keep text that helps someone choose between similar pictures, judge the running time or recover from a failure. The [last-episode cue](scene-animation.md#what-the-child-sees) gives the family a shared warning during playback.
+
 ## What the view audit found
 
 These observations describe the starting point before themes. Desktop Chromium with catalogue titles and 16:9 image stand-ins showed four truncated home titles at 1280px and a 345px document at 320px. In the catalogue and on digit 1, Right left focus in place. The start screen already handled arrows. Those differences mattered more from the sofa than matching corner radii.
@@ -38,4 +44,4 @@ These observations describe the starting point before themes. Desktop Chromium w
 
 ## Checks from the sofa
 
-Find a programme by picture, park the pointer elsewhere and move focus with the remote. Change theme and find the same card again. Try a long title, an episode marked **Sæð** and the last incomplete row. Check whether the frame is clear over both pale and dark pictures. On a phone, try the narrow keypad and tap several limits before pressing **Spæl**. On the TVs, follow the [two-episode check](tvs.md#still-to-verify-on-both). Chromium and WebKit checks cannot confirm remote input, overscan or legibility at sofa distance.
+Find a programme by picture, park the pointer elsewhere and move focus with the remote. Change theme and find the same card again. Try a long title, a watched episode and the last incomplete row. Check whether the frame is clear over both pale and dark pictures. On a phone, try the narrow keypad and tap several limits before pressing **Spæl**. On the TVs, follow the [two-episode check](tvs.md#still-to-verify-on-both). Chromium and WebKit checks cannot confirm remote input, overscan or legibility at sofa distance.

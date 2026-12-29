@@ -14,18 +14,8 @@
 	margin-right: 4%;
 	padding-top: 1rem;
 }
-.start-details {
+.start-preview {
 	padding: 1.2rem 1.3rem 0.5rem;
-}
-.start-heading {
-	margin-bottom: 0.6rem;
-}
-.start-summary {
-	font-size: 1.18rem;
-	font-weight: 900;
-}
-.start-note {
-	margin: 0.5rem 0 0;
 }
 .start-list {
 	padding: 0;
@@ -73,22 +63,13 @@
 	padding: 0.3rem 0 0.3rem 1.6rem;
 	border-top: 1px solid rgba(123, 147, 169, 0.45);
 }
-.start-end {
-	padding: 0 1.3rem 0.6rem;
-	font-weight: 900;
-}
 .start-bedtime {
-	display: flex;
-	align-items: center;
+	text-align: center;
+	margin-top: 0.35rem;
 }
 .start-bedtime svg {
 	width: 5.4rem;
 	height: 3.8rem;
-	margin-right: 1rem;
-}
-.start-unlimited {
-	margin: 0;
-	padding: 0.8rem 0;
 }
 .start-touch .start-summary {
 	display: flex;
@@ -103,7 +84,7 @@
 	.start .header-bar {
 		min-height: 5rem;
 	}
-	.start-details {
+	.start-preview {
 		padding: 1rem 1rem 0.5rem;
 	}
 	.start-episode {
@@ -112,7 +93,7 @@
 	.start-list {
 		margin-top: 0.6rem;
 	}
-	.start-heading,
+	.start-runtime,
 	.start .limit-select-question {
 		font-size: 1.35rem;
 	}
@@ -161,8 +142,11 @@
 	.start-number {
 		width: 1.3rem;
 	}
-	.start-end {
-		padding: 0 1rem 0.55rem;
+	.start-touch .start-list {
+		margin-top: 0;
+	}
+	.start-touch .start-episode:first-child {
+		border-top: 0;
 	}
 	.start-touch {
 		padding-bottom: 5rem;
@@ -176,6 +160,8 @@
 		bottom: 0;
 		padding: 0.75rem 1rem;
 		border-top: 1px solid #8ea2b6;
+	}
+	.start-touch .start-runtime {
 		font-size: 1.08rem;
 	}
 	.start-touch .start-duration {

@@ -312,9 +312,14 @@ test('previewing minutes or no limit with the remote starts nothing until OK', a
 	await page.keyboard.press('ArrowDown');
 	await expect(page.getByRole('button', { name: '15', exact: true })).toBeFocused();
 	await expect(page.locator('.start-name')).toHaveText(['Partur 1', 'Partur 2']);
-	await expect(page.locator('.start-runtime')).toHaveText('2 partar · 17 min 15 sek');
+	await expect(page.locator('.start-preview').getByRole('heading')).toHaveText(
+		'2 partar · 17 min 15 sek'
+	);
+	await expect(page.locator('.start-preview')).not.toContainText('verður vístur liðugur');
+	await expect(page.getByRole('img', { name: 'So sovnar dýrið' })).toBeVisible();
 	await page.keyboard.press('ArrowDown');
-	await expect(page.locator('.start-unlimited')).toBeVisible();
+	await expect(page.getByRole('button', { name: 'Einki mark', pressed: true })).toBeFocused();
+	await expect(page.locator('.start-preview')).not.toContainText('Einki mark');
 	await expect(page.locator('.start-bedtime')).toBeHidden();
 	await expect(page.locator('.start-name')).toHaveCount(3);
 	expect((await storedLimit(page)).trip).toBeUndefined();
@@ -343,14 +348,15 @@ test('the start preview keeps shared episodes while the middle of a long list ch
 	const numbers = page.locator('.start-number');
 	const gap = page.locator('.start-more');
 	await expect(numbers).toHaveText(['1', '2', '3', '4', '7']);
-	await expect(gap).toContainText('2 partar');
+	await expect(gap).toHaveText('+2');
 	const first = await page
 		.locator('.start-picture img')
 		.first()
 		.evaluateHandle((image) => image);
 	await page.keyboard.press('ArrowRight');
 	await expect(numbers).toHaveText(['1', '2', '3', '4', '8']);
-	await expect(gap).toContainText('3 partar');
+	await expect(gap).toHaveText('+3');
+	await expect(gap.getByRole('img')).toHaveAccessibleName('3 partar afturat');
 	await page.keyboard.press('ArrowUp');
 	await expect(numbers).toHaveText(['1', '2']);
 	await expect(gap).toHaveCount(0);
@@ -371,7 +377,8 @@ test.describe('touch preview', () => {
 		await expect(play).toBeInViewport();
 		await button('1').tap();
 		await button('Einki mark').tap();
-		await expect(page.locator('.start-unlimited')).toBeVisible();
+		await expect(button('Einki mark')).toHaveAttribute('aria-pressed', 'true');
+		await expect(page.locator('.start-bedtime')).toBeHidden();
 		await button('15').tap();
 		await expect(button('15')).toHaveAttribute('aria-pressed', 'true');
 		await expect(page.locator('.start-name')).toHaveText(['Partur 1', 'Partur 2']);
@@ -658,9 +665,7 @@ test('no sound exists while an episode loads, before, during and after a trip', 
 	expect((await audio(page)).atLoads).toEqual([0, 0, 0]);
 });
 
-test('the warning follows the saved minute limit when only an episode button fits', async ({
-	page
-}) => {
+test('a long film shows its full runtime and keeps the saved minute limit', async ({ page }) => {
 	await setLimit(page, { unit: 'minutes', amount: 15, askAtStart: true });
 	await page.route('**/assets/shows.json', (route) =>
 		route.fulfill({
@@ -678,9 +683,12 @@ test('the warning follows the saved minute limit when only an episode button fit
 	);
 	await page.goto('/' + episodeHash(show, 'long'));
 	await expect(page.getByRole('button', { name: '1', exact: true })).toBeFocused();
-	await expect(page.locator('.start-note')).toContainText('Fyrsti parturin');
+	await expect(page.locator('.start-runtime')).toHaveText('1 partur · 25 min');
+	await expect(page.locator('.start-preview')).not.toContainText('verður vístur liðugur');
 	await page.keyboard.press('Enter');
-	await expect(heading(page)).toHaveText('Filmur');
+	await expect(page.locator('.episode-heading')).toHaveText('Filmur', { useInnerText: true });
+	await expect(page.locator('.episode-heading h1')).toBeVisible();
+	await expect(page).toHaveTitle('Filmur - Barnasendingar');
 	expect(await storedLimit(page)).toMatchObject({
 		unit: 'minutes',
 		amount: 15,

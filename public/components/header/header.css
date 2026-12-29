@@ -43,8 +43,9 @@
 .header-tools button + button {
 	margin-left: 0.8rem;
 }
-.header-parents span {
-	margin-left: 0.45em;
+/* Clearing the last check keeps the remote on this button until it moves away. */
+.header-reset[aria-disabled='true']:not(:focus) {
+	display: none;
 }
 @media (max-width: 950px) {
 	.header-home h1 {
@@ -70,15 +71,6 @@
 	}
 	.header-tools button + button {
 		margin-left: 0.55rem;
-	}
-	.header-tools .header-parents {
-		padding: 0.45rem;
-	}
-	.header-parents span {
-		position: absolute;
-		overflow: hidden;
-		height: 1px;
-		width: 1px;
 	}
 }
 @media (max-width: 560px) {
