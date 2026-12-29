@@ -29,6 +29,10 @@ test('labels available levels and returns to disabled Auto when cleared', async 
 	await expect(select(page)).toHaveValue('-1');
 
 	await select(page).selectOption({ label: '720p' });
+	await setLevels(page, [{ height: 360 }, { height: 360 }]);
+	await expect(select(page).locator('option')).toHaveText(['Auto', '360p', '360p']);
+	await expect(select(page)).toHaveValue('-1');
+	await select(page).selectOption('1');
 	await setLevels(page, []);
 	await expect(select(page)).toBeDisabled();
 	await expect(select(page)).toHaveValue('-1');

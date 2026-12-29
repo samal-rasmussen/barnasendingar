@@ -33,6 +33,55 @@ var element = h.button(
 - Use `h.iconButton('back', 'Aftur', onBack)` for a labelled icon button and `h.icon('play')` for a decorative icon. Add drawings to the sprite in the entry point and names to `IconName`. Chrome 38 needs the XLink namespace on SVG `use`.
 - [The shared types](../scripts/types/bs.ts) select a small set of writable properties from the native DOM types. Each constructor returns the corresponding element type. To add a tag, expose it in the helper and its type. Keep unusual attributes such as `webkit-playsinline` local to the component that understands them.
 
+## Updating a view
+
+Use a local variable for a single imperative change such as focusing a button. When several parts of a view depend on the same value, [`BS.state`](../public/core/state.js) can keep them in sync. The [start screen](../public/pages/start/start.js) derives its episode list, runtime and bedtime message from one choice. OK starts the very plan shown in the preview.
+
+```js
+var episodes = BS.state(show.episodes);
+var count = BS.derive(function () {
+	return episodes.val.length;
+});
+var summary = h.span(
+	{
+		hidden: function () {
+			return !count.val;
+		}
+	},
+	count
+);
+```
+
+- Assign to `.val` to update the view synchronously. For arrays and objects, assign a new value. Mutating the old one won't trigger a change.
+- `BS.derive` returns a read-only value. Keep its calculation pure. It runs on demand and caches its result until one of the states it read changes. Conditional reads track the current branch.
+- Text children and properties accept a state, a derived value or a function that reads them. A text binding returns a string, number or `null` for empty text. Event handlers still run only on the event.
+- For work outside the DOM, `signal.subscribe(callback)` calls back immediately and whenever the result changes. Register the returned stop function with the owner's [scope](#cleanup).
+
+### Changing lists
+
+Use `.map()` when the list stays fixed while the page is open, as on the show grid. Use [`BS.each`](../public/core/each.js) when the list can grow, shrink or change order. This example uses the same `episodes` state as the summary above.
+
+```js
+var list = h.ol(
+	BS.each(
+		episodes,
+		function (episode) {
+			return episode.id;
+		},
+		function (item) {
+			return h.li(function () {
+				return item.val.title;
+			});
+		}
+	)
+);
+episodes.val = show.episodes.slice(0, 3);
+```
+
+The key function receives a plain item and must return a unique string or number. The row factory runs once for each new key and receives a read-only state. Read `item.val` inside bindings and event handlers to see fresh data for an existing key. Return one element or a component with `element` and optional `destroy`.
+
+Reordering moves neighbours around the focused row. Removing the focused row tries the control at the same position, or the last row if the list got shorter. If the list can become empty, the page should focus a control outside it.
+
 ## Components
 
 Keep a component's styles and behaviour in one folder under `public/components/`. Give it only the files it uses.
@@ -53,6 +102,8 @@ The [viewing session](../public/core/session.js) counts progress, ignores seeks,
 The start and sleep screens can take the place of a routed page. `BS.router.refresh()` resolves the address again. The parents page stays available while the app sleeps.
 
 ### Cleanup
+
+The router and `BS.each` release DOM bindings and row cleanups when discarding a subtree. For manual removal use `BS.dom.clear(parent)` to empty a container or `BS.dom.dispose(node)` before removing one node. Native DOM removal alone skips cleanup. Moving an existing node preserves its bindings.
 
 A page can return a cleanup function. The router calls it before clearing the root. A component that owns external resources exposes `destroy()`. Local DOM event properties on discarded nodes normally need no cleanup. Global event listeners, timers, playback and graphics resources do.
 

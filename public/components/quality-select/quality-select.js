@@ -17,7 +17,30 @@
 	var h = BS.html;
 
 	BS.components.qualitySelect = function (options) {
-		var select = h.select({ className: 'select', id: options.id });
+		// The player identifies a level by its index, even when two labels match.
+		/** @type {State<Array<{index: number, label: string}>>} */
+		var available = BS.state([]);
+		var select = h.select(
+			{
+				className: 'select',
+				id: options.id,
+				disabled: function () {
+					return !available.val.length;
+				}
+			},
+			h.option({ value: '-1' }, 'Auto'),
+			BS.each(
+				available,
+				function (level) {
+					return level.index;
+				},
+				function (level) {
+					return h.option({ value: String(level.val.index) }, function () {
+						return level.val.label;
+					});
+				}
+			)
+		);
 
 		select.onchange = function () {
 			var level = parseInt(select.value, 10);
@@ -26,39 +49,25 @@
 			}
 		};
 
-		var api = {
+		return {
 			element: h.div(
 				{ className: 'quality-select' },
 				h.label({ className: 'select-label', htmlFor: options.id }, 'Góðska'),
 				select
 			),
 
-			/**
-			 * Replaces the options with "Auto" plus one option per level, and
-			 * selects "Auto". With no levels the select is disabled.
-			 *
-			 * @param {QualityLevel[]} levels
-			 */
 			setLevels: function (levels) {
-				var i;
-
-				BS.dom.clear(select);
-				select.appendChild(h.option({ value: '-1' }, 'Auto'));
-				for (i = 0; i < levels.length; i += 1) {
-					select.appendChild(h.option({ value: String(i) }, levelLabel(levels[i], i)));
-				}
-
+				available.val = levels.map(function (level, index) {
+					return { index: index, label: levelLabel(level, index) };
+				});
 				select.value = '-1';
-				select.disabled = levels.length === 0;
 			},
 
 			destroy: function () {
 				select.onchange = null;
+				BS.dom.dispose(select);
 			}
 		};
-
-		api.setLevels([]);
-		return api;
 	};
 
 	/**

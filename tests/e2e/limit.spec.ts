@@ -310,6 +310,39 @@ test('previewing minutes or no limit with the remote starts nothing until OK', a
 	await expect(scene(page)).toHaveCount(0);
 });
 
+test('the start preview keeps shared episodes while the middle of a long list changes', async ({
+	page
+}) => {
+	const episodes = Array.from({ length: 8 }, (_, i) => ({
+		id: String(i),
+		title: 'Sangur',
+		mediaId: 'song-' + i,
+		durationSec: 60,
+		img: '/favicon.png'
+	}));
+	await page.route('**/assets/shows.json', (route) =>
+		route.fulfill({ json: [{ title: show, episodes }] })
+	);
+	await setLimit(page, { unit: 'episodes', amount: 7, askAtStart: true });
+	await page.goto('/' + episodeHash(show, '0'));
+	await expect(page.getByRole('button', { name: '7', exact: true })).toBeFocused();
+	const numbers = page.locator('.start-number');
+	const gap = page.locator('.start-more');
+	await expect(numbers).toHaveText(['1', '2', '3', '4', '7']);
+	await expect(gap).toContainText('2 partar');
+	const first = await page
+		.locator('.start-picture img')
+		.first()
+		.evaluateHandle((image) => image);
+	await page.keyboard.press('ArrowRight');
+	await expect(numbers).toHaveText(['1', '2', '3', '4', '8']);
+	await expect(gap).toContainText('3 partar');
+	await page.keyboard.press('ArrowUp');
+	await expect(numbers).toHaveText(['1', '2']);
+	await expect(gap).toHaveCount(0);
+	expect(await first.evaluate((image) => image.isConnected)).toBe(true);
+});
+
 test.describe('touch preview', () => {
 	test.use({ hasTouch: true, isMobile: true, viewport: { width: 390, height: 700 } });
 

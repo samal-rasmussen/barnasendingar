@@ -239,9 +239,7 @@
 				cleanup = null;
 			}
 			track(location);
-			while (options.root.firstChild) {
-				options.root.removeChild(options.root.firstChild);
-			}
+			BS.dom.clear(options.root);
 
 			if (location.name === null) {
 				result = options.notFound(options.root, path);

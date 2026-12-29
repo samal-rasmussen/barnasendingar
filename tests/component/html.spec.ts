@@ -48,3 +48,53 @@ test('native controls receive properties, ARIA attributes and a working event ha
 	await page.keyboard.press('Enter');
 	await expect(button).toBeDisabled();
 });
+
+test('bindings update text, properties and ARIA in place and stop when cleared', async ({
+	page
+}) => {
+	await loadComponents(page, []);
+	const result = await page.evaluate(() => {
+		const { state, html: h, dom } = window.BS;
+		const label = state<string | null>(null);
+		const pressed = state(false);
+		const button = h.button(
+			{
+				'aria-pressed': pressed,
+				title: () => label.val || 'Empty',
+				onclick: () => {
+					pressed.val = true;
+					label.val = '<em>Title</em>';
+				}
+			},
+			label,
+			h.span({ hidden: () => !pressed.val }, () => (pressed.val ? 1 : 0))
+		);
+		const root = document.getElementById('root')!;
+		root.appendChild(button);
+		const text = button.firstChild;
+		const read = () => [
+			button.title,
+			button.textContent,
+			button.getAttribute('aria-pressed'),
+			button.lastElementChild?.hasAttribute('hidden')
+		];
+		const initial = read();
+		button.click();
+		const updated = read();
+		dom.clear(root);
+		label.val = 'Gone';
+		pressed.val = false;
+		return {
+			initial,
+			updated,
+			cleared: read(),
+			sameText: text === button.firstChild,
+			count: button.children.length
+		};
+	});
+	expect(result.initial).toEqual(['Empty', '0', 'false', true]);
+	expect(result.updated).toEqual(['<em>Title</em>', '<em>Title</em>1', 'true', false]);
+	expect(result.cleared).toEqual(result.updated);
+	expect(result.sameText).toBe(true);
+	expect(result.count).toBe(1);
+});

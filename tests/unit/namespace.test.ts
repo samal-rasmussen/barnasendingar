@@ -33,6 +33,12 @@ for (const [project, extension] of [
 			var image = h.img({alt: '', src: 'a.png'});
 			image.src = 'b.png';
 			h.button({onclick:function(event) { event.preventDefault(); }}, image, [h.span('A'), null]).disabled = true;
+			var rows = component.state([{id: 1, title: 'A'}]);
+			var count = component.derive(function () { return rows.val.length; });
+			h.button({hidden: function () { return !count.val; }}, count);
+			h.div(component.each(rows, function (row) { return row.id; }, function (row) {
+				return h.button(function () { return row.val.title; });
+			}));
 			window.BS.data.getShow('A');
 			tile.setWatched('yes');
 			component.components.tile({title:'A', image:'a.png'});
@@ -44,6 +50,12 @@ for (const [project, extension] of [
 			h.img({src: 42});
 			h.button({innerHTML: 'oops'});
 			h.icon('missing-icon');
+			count.val = 5;
+			rows.val = [{id: 'bad', title: 'A'}];
+			h.img({src: count});
+			h.button({hidden: function () { return 'yes'; }});
+			component.each(rows, function (row) { return row.missing; }, function () { return h.li(); });
+			component.each(rows, function (row) { return row.id; }, function (row) { return h.li(row.val.typo); });
 		`
 		);
 		writeFileSync(
@@ -66,7 +78,7 @@ for (const [project, extension] of [
 		);
 		assert.ifError(result.error);
 		const diagnostics = result.stdout.split('\n').filter((line) => line.includes('error TS'));
-		assert.equal(diagnostics.length, 10, result.stdout + result.stderr);
+		assert.equal(diagnostics.length, 16, result.stdout + result.stderr);
 		assert.match(diagnostics[0], /boolean/);
 		assert.match(diagnostics[1], /onActivate/);
 		assert.match(diagnostics[2], /possibly 'undefined'/);
@@ -77,5 +89,11 @@ for (const [project, extension] of [
 		assert.match(diagnostics[7], /number/);
 		assert.match(diagnostics[8], /innerHTML/);
 		assert.match(diagnostics[9], /missing-icon/);
+		assert.match(diagnostics[10], /read-only/);
+		assert.match(diagnostics[11], /number/);
+		assert.match(diagnostics[12], /Readable<number>/);
+		assert.match(diagnostics[13], /hidden.*"yes"/);
+		assert.match(diagnostics[14], /missing/);
+		assert.match(diagnostics[15], /typo/);
 	});
 }

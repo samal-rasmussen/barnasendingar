@@ -41,79 +41,82 @@
 		);
 	}
 
-	// Keep both ends in view, even for dozens of short songs.
-	/** @param {HTMLElement} list @param {Episode[]} items */
-	function showEpisodes(list, items) {
-		BS.dom.clear(list);
-		var count = items.length;
-		var first = count > 6 ? 4 : count;
-		for (var i = 0; i < first; i++) list.appendChild(episodeRow(items[i], i + 1));
-		if (first < count) {
-			list.appendChild(
-				h.li({ className: 'start-more' }, '… ', h.span(parts(count - first - 1)), ' afturat …')
-			);
-			list.appendChild(episodeRow(items[count - 1], count));
-		}
+	// Keep both ends in view, even for dozens of short songs. The gap has
+	// a numeric key of its own, distinct from every string episode ID.
+	/** @param {Readable<ViewingPlan>} plan */
+	function episodeList(plan) {
+		var visible = BS.derive(function () {
+			var items = plan.val.episodes;
+			if (items.length <= 6) return items;
+			return [items[0], items[1], items[2], items[3], null, items[items.length - 1]];
+		});
+		var rows = BS.each(
+			visible,
+			function (episode) {
+				return episode ? episode.id : 0;
+			},
+			function (item) {
+				var episode = item.val;
+				if (!episode) {
+					return h.li(
+						{ className: 'start-more' },
+						'… ',
+						h.span(function () {
+							return parts(plan.val.episodes.length - 5);
+						}),
+						' afturat …'
+					);
+				}
+				// Every choice starts at the same episode in catalogue order.
+				return episodeRow(episode, plan.val.episodes.indexOf(episode) + 1);
+			}
+		);
+		return h.ol({ className: 'start-list' }, rows);
 	}
 
 	/** @param {HTMLElement} root @param {Show} show @param {Episode} episode */
 	page.render = function (root, show, episode) {
-		var countText = h.span();
-		var durationText = h.span({ className: 'start-duration' });
+		var settings = BS.limit.getSettings();
+		var choices = BS.limit.choices(settings, show, episode);
+		var selected = BS.state(choices.initial);
+		var plan = BS.derive(function () {
+			return BS.limit.preview(show, episode, selected.val);
+		});
+		var unlimited = BS.derive(function () {
+			return selected.val.unit === 'none';
+		});
+		var note = BS.derive(function () {
+			var choice = selected.val;
+			if (choice.unit !== 'minutes' || plan.val.seconds <= choice.amount * 60) return '';
+			return plan.val.episodes.length === 1
+				? 'Fyrsti parturin er longri enn markið og verður vístur liðugur.'
+				: 'Seinasti parturin verður vístur liðugur.';
+		});
 		var playButton = h.button(
 			{ className: 'button start-play', hidden: true, onclick: play },
 			h.icon('play'),
 			' Spæl'
 		);
-		var noteText = h.p({ className: 'start-note', hidden: true });
-		var list = h.ol({ className: 'start-list' });
-		var bedtime = h.div(
-			{ hidden: true },
-			h.div({ className: 'start-bedtime' }, h.icon('sleeping-lamb'), h.span('So sovnar dýrið'))
-		);
-		var unlimited = h.p({ className: 'start-unlimited', hidden: true }, 'Einki mark');
-		var settings = BS.limit.getSettings();
-		var choices = BS.limit.choices(settings, show, episode);
-		/** @type {LimitChoice|undefined} */
-		var selected;
-		/** @type {ViewingPlan|undefined} */
-		var plan;
 
 		/** @param {LimitChoice} choice */
 		function preview(choice) {
-			if (selected && selected.unit === choice.unit && selected.amount === choice.amount) return;
-			selected = choice;
-			plan = BS.limit.preview(show, episode, choice);
-			var items = plan.episodes;
-			var count = items.length;
-			countText.textContent = parts(count);
-			durationText.textContent = (plan.estimated ? 'uml. ' : '') + duration(plan.seconds);
-			bedtime.hidden = choice.unit === 'none';
-			unlimited.hidden = choice.unit !== 'none';
-			var note = '';
-			if (choice.unit === 'minutes' && plan.seconds > choice.amount * 60) {
-				note =
-					count === 1
-						? 'Fyrsti parturin er longri enn markið og verður vístur liðugur.'
-						: 'Seinasti parturin verður vístur liðugur.';
+			if (selected.val.unit !== choice.unit || selected.val.amount !== choice.amount) {
+				selected.val = choice;
 			}
-			noteText.textContent = note;
-			noteText.hidden = !note;
-			showEpisodes(list, items);
 		}
 
 		function play() {
-			if (!selected || !plan) return;
+			var choice = selected.val;
 			// A shorter show can hide the usual choice. Accepting its equivalent
 			// must not lower the saved limit for the next show.
-			if (selected.unit !== choices.initial.unit || selected.amount !== choices.initial.amount) {
+			if (choice.unit !== choices.initial.unit || choice.amount !== choices.initial.amount) {
 				BS.limit.setSettings({
-					unit: selected.unit,
-					amount: selected.amount,
+					unit: choice.unit,
+					amount: choice.amount,
 					askAtStart: settings.askAtStart
 				});
 			}
-			BS.limit.started(episode, show, plan);
+			BS.limit.started(episode, show, plan.val);
 			// Keep the same user gesture for the fullscreen request.
 			BS.router.refresh();
 		}
@@ -148,9 +151,13 @@
 			{ className: 'start-summary' },
 			h.span(
 				{ className: 'start-runtime' },
-				countText,
+				h.span(function () {
+					return parts(plan.val.episodes.length);
+				}),
 				h.span({ className: 'start-separator' }, ' · '),
-				durationText
+				h.span({ className: 'start-duration' }, function () {
+					return (plan.val.estimated ? 'uml. ' : '') + duration(plan.val.seconds);
+				})
 			),
 			playButton
 		);
@@ -158,8 +165,16 @@
 			{ className: 'start-details' },
 			h.h2({ className: 'start-heading' }, 'Hetta fara vit at hyggja at'),
 			summary,
-			noteText,
-			list
+			h.p(
+				{
+					className: 'start-note',
+					hidden: function () {
+						return !note.val;
+					}
+				},
+				note
+			),
+			episodeList(plan)
 		);
 		var element = h.div(
 			{ className: 'start', onkeydown: BS.input.navigateButtons },
@@ -170,7 +185,26 @@
 				h.section(
 					{ className: 'start-preview', 'aria-live': 'polite' },
 					details,
-					h.div({ className: 'start-end' }, bedtime, unlimited)
+					h.div(
+						{ className: 'start-end' },
+						h.div(
+							{ hidden: unlimited },
+							h.div(
+								{ className: 'start-bedtime' },
+								h.icon('sleeping-lamb'),
+								h.span('So sovnar dýrið')
+							)
+						),
+						h.p(
+							{
+								className: 'start-unlimited',
+								hidden: function () {
+									return !unlimited.val;
+								}
+							},
+							'Einki mark'
+						)
+					)
 				)
 			)
 		);

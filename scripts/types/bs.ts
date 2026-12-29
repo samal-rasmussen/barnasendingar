@@ -17,6 +17,9 @@ declare global {
 		App,
 		| 'components'
 		| 'html'
+		| 'state'
+		| 'derive'
+		| 'each'
 		| 'createScope'
 		| 'dom'
 		| 'input'
@@ -26,7 +29,17 @@ declare global {
 	>;
 	type SceneBS = ComponentBS & Pick<App, 'scene' | 'audio' | 'sleepSound'>;
 
-	type HtmlChild = Node | string | number | null | HtmlChild[];
+	interface Readable<T> {
+		readonly val: T;
+		subscribe: (apply: (value: T) => void) => Cleanup;
+	}
+	interface State<T> extends Readable<T> {
+		val: T;
+	}
+	type Binding<T> = Readable<T> | (() => T);
+	type HtmlList = { mount: (parent: Node) => void };
+	type HtmlChild =
+		Node | string | number | null | Binding<string | number | null> | HtmlList | HtmlChild[];
 	type HtmlTag<K extends keyof HTMLElementTagNameMap> = (
 		first?: HtmlProps<HTMLElementTagNameMap[K]> | HtmlChild,
 		...children: HtmlChild[]
@@ -55,7 +68,7 @@ type HtmlProperty =
 	| 'autoplay'
 	| 'preload';
 
-type HtmlProps<E> = Partial<Pick<E, keyof E & HtmlProperty>> & {
+type Properties<E> = Pick<E, keyof E & HtmlProperty> & {
 	role?: 'alert' | 'status' | 'group' | 'img';
 	'aria-label'?: string;
 	'aria-live'?: 'polite';
@@ -63,6 +76,12 @@ type HtmlProps<E> = Partial<Pick<E, keyof E & HtmlProperty>> & {
 	'aria-pressed'?: boolean;
 	'aria-expanded'?: boolean;
 	'aria-controls'?: string;
+};
+
+type HtmlProps<E> = {
+	[K in keyof Properties<E>]?: K extends 'onclick' | 'onkeydown'
+		? Properties<E>[K]
+		: Properties<E>[K] | Binding<Properties<E>[K]>;
 };
 
 type TagName =
@@ -104,6 +123,13 @@ interface Scope {
 }
 
 interface App {
+	state: <T>(initial: T) => State<T>;
+	derive: <T>(compute: () => T) => Readable<T>;
+	each: <T>(
+		items: Readable<readonly T[]>,
+		key: (item: T) => string | number,
+		render: (item: Readable<T>) => HTMLElement | { element: HTMLElement; destroy?: Cleanup }
+	) => HtmlList;
 	createScope: () => Scope;
 	createViewingSession: (show: Show, episode: Episode) => ViewingSession;
 	start: () => void;
@@ -174,6 +200,8 @@ interface App {
 		navigateButtons: (event: KeyboardEvent) => void;
 	};
 	dom: {
+		onRemove: (node: Node, cleanup: Cleanup) => void;
+		dispose: (node: Node) => void;
 		clear: (element: Element) => void;
 		setLit: (button: Element, lit: boolean) => void;
 		setDuration: (element: HTMLElement, seconds: number) => void;

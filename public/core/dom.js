@@ -6,14 +6,31 @@
 
 	var dom = {};
 
+	// Keep a subscription with the node it updates. Moving a node keeps its
+	// bindings. Discarding a row or leaving the page releases the whole tree.
+	/** @typedef {Node & {bsScope?: ReturnType<Window['BS']['createScope']>}} BoundNode */
+	/** @param {BoundNode} node @param {() => void} release */
+	dom.onRemove = function (node, release) {
+		if (!node.bsScope) node.bsScope = BS.createScope();
+		node.bsScope.cleanup(release);
+	};
+
+	/** @param {BoundNode} node */
+	dom.dispose = function dispose(node) {
+		if (node.bsScope) node.bsScope.destroy();
+		for (var child = node.lastChild; child; child = child.previousSibling) dispose(child);
+	};
+
 	/**
 	 * Removes every child of element.
 	 *
 	 * @param {Element} element
 	 */
 	dom.clear = function (element) {
-		while (element.firstChild) {
-			element.removeChild(element.firstChild);
+		// Release a list's end marker before any of its row cleanups run.
+		while (element.lastChild) {
+			dom.dispose(element.lastChild);
+			element.removeChild(element.lastChild);
 		}
 	};
 

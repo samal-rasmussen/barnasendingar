@@ -66,8 +66,8 @@ function fakeRoot() {
 	const children: string[] = [];
 	return {
 		children,
-		get firstChild() {
-			return children[0] ?? null;
+		get lastChild() {
+			return children.at(-1) ?? null;
 		},
 		removeChild(child: string) {
 			children.splice(children.indexOf(child), 1);
@@ -81,7 +81,7 @@ function fakeRoot() {
  */
 function setup(initialHash = '') {
 	const browser = fakeBrowser(initialHash);
-	const window = loadRuntime(['core/router.js'], browser);
+	const window = loadRuntime(['core/dom.js', 'core/router.js'], browser);
 	const log: string[] = [];
 	const root = fakeRoot();
 	const page = (name: string) => (_root: unknown, params: object) => {
@@ -175,7 +175,7 @@ test('href puts query params after the path, in the order the route lists them',
 });
 
 test('a param can be in the path or the query of a route, not both', () => {
-	const window = loadRuntime(['core/router.js'], fakeBrowser());
+	const window = loadRuntime(['core/dom.js', 'core/router.js'], fakeBrowser());
 	assert.throws(
 		() =>
 			window.BS.createRouter({
