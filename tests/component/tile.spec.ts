@@ -5,14 +5,14 @@ test.beforeEach(async ({ page }) => {
 	await loadComponents(page, ['tile']);
 });
 
-async function mountTile(page: Page, watched: boolean, minutes?: number) {
+async function mountTile(page: Page, watched: boolean, durationSec?: number) {
 	await page.evaluate(
-		({ watched, minutes }) => {
+		({ watched, durationSec }) => {
 			window.testActivations = 0;
 			window.testTile = window.BS.components.tile({
 				title: 'Alfa og Beta',
 				image: '/favicon.png',
-				minutes,
+				durationSec,
 				watched,
 				onActivate: () => {
 					window.testActivations += 1;
@@ -20,7 +20,7 @@ async function mountTile(page: Page, watched: boolean, minutes?: number) {
 			});
 			document.getElementById('root')!.appendChild(window.testTile.element);
 		},
-		{ watched, minutes }
+		{ watched, durationSec }
 	);
 }
 
@@ -48,10 +48,18 @@ test('shows the "Sæð" marker when watched, and setWatched toggles it', async (
 	await expect(marker(page)).toBeVisible();
 });
 
-test('shows its length in minutes, when it has one', async ({ page }) => {
-	await mountTile(page, false, 7);
-	await expect(page.locator('.tile-length')).toBeVisible();
-	await expect(page.locator('.tile-length')).toHaveText('7 min');
+test('running times include seconds and add hours for films', async ({ page }) => {
+	await mountTile(page, false, 9);
+	await mountTile(page, false, 421);
+	await mountTile(page, true, 3600);
+	await mountTile(page, true, 4512);
+	await expect(page.locator('.tile-length')).toHaveText(['0:09', '7:01', '1:00:00', '1:15:12']);
+	await expect(page.getByRole('button').nth(1)).toHaveAccessibleName(
+		'Alfa og Beta 7 minuttir 1 sekund'
+	);
+	await expect(page.getByRole('button').last()).toHaveAccessibleName(
+		'Alfa og Beta 1 tími 15 minuttir 12 sekund Sæð'
+	);
 });
 
 test('can be focused and opened with Enter, Space or a click', async ({ page }) => {

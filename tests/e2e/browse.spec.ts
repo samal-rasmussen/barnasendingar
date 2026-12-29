@@ -16,7 +16,7 @@ test('browse from the front page to an episode and back with the remote', async 
 	await expect(page.locator('h1')).toHaveText('Alfa og Beta');
 	await expect(page).toHaveTitle('Alfa og Beta - Barnasendingar');
 	await expect(tileTitles(page)).toHaveText(['Partur 1', 'Partur 2', 'Partur 3']);
-	await expect(page.locator('.tile-length')).toHaveText(['7 min', '10 min', '6 min']);
+	await expect(page.locator('.tile-length')).toHaveText(['7:00', '10:15', '5:40']);
 
 	await page.getByRole('button', { name: 'Partur 2' }).click();
 	await expect(page).toHaveTitle('Partur 2 - Alfa og Beta - Barnasendingar');

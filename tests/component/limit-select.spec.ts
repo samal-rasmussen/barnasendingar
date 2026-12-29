@@ -6,8 +6,11 @@ const mount = (page: Page, unit: LimitChoice['unit'], amount: number) =>
 		([unit, amount]) => {
 			window.testChanges = [];
 			window.testSelect = window.BS.components.limitSelect({
-				unit,
-				amount,
+				choices: {
+					initial: { unit, amount },
+					episodes: [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12],
+					minutes: [15, 30, 45, 60, 90, 120, 150]
+				},
 				onChange: (limit: object) => window.testChanges.push(limit)
 			});
 			document.getElementById('root')!.appendChild(window.testSelect.element);

@@ -3,10 +3,11 @@
 /**
  * Every choice of how much may play in one sitting, as buttons, with the
  * current one lit. A press only calls onChange: the page decides what it
- * does, and calls setValue if another button should be lit.
+ * does, and calls setValue if another button should be lit. With onPreview,
+ * moving focus also lights the option and reports it without committing.
  *
  * @callback LimitSelectFactory
- * @param {LimitChoice & {onChange: (limit: LimitChoice) => void}} options
+ * @param {{choices: LimitChoices, onChange: (limit: LimitChoice) => void, onPreview?: (limit: LimitChoice) => void}} options
  * @returns {{
  *   element: HTMLElement,
  *   setValue: (limit: LimitChoice) => void,
@@ -21,9 +22,6 @@
 
 	BS.load('limit-select.html');
 
-	var episodeAmounts = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12];
-	var minuteAmounts = [15, 30, 45, 60, 90, 120, 150];
-
 	BS.components.limitSelect = function (options) {
 		var view = BS.templates.clone('limit-select');
 		/** @type {Array<{unit: LimitChoice['unit'], amount: number, element: HTMLButtonElement}>} */
@@ -37,6 +35,16 @@
 		 * @param {HTMLButtonElement} element
 		 */
 		function addChoice(unit, amount, element) {
+			if (options.onPreview) {
+				element.onfocus = function () {
+					var choice = { unit: unit, amount: amount };
+					setValue(choice);
+					if (options.onPreview) options.onPreview(choice);
+				};
+				element.onmousemove = function () {
+					element.focus();
+				};
+			}
 			element.onclick = function () {
 				options.onChange({ unit: unit, amount: amount });
 			};
@@ -72,10 +80,14 @@
 			});
 		}
 
-		addRow('episodes', episodeAmounts, view.refs.episodes);
-		addRow('minutes', minuteAmounts, view.refs.minutes);
+		addRow('episodes', options.choices.episodes, view.refs.episodes);
+		if (options.choices.minutes.length) {
+			addRow('minutes', options.choices.minutes, view.refs.minutes);
+		} else {
+			view.element.removeChild(view.refs.minuteGroup);
+		}
 		addChoice('none', 0, view.refs.none);
-		setValue({ unit: options.unit, amount: options.amount });
+		setValue(options.choices.initial);
 
 		return {
 			element: view.element,

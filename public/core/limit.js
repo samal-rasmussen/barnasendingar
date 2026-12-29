@@ -3,8 +3,10 @@
 /**
  * @typedef {{unit: 'episodes'|'minutes'|'none', amount: number}} LimitChoice
  *   The amount is 0 when the unit is 'none'.
+ * @typedef {{initial: LimitChoice, episodes: number[], minutes: number[]}} LimitChoices
  * @typedef {LimitChoice & {askAtStart: boolean}} LimitSettings
- * @typedef {{scene: string|undefined, episodes: number, isNew: boolean, asleepMs: number|undefined}} TripProgress
+ * @typedef {{episodes: Episode[], seconds: number, estimated: boolean}} ViewingPlan
+ * @typedef {{scene: string|undefined, episodes: number, total?: number, isNew: boolean, asleepMs: number|undefined}} TripProgress
  */
 (function (window) {
 	'use strict';
@@ -16,7 +18,7 @@
 	var graceSec = 5 * 60;
 	// How often played() writes to storage.
 	var saveIntervalMs = 10 * 1000;
-	// What plan() counts an episode as when no length is known.
+	// What the preview counts an episode as when no length is known.
 	var assumedDurationSec = 10 * 60;
 	// The scenes a trip can get. BS.components.scene draws them.
 	var scenes = ['puffin', 'fish', 'lamb'];
@@ -50,6 +52,7 @@
 	 * @typedef {object} Trip
 	 * @property {string=} scene missing without a limit
 	 * @property {number} episodes counted so far
+	 * @property {string[]=} queue IDs still to play, including the current episode
 	 * @property {number} playedSeconds
 	 * @property {number} lastPlayedAt
 	 * @property {number=} lastDurationSec missing when it isn't known
@@ -115,6 +118,13 @@
 		asleep = stored.asleep === true;
 		return {
 			scene: text(stored.scene),
+			queue:
+				Array.isArray(stored.queue) &&
+				stored.queue.every(function (/** @type {unknown} */ id) {
+					return typeof id === 'string' && id.length > 0;
+				})
+					? stored.queue
+					: undefined,
 			episodes: positive(stored.episodes) || 0,
 			playedSeconds: positive(stored.playedSeconds) || 0,
 			lastPlayedAt: stored.lastPlayedAt,
@@ -164,6 +174,7 @@
 	 */
 	function setAsleep(trip, asleep) {
 		trip.asleep = asleep;
+		if (asleep) trip.queue = undefined;
 		trip.asleepAt = asleep ? limit.now() : undefined;
 	}
 
@@ -269,11 +280,13 @@
 	 *
 	 * @param {State} state one where isOn() is true
 	 * @param {Episode=} episode the one about to play, for the note
+	 * @param {string[]=} queue the planned episodes, if known at the start
 	 * @returns {Trip}
 	 */
-	function ensureTrip(state, episode) {
+	function ensureTrip(state, episode, queue) {
 		if (!state.trip) {
 			state.trip = newTrip();
+			state.trip.queue = queue;
 			fitTripToSettings(state);
 			save(
 				state,
@@ -294,7 +307,7 @@
 	/**
 	 * Whether an episode may start in the given trip.
 	 *
-	 * @param {State} state
+	 * @param {LimitChoice} state
 	 * @param {Trip} trip
 	 * @param {number|undefined} durationSec
 	 * @returns {boolean}
@@ -330,6 +343,7 @@
 	 */
 	function countEpisode(trip) {
 		trip.episodes += 1;
+		if (trip.queue) trip.queue.shift();
 		if (trip.extraEpisodes > 0) {
 			trip.extraEpisodes -= 1;
 			setAsleep(trip, trip.extraEpisodes === 0);
@@ -362,6 +376,9 @@
 	limit.setSettings = function (settings) {
 		var state = load();
 		var wanted = toSettings(settings);
+		if (state.trip && (state.unit !== wanted.unit || state.amount !== wanted.amount)) {
+			state.trip.queue = undefined;
+		}
 		state.unit = wanted.unit;
 		state.amount = wanted.amount;
 		state.askAtStart = wanted.askAtStart;
@@ -407,7 +424,8 @@
 	 * @returns {?TripProgress}
 	 *   the trip, running or asleep, or null if there is none. scene is
 	 *   missing without a limit, episodes is how many are counted so far,
-	 *   isNew is true until something has played, and asleepMs is how long it
+	 *   total includes the planned episodes still to play. isNew is true
+	 *   until something has played, and asleepMs is how long it
 	 *   has been asleep, missing while it runs.
 	 */
 	limit.getTrip = function () {
@@ -418,6 +436,7 @@
 		return {
 			scene: trip.scene,
 			episodes: trip.episodes,
+			total: trip.queue ? trip.episodes + trip.queue.length : undefined,
 			isNew: isNew(trip),
 			asleepMs: trip.asleepAt && limit.now() - trip.asleepAt
 		};
@@ -432,19 +451,140 @@
 	 */
 	limit.mayStart = function (episode) {
 		var state = load();
-		return !state.trip || fits(state, state.trip, episode.durationSec);
+		var trip = state.trip;
+		if (!trip) return true;
+		if (trip.queue && !trip.queue.length) return false;
+		return fits(state, trip, episode.durationSec);
 	};
 
 	/**
-	 * An episode is about to play. Starts a trip if none is running.
-	 *
+	 * Walk the actual autoplay sequence once. The copy lets us use the same
+	 * first-episode, grace and extra-episode rules without spending the trip.
+	 * @param {Show} show
 	 * @param {Episode} episode
+	 * @param {LimitChoice} choice
+	 * @param {Trip=} current
+	 * @returns {ViewingPlan}
 	 */
-	limit.started = function (episode) {
-		var state = load();
-		if (isOn(state)) {
-			ensureTrip(state, episode);
+	function buildPlan(show, episode, choice, current) {
+		var trip = newTrip();
+		if (current) {
+			trip.episodes = current.episodes;
+			trip.playedSeconds = current.playedSeconds;
+			trip.lastDurationSec = current.lastDurationSec;
+			trip.extraEpisodes = current.extraEpisodes;
 		}
+		/** @type {ViewingPlan} */
+		var plan = { episodes: [], seconds: 0, estimated: false };
+		var index = show.episodes.indexOf(episode);
+		var left = current && current.queue ? current.queue.length : show.episodes.length;
+		for (; index >= 0 && index < show.episodes.length && plan.episodes.length < left; index++) {
+			var next = show.episodes[index];
+			if (!next.mediaId) break;
+			var known = positive(next.durationSec);
+			var seconds = known || trip.lastDurationSec || assumedDurationSec;
+			if (!fits(choice, trip, known)) break;
+			plan.episodes.push(next);
+			plan.seconds += seconds;
+			if (!known) plan.estimated = true;
+			countEpisode(trip);
+			trip.playedSeconds += seconds;
+			trip.lastDurationSec = seconds;
+		}
+		return plan;
+	}
+
+	/** @type {Window['BS']['limit']['preview']} */
+	limit.preview = function (show, episode, choice) {
+		return buildPlan(show, episode, choice);
+	};
+
+	// Parents choose from every preset. At the start of a show keep only
+	// reachable counts and one minute button per distinct autoplay list.
+	/** @type {Window['BS']['limit']['choices']} */
+	limit.choices = function (usual, show, episode) {
+		/** @type {LimitChoices} */
+		var choices = {
+			initial: usual,
+			episodes: [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12],
+			minutes: [15, 30, 45, 60, 90, 120, 150]
+		};
+		if (!show || !episode) return choices;
+		var all = buildPlan(show, episode, { unit: 'none', amount: 0 });
+		var count = all.episodes.length;
+		choices.episodes = choices.episodes.slice(0, count);
+		var wanted = buildPlan(show, episode, usual).episodes.length;
+		// Even if the usual button disappears, OK should play the same list.
+		if (usual.unit !== 'none') choices.initial = { unit: 'episodes', amount: wanted };
+		var previous = 0;
+		choices.minutes = choices.minutes.filter(function (amount) {
+			if (count <= 1) return false;
+			/** @type {LimitChoice} */
+			var choice = { unit: 'minutes', amount: amount };
+			var plan = buildPlan(show, episode, choice);
+			var length = plan.episodes.length;
+			if (length === previous || plan.seconds > amount * 60 + graceSec) return false;
+			// For many short songs the only way to finish the show and sleep
+			// may be the first preset longer than the whole remaining series.
+			if (amount * 60 > all.seconds && count <= choices.episodes.length) return false;
+			previous = length;
+			if (usual.unit === 'minutes' && amount <= usual.amount && wanted === length) {
+				choices.initial = choice;
+			}
+			return true;
+		});
+		return choices;
+	};
+
+	/** @param {ViewingPlan} plan */
+	function episodeIds(plan) {
+		return plan.episodes.map(function (episode) {
+			return episode.id;
+		});
+	}
+
+	// Reuse the preview on OK. Reloads and autoplay keep the saved order.
+	// A different manual pick can replace only the unspent part of the trip.
+	/** @type {Window['BS']['limit']['started']} */
+	limit.started = function (episode, show, preview) {
+		var state = load();
+		var trip = state.trip;
+		if (!isOn(state) || (trip && trip.asleep)) return;
+		if (trip && trip.queue && trip.queue[0] === episode.id) return;
+		var queue;
+		if (show && state.unit !== 'none') {
+			queue = episodeIds(preview || buildPlan(show, episode, state, trip));
+		}
+		if (!trip) {
+			ensureTrip(state, episode, queue);
+		} else if (queue) {
+			trip.queue = queue;
+			save(state);
+		}
+	};
+
+	// Called after counting the episode. null ends a limited trip, while
+	// undefined leaves the last episode of an unlimited show on screen.
+	/** @type {Window['BS']['limit']['nextEpisode']} */
+	limit.nextEpisode = function (show, episode) {
+		var state = load();
+		var trip = state.trip;
+		if (!trip || state.unit === 'none' || saveFailed) return BS.data.getNextEpisode(show, episode);
+		if (trip.asleep) return null;
+		if (!trip.queue) {
+			// A trip can expire while a video is paused. Plan the rest before
+			// drawing the first step of the new trip.
+			var following = BS.data.getNextEpisode(show, episode);
+			if (!following || !following.mediaId) return null;
+			trip.queue = episodeIds(buildPlan(show, following, state, trip));
+			save(state);
+		}
+		if (!trip.queue.length) return null;
+		for (var i = 0; i < show.episodes.length; i++) {
+			var next = show.episodes[i];
+			if (next.id === trip.queue[0] && next.mediaId) return next;
+		}
+		return null;
 	};
 
 	/**
@@ -512,37 +652,6 @@
 		} else {
 			save(state);
 		}
-	};
-
-	/**
-	 * How far the trip has come and how long it will be, in episodes, if the
-	 * show plays on from the given episode. Past the end of the show it
-	 * assumes more episodes of the same length.
-	 *
-	 * @param {Show} show
-	 * @param {Episode|undefined} episode the next one to play, not yet
-	 *   started; undefined after the last in the show
-	 * @returns {?{done: number, total: number}} null with no limit
-	 */
-	limit.plan = function (show, episode) {
-		var state = load();
-		var trip = state.trip || newTrip();
-		var done = trip.episodes;
-		var next = episode;
-		var durationSec;
-		if (state.unit === 'none') {
-			return null;
-		}
-		// The state is a copy, so the trip can be played forward in it.
-		while (fits(state, trip, next && next.durationSec)) {
-			durationSec =
-				positive(next && next.durationSec) || trip.lastDurationSec || assumedDurationSec;
-			countEpisode(trip);
-			trip.playedSeconds += durationSec;
-			trip.lastDurationSec = durationSec;
-			next = next && BS.data.getNextEpisode(show, next);
-		}
-		return { done: done, total: trip.episodes };
 	};
 
 	/**

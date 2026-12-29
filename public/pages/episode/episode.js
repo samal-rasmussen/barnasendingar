@@ -63,7 +63,6 @@
 				}
 			},
 			onEnded: function () {
-				var nextEpisode = BS.data.getNextEpisode(show, currentEpisode);
 				var episodesBefore = countedEpisodes();
 				var tookStep;
 				// Nothing plays behind a scene, so this can only be a stray event.
@@ -79,9 +78,8 @@
 				// Not when an end is seen again and counts only once, and not when
 				// the count couldn't be saved.
 				tookStep = countedEpisodes() > episodesBefore;
-				// After the last episode of the show, the trip goes on only if
-				// another one like it would fit, as BS.limit.plan() assumes.
-				if (!BS.limit.mayStart(nextEpisode || currentEpisode)) {
+				var nextEpisode = BS.limit.nextEpisode(show, currentEpisode);
+				if (nextEpisode === null) {
 					BS.limit.sleep();
 					// Still awake if that couldn't be saved. Then the episodes go
 					// on as if there were no limit.
@@ -89,23 +87,19 @@
 						endTrip(tookStep);
 						return;
 					}
+					nextEpisode = BS.data.getNextEpisode(show, currentEpisode);
 					tookStep = false;
 				}
-				if (tookStep) {
-					scene = showScene(nextEpisode, 1);
-				}
 				if (nextEpisode && nextEpisode.mediaId) {
+					if (tookStep) {
+						scene = showScene(1);
+					}
 					// Same player, new address: keeps fullscreen (see player.load).
 					BS.router.go('episode', episodeParams(nextEpisode), { replace: true, render: false });
 					showEpisode(nextEpisode);
 					if (scene) {
 						scene.step(playAfterScene, loadEpisode);
 					}
-				} else if (scene) {
-					scene.step(function () {
-						hideScene();
-						openWithoutVideo(nextEpisode);
-					});
 				} else {
 					openWithoutVideo(nextEpisode);
 				}
@@ -143,19 +137,17 @@
 		/**
 		 * Shows the trip's scene over the video, unless there is no limit.
 		 *
-		 * @param {Episode|undefined} nextEpisode the next one to play
 		 * @param {number} stepsToTake how many of the steps counted so far the
 		 *   animal is still to take
 		 */
-		function showScene(nextEpisode, stepsToTake) {
+		function showScene(stepsToTake) {
 			var trip = BS.limit.getTrip();
-			var plan = BS.limit.plan(show, nextEpisode);
-			if (trip && plan) {
+			if (trip && trip.scene) {
 				var overlay = BS.components.scene({
 					scene: trip.scene,
 					quality: BS.sceneQuality(true),
-					total: plan.total,
-					done: plan.done - stepsToTake
+					total: trip.total || trip.episodes,
+					done: trip.episodes - stepsToTake
 				});
 				player.showOverlay(overlay.element);
 				return overlay;
@@ -183,10 +175,10 @@
 		function showArrival() {
 			var trip;
 			if (episode.mediaId) {
-				BS.limit.started(episode);
+				BS.limit.started(episode, show);
 				trip = BS.limit.getTrip();
 				if (trip && trip.isNew) {
-					return showScene(episode, 0);
+					return showScene(0);
 				}
 			}
 			return null;
@@ -201,7 +193,7 @@
 		function endTrip(tookStep) {
 			tripOver = true;
 			if (tookStep) {
-				scene = showScene(undefined, 1);
+				scene = showScene(1);
 			}
 			if (!scene) {
 				showSleepPage();
@@ -283,7 +275,6 @@
 			BS.dom.setTitle(shownEpisode.title, show.title);
 			view.refs.episodeTitle.textContent = shownEpisode.title;
 			if (shownEpisode.mediaId) {
-				BS.limit.started(shownEpisode);
 				if (scene) {
 					player.unload();
 				} else {

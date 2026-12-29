@@ -26,7 +26,13 @@ function fakeStorage(initial?: object | string) {
 let lastKey = 0;
 function ep(durationSec?: number) {
 	lastKey += 1;
-	return { title: `Partur ${lastKey}`, sortKey: String(lastKey), durationSec };
+	return {
+		id: String(lastKey),
+		mediaId: String(lastKey),
+		title: `Partur ${lastKey}`,
+		sortKey: String(lastKey),
+		durationSec
+	};
 }
 
 const minutes = (amount: number, askAtStart = false) => ({ unit: 'minutes', amount, askAtStart });
@@ -78,16 +84,20 @@ function setup(settings?: object, storage: object = fakeStorage()) {
 
 /** How many episodes of one length a trip has, played and as planned. */
 function countTrip(settings: object, durationSec: number, playedSec = durationSec) {
-	const { limit, playWhole } = setup(settings);
-	const first = ep(durationSec);
-	const planned = limit.plan({ title: 'Alfa', episodes: [first] }, first).total;
+	const { limit, watch } = setup(settings);
+	const show = { title: 'Alfa', episodes: Array.from({ length: 14 }, () => ep(durationSec)) };
+	let episode = show.episodes[0];
+	const plan = limit.preview(show, episode, settings);
+	const planned = plan.episodes.length;
+	limit.started(episode, show, plan);
 	let played = 0;
-	do {
-		// The longest trip in these cases has 12 episodes. Fail if the limit never kicks in.
+	while (episode) {
 		assert.ok(played < 12, 'trip continued beyond 12 episodes');
-		playWhole(durationSec, playedSec);
+		watch(playedSec);
+		limit.ended(durationSec);
 		played += 1;
-	} while (limit.mayStart(ep(durationSec)));
+		episode = limit.nextEpisode(show, episode);
+	}
 	return { played, planned };
 }
 
@@ -106,8 +116,8 @@ test('30 minutes on real episode lengths', () => {
 
 test('in minutes, the next episode needs time left and may end 5 minutes past the limit', () => {
 	assert.equal(countTrip(minutes(30), 300).played, 6);
-	// A second less of each has played, so a few seconds are left.
-	assert.equal(countTrip(minutes(30), 300, 299).played, 7);
+	// Slightly shorter measured playback must not add an unannounced seventh.
+	assert.equal(countTrip(minutes(30), 300, 299).played, 6);
 
 	const { limit, playWhole } = setup(minutes(30));
 	playWhole(20 * 60);
@@ -258,7 +268,7 @@ test('asking at the start with no limit keeps a trip that never ends', () => {
 	}
 	limit.sleep();
 	assert.equal(limit.status(), 'awake');
-	assert.equal(limit.plan({ episodes: [] }, ep(600)), null);
+	assert.equal(limit.getTrip().total, undefined);
 	assert.equal(JSON.parse(storage.items.get('limit')!).trip.scene, undefined);
 	clock.now += 2 * hourMs + 1;
 	assert.equal(limit.needsStart(), true);
@@ -282,32 +292,122 @@ test('changing the settings keeps the trip, and removing the limit wakes the app
 	assert.equal(limit.mayStart(ep(600)), true);
 });
 
-test('plan() plays the coming episodes forward', () => {
-	const show = { title: 'Alfa', episodes: [600, 300, undefined, 900].map(ep) };
+test('the start choices stop at the last playable episode and skip impossible minute budgets', () => {
+	const { limit } = setup();
+	const show = { episodes: [600, 1508, 873, 1090, 945, 120, 600].map(ep) };
+	show.episodes[5].mediaId = '';
+	const start = show.episodes[1];
+	assert.deepEqual(plain(limit.choices(episodes(6), show, start)), {
+		initial: { unit: 'episodes', amount: 4 },
+		episodes: [1, 2, 3, 4],
+		minutes: [30, 45, 60]
+	});
+	assert.deepEqual(plain(limit.choices(minutes(15), show, start).initial), {
+		unit: 'episodes',
+		amount: 1
+	});
+	assert.deepEqual(plain(limit.choices(minutes(90), show, start).initial), {
+		unit: 'episodes',
+		amount: 4
+	});
+	assert.equal(limit.choices(episodes(6)).episodes.length, 12);
+	assert.equal(limit.choices(minutes(90)).minutes.length, 7);
+});
+
+test('equivalent minute presets share a button, including at the grace boundary', () => {
+	const { limit } = setup();
+	const show = { episodes: [ep(1200), ep(2100), ep(1200)] };
+	const choices = limit.choices(minutes(45), show, show.episodes[0]);
+	assert.deepEqual(plain(choices.minutes), [15, 60]);
+	assert.deepEqual(plain(choices.initial), { unit: 'minutes', amount: 15 });
+	assert.deepEqual(plain(limit.choices(minutes(15), show, show.episodes[2]).minutes), []);
+});
+
+test('a short show hides the minute row unless it needs a preset to finish more than twelve clips', () => {
+	const { limit } = setup();
+	const show = { episodes: Array.from({ length: 13 }, () => ep(30)) };
+	assert.deepEqual(plain(limit.choices(minutes(30), show, show.episodes[1]).minutes), []);
+	const choices = limit.choices(minutes(30), show, show.episodes[0]);
+	assert.deepEqual(plain(choices.minutes), [15]);
+	assert.deepEqual(plain(choices.initial), { unit: 'minutes', amount: 15 });
+});
+
+test('preview includes only consecutive playable episodes and estimates unknown lengths', () => {
+	const { limit } = setup();
+	const show = { episodes: [600, 300, undefined, 900, 60].map(ep) };
 	const [first, second, , last] = show.episodes;
+	const plan = limit.preview(show, first, minutes(30));
+	assert.deepEqual(plain(plan.episodes), plain(show.episodes.slice(0, 4)));
+	assert.equal(plan.seconds, 2100);
+	assert.equal(plan.estimated, true);
+	assert.equal(limit.preview(show, last, episodes(6)).episodes.length, 2);
+	assert.equal(limit.preview(show, second, none()).episodes.length, 4);
+	const unknown = { episodes: [ep(), ep(), ep(), ep()] };
+	assert.equal(limit.preview(unknown, unknown.episodes[0], minutes(30)).episodes.length, 3);
+	show.episodes[2].mediaId = '';
+	assert.equal(limit.preview(show, first, episodes(6)).episodes.length, 2);
+	assert.equal(limit.hasTrip(), false);
+});
 
-	const { limit, playWhole } = setup(minutes(30));
-	// 10 + 5 + 5 (as the one before) + 15 minutes.
-	assert.deepEqual(plain(limit.plan(show, first)), { done: 0, total: 4 });
-	playWhole(600);
-	assert.deepEqual(plain(limit.plan(show, second)), { done: 1, total: 4 });
-	// 10 played + 15, and another 15 past the end of the show doesn't fit.
-	assert.deepEqual(plain(limit.plan(show, last)), { done: 1, total: 2 });
-	// After the show, more of the 10 minutes that just played.
-	assert.deepEqual(plain(limit.plan(show, undefined)), { done: 1, total: 3 });
+test('a saved plan survives a reload, inserted episodes and skipped playback time', () => {
+	const storage = fakeStorage();
+	const { limit } = setup(minutes(15), storage);
+	const show = { episodes: [ep(600), ep(600), ep(60)] };
+	const [first, second] = show.episodes;
+	limit.started(first, show);
+	assert.equal(limit.getTrip().total, 2);
+	limit.ended(600);
+	show.episodes.splice(1, 0, ep(30));
+	const reloaded = setup(undefined, storage).limit;
+	assert.equal(reloaded.nextEpisode(show, first).id, second.id);
+	reloaded.started(second, show);
+	assert.equal(reloaded.getTrip().total, 2);
+	reloaded.ended(600);
+	assert.equal(reloaded.nextEpisode(show, second), null);
+	reloaded.sleep();
+	reloaded.oneMore();
+	reloaded.started(first, show);
+	assert.equal(reloaded.getTrip().total, 3);
+	reloaded.ended(600);
+	assert.equal(reloaded.status(), 'asleep');
+});
 
-	const byCount = setup(episodes(3));
-	assert.deepEqual(plain(byCount.limit.plan(show, last)), { done: 0, total: 3 });
-	byCount.playWhole(600);
-	byCount.limit.sleep();
-	assert.deepEqual(plain(byCount.limit.plan(show, second)), { done: 1, total: 1 });
-	byCount.limit.oneMore();
-	assert.deepEqual(plain(byCount.limit.plan(show, second)), { done: 1, total: 2 });
+test('resuming after a two-hour pause plans the remaining steps before the first interlude', () => {
+	const { limit, clock, watch } = setup(episodes(6));
+	const show = { episodes: [ep(300), ep(300), ep(300)] };
+	const [first, second] = show.episodes;
+	limit.started(first, show);
+	watch(30);
+	clock.now += 3 * hourMs;
+	watch(270);
+	limit.ended(300);
+	assert.equal(limit.nextEpisode(show, first).id, second.id);
+	assert.equal(limit.getTrip().total, 3);
+});
 
-	// No length is known anywhere: still a plan with an end.
-	const unknown = { title: 'Beta', episodes: [ep()] };
-	assert.equal(setup(minutes(30)).limit.plan(unknown, unknown.episodes[0]).total, 3);
-	assert.equal(setup().limit.plan(show, first), null);
+test('a missing planned video ends the trip instead of silently substituting another', () => {
+	const { limit } = setup(episodes(3));
+	const show = { episodes: [ep(300), ep(300), ep(300)] };
+	const [first, second] = show.episodes;
+	limit.started(first, show);
+	limit.ended(300);
+	second.mediaId = '';
+	assert.equal(limit.nextEpisode(show, first), null);
+	limit.sleep();
+	assert.equal(limit.status(), 'asleep');
+});
+
+test('switching shows cannot add steps, but a parent can change the limit', () => {
+	const { limit } = setup(episodes(6));
+	const show = { episodes: [ep(300), ep(300)] };
+	const other = { episodes: [ep(60), ep(60), ep(60)] };
+	limit.started(show.episodes[0], show);
+	limit.ended(300);
+	limit.started(other.episodes[0], other);
+	assert.equal(limit.getTrip().total, 2);
+	limit.setSettings(episodes(4));
+	limit.started(other.episodes[0], other);
+	assert.equal(limit.getTrip().total, 4);
 });
 
 test('with nothing set, nothing is limited or stored', () => {
@@ -359,7 +459,7 @@ test('getTrip() gives the scene, the count and whether anything has played', () 
 	const unlimited = setup(none(true)).limit;
 	unlimited.started(ep(600));
 	assert.equal(unlimited.getTrip().scene, undefined);
-	assert.equal(unlimited.plan({ title: 'Alfa', episodes: [] }, undefined), null);
+	assert.equal(unlimited.getTrip().total, undefined);
 });
 
 test('knows how long the app has been asleep, however the trip ended', () => {

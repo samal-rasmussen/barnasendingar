@@ -2,14 +2,13 @@
 
 /**
  * A button with a title and an image, opened with Enter/OK or a click.
- * A "Sæð" marker shows when it is watched, and its length in minutes when
- * that is given.
+ * A "Sæð" marker shows when it is watched, and its running time when known.
  *
  * @callback TileFactory
  * @param {{
  *   title: string,
  *   image: string,
- *   minutes?: number,
+ *   durationSec?: number,
  *   watched?: boolean,
  *   onActivate: () => void
  * }} options
@@ -33,9 +32,9 @@
 
 		view.refs.title.textContent = options.title;
 		view.refs.image.src = options.image;
-		view.refs.length.hidden = options.minutes === undefined;
-		if (options.minutes !== undefined) {
-			view.refs.minutes.textContent = String(options.minutes);
+		view.refs.length.hidden = !options.durationSec;
+		if (options.durationSec) {
+			BS.dom.setDuration(view.refs.length, options.durationSec);
 		}
 		element.onclick = function () {
 			options.onActivate();

@@ -83,11 +83,13 @@ interface App {
 		hasTrip: () => boolean;
 		getTrip: () => TripProgress | null;
 		mayStart: (episode: Episode) => boolean;
-		started: (episode: Episode) => void;
+		choices: (usual: LimitChoice, show?: Show, episode?: Episode) => LimitChoices;
+		preview: (show: Show, episode: Episode, choice: LimitChoice) => ViewingPlan;
+		started: (episode: Episode, show?: Show, preview?: ViewingPlan) => void;
+		nextEpisode: (show: Show, episode: Episode) => Episode | undefined | null;
 		played: (seconds: number) => void;
 		ended: (durationSec: number | undefined) => void;
 		left: (fractionPlayed: number) => void;
-		plan: (show: Show, next: Episode | undefined) => { done: number; total: number } | null;
 		sleep: () => void;
 		reset: () => void;
 		oneMore: () => void;
@@ -99,6 +101,7 @@ interface App {
 		clear: (element: Element) => void;
 		replace: (placeholder: Element, element: Element) => void;
 		setLit: (button: Element, lit: boolean) => void;
+		setDuration: (element: HTMLElement, seconds: number) => void;
 		setTitle: (...parts: string[]) => void;
 	};
 	load: (fileName: string) => void;
@@ -232,6 +235,7 @@ interface Roots {
 }
 interface Refs {
 	scene: { canvas: HTMLCanvasElement; error: HTMLElement };
+	'start-episode': HTMLRefs & { image: HTMLImageElement };
 	tile: HTMLRefs & { image: HTMLImageElement };
 	player: HTMLRefs & { video: HTMLVideoElement };
 	'quality-select': HTMLRefs & { select: HTMLSelectElement };

@@ -184,8 +184,7 @@
 			var refs = settingsView.refs;
 			var settings = BS.limit.getSettings();
 			var limitSelect = BS.components.limitSelect({
-				unit: settings.unit,
-				amount: settings.amount,
+				choices: BS.limit.choices(settings),
 				onChange: function (limit) {
 					BS.limit.setSettings({
 						unit: limit.unit,

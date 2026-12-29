@@ -28,7 +28,8 @@ test('every icon in the sprite renders inside an icon button', async ({ page }) 
 		'lock',
 		'pause',
 		'play',
-		'replay'
+		'replay',
+		'sleeping-lamb'
 	]);
 	for (const name of names) {
 		// The <use> only has a size if it found its symbol and drew it.

@@ -25,7 +25,7 @@ These words are used throughout:
 
 What happens:
 
-1. A child picks an episode. If no trip is running, one starts. Where the parents have turned on asking at every start, the **start screen** shows first: every limit option, with the usual one lit and in focus. Pressing one starts the trip with it. There is no lock on this screen.
+1. A child picks an episode. If no trip is running, one starts. Where the parents have turned on asking at every start, the **start screen** shows the relevant limits with the usual plan in focus. Pressing one starts the trip with it. There is no lock on this screen.
 2. If a limit is set, one of the three scenes is picked at random, and the animal comes into the picture before the episode plays.
 3. Every episode plays to its end. After it, the interlude shows the animal taking a step, and the next episode starts by itself.
 4. When the limit is reached, the animal arrives home and falls asleep. The app is asleep for two hours, with soft sleep sounds for the first few minutes.
@@ -62,15 +62,15 @@ Settled with the user:
 2. **The animal arrives before the first episode** of a trip.
 3. **The limit is in episodes or in minutes.** Parents choose one value on one screen: 1 to 12 episodes, 15, 30, 45, 60, 90, 120 or 150 minutes, or no limit.
 4. **The first episode of a trip always plays, and every episode plays to its end.** A film is therefore always played whole. The app only ever stops between episodes.
-5. **With a limit in minutes, the next episode starts only if there is time left and it would end at most 5 minutes past the limit.** Only time that actually plays is counted.
+5. **A minute limit plans whole episodes when the trip starts.** After the first, include an episode only if there is time left and it ends at most 5 minutes past the limit. Use catalogue lengths for the plan. Seeking and small differences in measured playback never add another episode.
 6. **With a limit in episodes, an episode counts when it ends, or when it is left after more than half of it has played.**
-7. **The check in decision 5 or 6 also applies when a child picks an episode from the grid in the middle of a trip.** If it doesn't fit, the trip ends.
-8. **The next episode starts by itself after the interlude.**
+7. **Picking a different episode during a trip replaces only the remaining list.** The new list cannot add steps. For minute limits, check the new choice against time actually played. If it does not fit, the trip ends. Changing the limit on the parents page clears the old list.
+8. **Autoplay follows the saved list.** Stop planning at the end of the show or the first entry without video. A limit of six with only four episodes left gives four steps, the usual final episode warning and sleep after the fourth. With no limit, reaching the end of a show leaves the app awake.
 9. **The whole app is asleep, not only the player.** While asleep, every address shows the sleep page, except the parents page.
 10. **One rule ends a trip's hold: two hours without any playing.** That wakes a sleeping app and also resets a trip that was left half-way. The rest is not a setting.
 11. **The parents page sits behind a lock, and the limit stands for every trip** until it is changed. The lock is a 4-digit code the parents choose. Until a code is chosen, the lock is four digits spelled out in words, different each time.
 12. **Sleep sounds are mild:** slow heavy breathing with a small whistle, and one quiet night sound that fits the scene. No snoring. They fade out after a few minutes, and the picture dims almost to black.
-13. **Asking at every start is a setting, off by default.** With it on, every new trip begins with the start screen, which shows every limit option without asking for the code. The usual limit is lit and in focus, so pressing OK starts with it. Pressing another option starts with that one, and it becomes the usual limit. With this setting on, anyone holding the remote chooses the amount, a child too. The code then guards the parents page only: this setting, the code itself, starting a trip over and allowing one more episode.
+13. **Asking at every start is a setting, off by default.** With it on, every new trip begins with the start screen, which shows the relevant limits without asking for the code. OK starts the usual plan even when a shorter show changes the focused button. Pressing another option starts with that one, and it becomes the usual limit. With this setting on, anyone holding the remote chooses the amount, a child too. The code then guards the parents page only: this setting, the code itself, starting a trip over and allowing one more episode.
 14. **A scene shows up to twelve steps at once.** The drawings shrink as the number of steps grows, so that two steps, six or twelve all fill the picture.
 
 Following from those, and from reading the code:
@@ -79,7 +79,7 @@ Following from those, and from reading the code:
 16. **The fullscreen element becomes the player's container, not the `<video>`.** Nothing can be drawn over a fullscreen `<video>`, and fullscreen can only be entered from a key press or click, so leaving it between episodes is not an option when the next episode starts by itself.
 17. **Fullscreen is asked for as soon as the episode page renders**, not when the stream is ready as today. The arrival then plays in fullscreen while the stream loads.
 18. **The limit rules are one core module without any DOM**, `BS.limit` in `public/core/limit.js`. Pages ask it questions. It is the only code that reads or writes the limit in `localStorage`.
-19. **Episode lengths come from the catalogue.** The scraper adds each episode's length. Where one is missing, the rules use the length of the episode that just played, and when that is unknown too, the episode is allowed.
+19. **Episode lengths come from the catalogue.** Estimate a missing length from the preceding episode, or use ten minutes if neither is available. Mark the total as approximate and leave the missing individual duration as a dash.
 20. **More than twelve steps scroll.** A limit in minutes on short episodes can mean dozens of steps: 30 minutes of Børnini syngja is about 50 episodes. With more than twelve steps left, the rest is beyond the edge and the picture scrolls one step per interlude. Home comes into view when twelve or fewer are left.
 21. **Scenes are made of separate layers that only ever move with `transform` and fade with `opacity`.** The TV's browser can do that without redrawing the picture. Moving shapes inside one big SVG would redraw all of it on every frame.
 22. **At the end of a trip the sleeping scene stays in fullscreen.** Leaving fullscreen from there, with the remote's back key, shows the sleep page, which has the same sleeping scene and the lock button.
@@ -198,6 +198,7 @@ The user has approved the Faroese wording. The rows marked new were added after 
 	trip: {
 		scene: 'lamb',
 		episodes: 2, // counted so far
+		queue: ['episode-id'], // remaining IDs, including the current episode
 		playedSeconds: 1290,
 		lastPlayedAt: 1798380000000,
 		lastDurationSec: 645,
@@ -213,9 +214,9 @@ What it answers and does:
 - `status()`: `'off'`, `'awake'` or `'asleep'`. It first drops a trip whose `lastPlayedAt` is more than `BS.limit.restMs` ago. It is `'off'` only when there is no limit and no asking at the start.
 - `needsStart()`: whether the start screen should show, which is when asking at the start is on and no trip is running.
 - `mayStart(episode)`: decisions 4 to 7. Always true with no limit and with no trip running.
-- `started(episode)`: starts a trip if none is running, and picks its scene (only the puffin until chunk 7).
+- `started(episode, show, preview)` starts a trip and saves the planned IDs for a limited trip. Without a preview it computes the same list directly.
 - `played(seconds)`, `ended(durationSec)` and `left(fractionPlayed)`: the counting.
-- `plan(show, episode)`: `{ done, total }`, the steps taken and the steps the whole trip will have, by running `mayStart` forward over the coming episodes. Past the end of a show it assumes more episodes of the same length.
+- `preview(show, episode, choice)` returns the playable episodes, total seconds and whether any lengths were estimated. It changes no state. After an episode counts, `nextEpisode(show, episode)` follows the remaining saved IDs. A missing planned video ends a limited trip. `getTrip()` gives the counted and total steps.
 - `sleep()`, `reset()` and `oneMore()`, for the end of a trip and for the parents page. `reset()` clears the trip, running or asleep, and leaves the limit and the code alone. The next episode then starts a new trip.
 - `hasCode()`, `checkCode(code)` and `setCode(code)`.
 - `BS.limit.now` returns the time, so tests can set it. If the clock has gone backwards past `lastPlayedAt`, the rest starts again from now.
@@ -224,7 +225,7 @@ What it answers and does:
 **Unit tests** (`tests/unit/limit.test.ts`), with a fake `localStorage` and clock:
 
 - The worked table from the design, 30 minutes on real lengths: Timmy tíð gives 3 episodes, Mouk 3, My little pony 1, KAKUMiKS 1, a 75-minute film 1.
-- The edge: 5-minute episodes give 6 when the sixth ends exactly on the limit and 7 when a few seconds are left.
+- Six 5-minute episodes fill 30 minutes, even when the player reports a second less per episode.
 - Episodes mode, including an episode left after more and after less than half.
 - A missing length falls back to the last one played, and to "allowed" when that is unknown.
 - The rest: asleep before two hours and awake after; a half-used trip is gone after two hours; the clock going backwards.
@@ -243,9 +244,9 @@ What it answers and does:
 
 **Episode page:**
 
-- When it renders: `BS.limit.started(episode)`.
+- On arrival the page calls `BS.limit.started(episode, show)`.
 - While playing: adds up forward movement of the position in steps under two seconds, so seeking isn't counted, and passes it to `BS.limit.played`. `BS.limit` writes to storage at most every ten seconds.
-- When an episode ends: `BS.limit.ended`, then `BS.limit.mayStart(next)`. If the next one may start, it starts as today. If not: `BS.limit.sleep()`, leave fullscreen, and `BS.router.refresh()`.
+- At the end of each episode, call `BS.limit.ended` then `BS.limit.nextEpisode`. A limited trip sleeps at the end of its list. The last interlude stays in fullscreen until the viewer leaves it.
 - When the page is left during an episode: `BS.limit.left(fractionPlayed)`.
 
 **Routes** (`core/routes.js`): every route first asks `BS.limit.status()`, and shows the sleep page when the app is asleep. The episode route also asks `mayStart`, and ends the trip when the answer is no (decision 7). The start screen comes in chunk 5. The not-found page is covered too.
@@ -265,19 +266,21 @@ What it answers and does:
 
 **Why here:** it makes the limit usable. After this chunk the feature does its job, with a plain sleep page.
 
-**New component** (`components/limit-select/`): `BS.components.limitSelect({ unit, amount, onChange })`. It is the question `Hvussu nógv í senn?` with the row of twelve episode counts, the row of seven minute values and `Einki mark`, as native buttons. One button is lit across the rows. It returns `{ element, setValue, focus }`, where `focus` focuses the lit button. The parents page and the start screen both use it, and each decides what a press does.
+**New component** (`components/limit-select/`): `BS.components.limitSelect({ choices, onChange, onPreview })`. It is the question `Hvussu nógv í senn?` with up to twelve episode counts, up to seven minute values and `Einki mark`, as native buttons. One button is lit across the rows. It returns `{ element, setValue, focus }`, where `focus` focuses the lit button. The start screen supplies the optional `onPreview` callback. The parents page saves only on activation.
 
 **Page** (`pages/parents/`, address `#/foreldur`, never replaced by the sleep page). It has two steps, and the lock is asked for on every visit:
 
 1. **The lock.** With no code chosen: four random digits spelled out in Faroese words, pressed on a row of digit buttons, and after that the offer to choose a code, entered twice. With a code: the code, shown as dots. Three wrong tries give a wait of 30 seconds. If chunk 1 showed that number keys reach the page, they type digits as well.
 2. **The settings.** The `limitSelect` component, where pressing a button saves at once. Then `Spyr hvørja ferð`, lit when asking at every start is on. Below, only when they apply: `Byrja av nýggjum` whenever a trip exists, running or asleep, `Ein partur afturat` while asleep, and `Lat sova nú` while a trip runs. `Byrja av nýggjum` clears the trip: nothing is counted any more, the app is awake, and the next episode starts a new trip with a new animal, after the start screen if that is on. A button to change the code, and the back button, which returns to the front page or the sleep page, whichever opened this one.
 
-Everything is a native `<button class="button">`, laid out in rows, so the pointer and the arrow keys both work without key handling. The lit state is a modifier class on the `button` component.
+The buttons use the native `button` element. The start screen handles arrow keys using the positions of the buttons in each row. OK activates the focused button.
 
 **Start screen** (`pages/start/`), shown by the episode route in place of the episode page when `BS.limit.needsStart()`:
 
-- It is the `limitSelect` component and a back button, with no lock. The usual limit is lit and in focus.
-- Pressing an option saves it as the usual limit, calls `BS.limit.started(episode)` and then `BS.router.refresh()`, which now shows the episode page. The press is also what lets the episode page enter fullscreen.
+- On touchscreens, tapping a limit updates the preview, even for the already selected option. Only `Spæl` saves the choice and starts playback. Phones keep the count, runtime and play button at the bottom while the list scrolls. On a TV, OK or a pointer click starts playback directly.
+- Moving focus updates a preview of the episodes and total time. Show up to six episodes in full. Longer lists show the first four, the number in between and the last. Explain a time overrun before OK. A sleeping animal marks the end of a limited trip.
+- The parents page keeps every preset. At the start, cap episode counts at the playable episodes left. Hide minutes for a single episode. Keep the shortest preset for each distinct list that fits within the five-minute grace period. Omit presets longer than the remaining runtime unless one is needed to finish more than twelve short episodes. Hide an empty minute row. `Einki mark` always remains available because it leaves the app awake.
+- Focus the visible option that plays the usual list. Accepting it preserves the saved preference for future shows. A different choice becomes the new usual limit. Pressing OK calls `BS.limit.started(episode, show, plan)` and refreshes the route in the same gesture so the player can enter fullscreen.
 - The back button returns to the show page without starting a trip.
 - It shows once per trip. Moving on to the next episode, or picking another one during the trip, doesn't show it again. While the app is asleep, the sleep page shows instead.
 
@@ -316,7 +319,7 @@ How it is built (decisions 14, 20 and 21):
 **Episode page**, with a limit set:
 
 - First episode of a trip: the scene shows in the player's overlay and the animal arrives, while the stream loads with `autoplay: false`. Then the overlay goes and the episode plays.
-- Each episode end: the scene shows with the plan from `BS.limit.plan`, the animal takes a step, and the next episode, already loading, plays. About 8 seconds.
+- At each episode end the scene uses the count and total from `BS.limit.getTrip()`. The animal takes one step and the next planned episode plays.
 - End of the trip: the last step, then `fallAsleep`. The scene stays in the overlay, in fullscreen (decision 22). A key press calls `stir()`. When fullscreen is left, `BS.router.refresh()` shows the sleep page.
 
 **Sleep page:** shows the trip's scene, asleep, in place of the text.
@@ -369,4 +372,4 @@ Ideas that came up and were left out. None is needed for the above.
 - A setting that waits for OK before each next episode, for parents who don't want any autoplay.
 - A curfew: asleep between two times of day, whatever the limit.
 - A small sign of the trip on the front page and the show page.
-- Episode lengths on the tiles. Added while this plan was being implemented, after chunk 7: each episode tile shows its length in minutes.
+- Episode lengths on the tiles. Added while this plan was being implemented, after chunk 7: the episode tile and start screen both show the running time as `m:ss` or `h:mm:ss`.

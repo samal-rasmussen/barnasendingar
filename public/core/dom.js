@@ -45,6 +45,26 @@
 	};
 
 	/**
+	 * The same running time on a tile and in the list before playback.
+	 * Give the numbers units for screen readers so 7:01 isn't a time of day.
+	 * @param {HTMLElement} element
+	 * @param {number} seconds
+	 */
+	dom.setDuration = function (element, seconds) {
+		var hours = Math.floor(seconds / 3600);
+		var minutes = Math.floor(seconds / 60) % 60;
+		var rest = seconds % 60;
+		var label = [];
+		if (hours) label.push(hours + (hours === 1 ? ' tími' : ' tímar'));
+		if (minutes)
+			label.push(minutes + (minutes % 10 === 1 && minutes !== 11 ? ' minuttur' : ' minuttir'));
+		if (rest || !label.length) label.push(rest + ' sekund');
+		element.setAttribute('aria-label', label.join(' '));
+		element.textContent =
+			(hours ? hours + ':' + ('0' + minutes).slice(-2) : minutes) + ':' + ('0' + rest).slice(-2);
+	};
+
+	/**
 	 * Sets the page title to the given parts, most specific first, followed
 	 * by the site name: setTitle('Partur 2', 'Alfa og Beta') gives
 	 * 'Partur 2 - Alfa og Beta - Barnasendingar'. ES5 has no rest

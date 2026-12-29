@@ -51,25 +51,26 @@
 		width: 100%;
 	}
 
-	.tile-watched {
-		position: absolute;
-		right: 1rem;
-		bottom: 1rem;
-		padding: 6px 3px 3px 3px;
-		font-size: 2rem;
-		line-height: 1;
-		background: rgba(0, 0, 0, 0.5);
-	}
-
-	/* In the image's other bottom corner. */
+	/* Keep both badges legible over light and dark thumbnails. */
+	.tile-watched,
 	.tile-length {
 		position: absolute;
 		bottom: 1rem;
-		left: 1rem;
-		padding: 5px 4px 3px 4px;
-		font-size: 1.5rem;
+		padding: 0.22em 0.35em;
+		border-radius: 5px;
+		font-size: 1.4rem;
+		font-weight: 600;
 		line-height: 1;
-		background: rgba(0, 0, 0, 0.5);
+		color: white;
+		background: rgba(0, 0, 0, 0.75);
+	}
+
+	.tile-watched {
+		right: 1rem;
+	}
+
+	.tile-length {
+		left: 1rem;
 	}
 
 	@media screen and (max-width: 785px) {
@@ -103,12 +104,27 @@
 	}
 
 	@media screen and (max-width: 520px) {
+		.tile-length,
+		.tile-watched {
+			bottom: 0.4rem;
+			font-size: 1rem;
+			padding: 0.22em 0.3em;
+		}
+		.tile-watched {
+			right: 0.4rem;
+		}
+
 		.tile-title {
 			font-size: 1.1em;
 		}
 	}
 
 	@media screen and (max-width: 420px) {
+		.tile-length,
+		.tile-watched {
+			font-size: 0.9rem;
+		}
+
 		.tile-title {
 			font-size: 1em;
 		}
@@ -121,7 +137,7 @@
 			<span class="tile-title" data-ref="title"></span>
 			<img class="tile-image" alt="" data-ref="image" />
 		</span>
-		<span class="tile-length" data-ref="length"><span data-ref="minutes"></span> min</span>
+		<span class="tile-length" data-ref="length" role="img"></span>
 		<span class="tile-watched" data-ref="watched">Sæð</span>
 	</button>
 </template>
