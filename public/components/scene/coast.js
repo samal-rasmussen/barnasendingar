@@ -30,12 +30,13 @@
 			sprite = stage.sprite,
 			root = stage.background;
 		var water = setting.water;
+		var sky = group(root, 0, 0, 'sky');
 		// Wide washes need only a strip of colour. The gradients don't change with the output size.
-		/** @param {string[]} colours @param {number} stop @param {number} height */
-		function wash(colours, stop, height) {
+		/** @param {PIXI.Container} parent @param {string[]} colours @param {number} stop @param {number} height */
+		function wash(parent, colours, stop, height) {
 			return washStrip(
 				stage,
-				root,
+				parent,
 				paint(8, height, 0, 0, function (b) {
 					b.ctx.fillStyle = b.wash(0, stop, colours);
 					b.ctx.fillRect(0, 0, 8, height);
@@ -43,9 +44,9 @@
 			);
 		}
 		// Multiples of three keep rows aligned at 720p (4/3 scale) too.
-		var daylight = wash(['#62bddd', '#abe4e7', '#fff4c8'], 258, 267);
-		var sunset = wash(['#747fc2', '#f59791', '#ffcc8f', '#fff5c1'], 266, 267);
-		var night = wash(['#182057', '#374589', '#776798', '#f4a493'], 300, 267);
+		var daylight = wash(sky, ['#62bddd', '#abe4e7', '#fff4c8'], 258, 267);
+		var sunset = wash(sky, ['#747fc2', '#f59791', '#ffcc8f', '#fff5c1'], 266, 267);
+		var night = wash(sky, ['#182057', '#374589', '#776798', '#f4a493'], 300, 267);
 		/** @param {number} r @param {string} colour */
 		function light(r, colour) {
 			return paint(r * 2, r * 2, r, r, function (b) {
@@ -56,8 +57,13 @@
 				b.dot(0, 0, r, r, halo);
 			});
 		}
+		var glow = sprite(sky, light(150, '255,222,126'), 0, 0, 1.55);
+		// The opaque sea covers the bottom of the halo during sunset.
+		var horizon = sky.addChild(new window.PIXI.Graphics());
+		horizon.beginFill(0xffffff).drawRect(0, 0, BS.scene.width, 264).endFill();
+		glow.mask = horizon;
+		var skyPicture = stage.snapshot(sky, 0, 267);
 		var sun = group(root, 0, 0, 'sun');
-		sprite(sun, light(150, '255,222,126'), 0, 0, 1.55);
 		sprite(
 			sun,
 			paint(100, 100, 50, 50, function (b) {
@@ -116,28 +122,24 @@
 		// The fixed meadow covers the shore below y=395. Stop the sea,
 		// reflection and shade there, keeping the original gradient stops.
 		var sea = group(root, 0, 263);
-		sprite(
-			sea,
-			paint(960, water ? 282 : 132, 0, 0, function (b) {
-				b.ctx.fillStyle = b.wash(0, 276, ['#b9e3d3', '#56b5be', '#328da9', '#205e8a']);
-				b.ctx.fillRect(0, 0, 960, 282);
-				b.path(
-					'M0 86Q174 59 372 90T767 86T980 85V126Q733 88 523 118T0 121Z',
-					'rgba(28,127,156,.22)'
+		/** @param {Brush} b */
+		function surface(b) {
+			b.ctx.fillStyle = b.wash(0, 276, ['#b9e3d3', '#56b5be', '#328da9', '#205e8a']);
+			b.ctx.fillRect(0, 0, 960, 282);
+			b.path('M0 86Q174 59 372 90T767 86T980 85V126Q733 88 523 118T0 121Z', 'rgba(28,127,156,.22)');
+			b.path('M0 195Q133 177 350 204T798 199T980 205V282H0Z', 'rgba(99,215,206,.13)');
+			for (var j = 1; j < 340; j++) {
+				var y = 4 + ((j * 157 + 3 * j * j) % 276);
+				b.dot(
+					(j * j * 47 + 17 * j) % 963,
+					y,
+					2 + ((j * 41) % 21) * (0.4 + y / 208),
+					0.3 + (j % 3) * 0.32 + y / 322,
+					j % 4 ? 'rgba(236,255,232,.32)' : 'rgba(14,90,137,.22)'
 				);
-				b.path('M0 195Q133 177 350 204T798 199T980 205V282H0Z', 'rgba(99,215,206,.13)');
-				for (var j = 1; j < 340; j++) {
-					var y = 4 + ((j * 157 + 3 * j * j) % 276);
-					b.dot(
-						(j * j * 47 + 17 * j) % 963,
-						y,
-						2 + ((j * 41) % 21) * (0.4 + y / 208),
-						0.3 + (j % 3) * 0.32 + y / 322,
-						j % 4 ? 'rgba(236,255,232,.32)' : 'rgba(14,90,137,.22)'
-					);
-				}
-			})
-		);
+			}
+		}
+		sprite(sea, paint(960, water ? 282 : 132, 0, 0, surface, water ? 'sea' : 'inlet'));
 		var reflected = group(sea);
 		sprite(
 			reflected,
@@ -189,6 +191,7 @@
 			glints.push(glint);
 		}
 		var shade = wash(
+			root,
 			['rgba(31,39,92,0.27)', 'rgba(31,39,92,0.52)', 'rgba(22,28,83,0.76)', 'rgba(26,31,84,0.63)'],
 			465,
 			water ? 540 : 396
@@ -234,6 +237,11 @@
 			moon.alpha = m.ease(m.part(day, 0.59, 0.36));
 			sun.position.set(360 + 251 * day, 78 + 243 * m.ease(m.part(day, 0, 0.79)));
 			sun.alpha = 1 - m.ease(m.part(day, 0.48, 0.17));
+			glow.position.copy(sun.position);
+			glow.alpha = sun.alpha;
+			// Only the crossing changes the sky. The moving clouds, birds
+			// and twinkling stars stay above it throughout the pauses.
+			skyPicture(moment.frame.action === 'step' || dark === 1 ? null : day);
 			clouds.x = 19 * Math.cos(0.09 * t) - 18;
 			clouds.alpha = (0.83 - 0.75 * dark) * (1 - 0.23 * low);
 			reflected.x = sun.x;

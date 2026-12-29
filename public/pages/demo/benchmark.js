@@ -235,6 +235,8 @@
 		/** @type {ScenePlayer|undefined} */
 		var scene;
 		var finished = false;
+		/** @type {TripArt} */
+		var art = {};
 		/** @type {ReturnType<typeof measure>} */
 		var active;
 		var peekTimer = 0,
@@ -300,6 +302,8 @@
 
 			scene = BS.components.scene({
 				scene: story.id,
+				art: art,
+				arriving: !part.step,
 				total: part.total,
 				done: Math.max(0, part.step - 1),
 				benchmark: {

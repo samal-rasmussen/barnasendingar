@@ -431,7 +431,7 @@ interface Scene {
 		timeline: SceneTimeline,
 		total: number
 	) => SceneDraw;
-	stage: (canvas: HTMLCanvasElement, height: number) => PixiStage;
+	stage: (canvas: HTMLCanvasElement, height: number, art?: TripArt) => PixiStage;
 	overlays: (
 		stage: PixiStage,
 		bed: SceneBed
@@ -465,7 +465,7 @@ interface Scene {
 	) => SceneCue[];
 	track: (audio: SceneAudio, cues: SceneCue[], speed: number) => (time: number) => void;
 	ambience: (audio: SceneAudio, night: string, duration: number) => (time: number) => void;
-	paint: (scale: number, textures: PIXI.Texture[]) => Paint;
+	paint: (scale: number, textures: PIXI.Texture[], sources?: TripArt['sources']) => Paint;
 	coastalPieces: (paint: Paint, land: boolean) => { shore: CoastPieces; meadow?: MeadowPieces };
 	sheepHead: (paint: Paint, colour: number) => { head: Piece; ear: Piece };
 	sheepMouth: (stage: PixiStage) => SheepMouth;

@@ -10,7 +10,9 @@
  * path:(data:string,fill:Colour|null,edge?:string,width?:number)=>void,
  * dot:(x:number,y:number,rx:number,ry:number,fill:Colour,tilt?:number)=>void,
  * wash:(y:number,bottom:number,colours:string[])=>CanvasGradient}} Brush
- * @typedef {(w:number,h:number,x:number,y:number,draw:(brush:Brush)=>void)=>Piece} Paint
+ * @typedef {'field'|'wall'|'bank'|'sea'|'inlet'|'slope'|'fold'} Painting
+ * @typedef {{height?:number, sources?:Partial<Record<Painting,HTMLCanvasElement>>}} TripArt
+ * @typedef {(w:number,h:number,x:number,y:number,draw:(brush:Brush)=>void,key?:Painting)=>Piece} Paint
  */
 (function (window) {
 	'use strict';
@@ -50,22 +52,27 @@
 		}
 		return { ctx: ctx, path: path, dot: dot, wash: wash };
 	}
-	// Each texture belongs to one stage. Creating the BaseTexture directly
-	// keeps our canvases out of Pixi's global cache, including on setup failure.
-	BS.scene.paint = function (scale, textures) {
-		return function (w, h, x, y, draw) {
+	// Keep only the expensive fixed drawings across episodes. Each stage
+	// still owns its Pixi textures and can destroy them independently.
+	BS.scene.paint = function (scale, textures, sources) {
+		return function (w, h, x, y, draw, key) {
 			var pixi = window.PIXI;
-			var target = new pixi.CanvasRenderTarget(
-				Math.min(2048, Math.ceil(w * scale)),
-				Math.min(2048, Math.ceil(h * scale)),
-				1
-			);
-			var ctx = target.context;
-			if (!ctx) throw new Error('Canvas 2D unavailable');
-			ctx.scale(target.width / w, target.height / h);
-			ctx.translate(x, y);
-			draw(brush(ctx));
-			var texture = new pixi.Texture(new pixi.BaseTexture(target.canvas));
+			var canvas = key && sources && sources[key];
+			if (!canvas) {
+				var target = new pixi.CanvasRenderTarget(
+					Math.min(2048, Math.ceil(w * scale)),
+					Math.min(2048, Math.ceil(h * scale)),
+					1
+				);
+				var ctx = target.context;
+				if (!ctx) throw new Error('Canvas 2D unavailable');
+				ctx.scale(target.width / w, target.height / h);
+				ctx.translate(x, y);
+				draw(brush(ctx));
+				canvas = target.canvas;
+				if (key && sources) sources[key] = canvas;
+			}
+			var texture = new pixi.Texture(new pixi.BaseTexture(canvas));
 			texture.defaultAnchor.set(x / w, y / h);
 			textures.push(texture);
 			return { texture: texture, w: w, h: h };

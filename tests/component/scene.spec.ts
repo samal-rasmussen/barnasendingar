@@ -94,6 +94,138 @@ test('starting a step keeps the opening picture until the first tick', async ({ 
 	expect((await draws.jsonValue()).count).toBeGreaterThan(0);
 });
 
+test('the arrival opens on the empty landscape and only paints it once', async ({ page }) => {
+	const frames = await page.evaluate(() => {
+		const scene = window.BS.scene;
+		const direct = scene.direct;
+		const seen: string[] = [];
+		scene.direct = (...args) => {
+			const draw = direct(...args);
+			return (...pose) => {
+				seen.push(pose[0].action);
+				return draw(...pose);
+			};
+		};
+		const player = window.BS.components.scene({
+			scene: 'collie',
+			total: 3,
+			done: 0,
+			arriving: true
+		});
+		player.arrive();
+		player.destroy();
+		return seen;
+	});
+	expect(frames).toEqual(['arrive']);
+});
+
+test('fixed paintings survive stage disposal and refresh when the trip changes size', async ({
+	page
+}) => {
+	const result = await page.evaluate(() => {
+		const art: TripArt = {};
+		function frame(height: number, shared: TripArt) {
+			const player = window.BS.components.scene({
+				scene: 'collie',
+				total: 3,
+				done: 1,
+				art: shared,
+				quality: {
+					height,
+					begin() {},
+					sample() {
+						return height;
+					},
+					finish() {}
+				}
+			});
+			const picture = player.element.querySelector('canvas')!.toDataURL();
+			player.destroy();
+			return picture;
+		}
+		const first = frame(720, art);
+		const field = art.sources!.field;
+		const second = frame(720, art);
+		const reused = !!field && art.sources!.field === field;
+		const smaller = frame(540, art);
+		return {
+			reused,
+			identical: first === second,
+			fresh: art.sources!.field !== field,
+			correct: smaller === frame(540, {})
+		};
+	});
+	expect(result).toEqual({ reused: true, identical: true, fresh: true, correct: true });
+});
+
+test('standing rows match the live flock after scrolling, zooming and resizing', async ({
+	page
+}) => {
+	await page.evaluate(() => {
+		window.testScene = window.BS.components.scene({
+			scene: 'collie',
+			total: 13,
+			done: 0,
+			quality: {
+				height: 720,
+				begin() {},
+				sample() {
+					return 540;
+				},
+				finish() {}
+			}
+		});
+	});
+	const compare = (done: number) =>
+		page.evaluate((done) => {
+			const trip = window.testScene;
+			const stage = window.testStage;
+			const canvas = stage.app.view;
+			const read = () =>
+				canvas.getContext('2d')!.getImageData(0, 0, canvas.width, canvas.height).data;
+			trip.seek(trip.timeline.start(done));
+			const original = read();
+			const layers = stage.front.children;
+			const snapshots = layers.filter(
+				(node) =>
+					node instanceof PIXI.Sprite && node.texture instanceof PIXI.RenderTexture && node.visible
+			);
+			// Draw the same frame with every joint live.
+			for (const image of snapshots) {
+				image.visible = false;
+				layers[layers.indexOf(image) - 1].renderable = true;
+			}
+			stage.app.render();
+			const live = read();
+			let maxDelta = 0;
+			for (let i = 0; i < original.length; i++)
+				maxDelta = Math.max(maxDelta, Math.abs(original[i] - live[i]));
+			return { rows: snapshots.length, height: canvas.height, maxDelta };
+		}, done);
+	const first = await compare(0);
+	await step(page, 0, 4400);
+	expect(
+		await page.evaluate(() =>
+			window.testStage.front.children.some(
+				(node) =>
+					node instanceof PIXI.Sprite && node.texture instanceof PIXI.RenderTexture && node.visible
+			)
+		)
+	).toBe(false);
+	const after = await compare(1);
+	expect(await compare(9)).toEqual({ rows: 0, height: 720, maxDelta: 0 });
+	await page.evaluate(() => window.testScene.step());
+	await page.clock.runFor(64);
+	const resized = await compare(0);
+	expect(first.height).toBe(720);
+	expect(resized.height).toBe(540);
+	for (const frame of [first, after, resized]) {
+		expect(frame.rows).toBe(2);
+		// Compositing on transparency first can round antialiased edges differently.
+		expect(frame.maxDelta).toBeLessThanOrEqual(10);
+	}
+});
+
 test('the collie can bring the whole flock back on a backwards seek', async ({ page }) => {
 	await mount(page, 'collie', 12, 10);
 	const count = () => page.evaluate(() => window.testParts('ewe').length);
@@ -176,7 +308,7 @@ test('sky gradients use smoothing only when their rows need rescaling', async ({
 	await mount(page, 'puffin', 3);
 	const modes = await page.evaluate(() => {
 		const stage = window.testStage;
-		const sky = stage.background.children[0];
+		const sky = window.testParts('sky')[0].children[0];
 		if (!(sky instanceof PIXI.Sprite)) throw new Error('Missing sky');
 		return [720, 540, 720].map((height) => {
 			stage.resize(height);

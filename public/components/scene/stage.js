@@ -12,6 +12,7 @@
  *   sprite:(parent:PIXI.Container,piece:Piece,x?:number,y?:number,size?:number)=>PIXI.Sprite,
  *   frames:(parent:PIXI.Container,pieces:Piece[])=>PIXI.extras.AnimatedSprite,
  *   paint:Paint, detail:Paint,
+ *   snapshot:(layer:PIXI.Container, top:number, height:number)=> (key:number|null)=>void,
  *   focus:(x:number,y:number,zoom:number,screenY?:number)=>void,
  *   resize:(height:number)=>void, destroy:()=>void
  * }} PixiStage
@@ -24,7 +25,11 @@
 	var height = BS.scene.height;
 	var m = BS.scene.motion;
 
-	BS.scene.stage = function (canvas, pixels) {
+	BS.scene.stage = function (canvas, pixels, art) {
+		if (art && (!art.sources || art.height !== pixels)) {
+			art.height = pixels;
+			art.sources = {};
+		}
 		var pixi = window.PIXI;
 		pixi.utils.skipHello();
 		var scale = pixels / height;
@@ -65,8 +70,8 @@
 			world: world,
 			foreground: foreground,
 			front: front,
-			paint: BS.scene.paint(scale, textures),
-			detail: BS.scene.paint(scale * 2.15, textures),
+			paint: BS.scene.paint(scale, textures, art && art.sources),
+			detail: BS.scene.paint(scale * 2.15, textures, art && art.sources),
 			group: group,
 			sprite: function (parent, piece, x, y, size) {
 				var node = parent.addChild(new pixi.Sprite(piece.texture));
@@ -89,6 +94,46 @@
 				node.onFrameChange(0);
 				return node;
 			},
+			// Cache only stationary poses, at the actual output resolution.
+			// Pixi 4's cacheAsBitmap uses the global resolution instead.
+			snapshot: function (layer, top, rows) {
+				var parent = layer.parent;
+				var image = new pixi.Sprite();
+				parent.addChildAt(image, parent.getChildIndex(layer) + 1);
+				image.y = top;
+				image.visible = false;
+				var last = -1;
+				/** @type {PIXI.RenderTexture | undefined} */
+				var texture;
+				function discard() {
+					last = -1;
+					if (texture) texture.destroy(true);
+					texture = undefined;
+					image.texture = pixi.Texture.EMPTY;
+					image.visible = false;
+					layer.renderable = true;
+				}
+				root.on('resolution', discard);
+				root.on('dispose', discard);
+				return function (key) {
+					layer.renderable = true;
+					image.visible = false;
+					if (key === null) return;
+					if (key !== last) {
+						// CanvasRenderer only clears the screen. Start a changed
+						// pose with a transparent target so no old shapes survive.
+						discard();
+						texture = pixi.RenderTexture.create(width, rows, undefined, app.renderer.resolution);
+						image.texture = texture;
+						layer.y -= top;
+						app.renderer.render(layer, texture);
+						layer.y += top;
+						last = key;
+					}
+					layer.renderable = false;
+					image.visible = true;
+				};
+			},
 			// One camera carries the props and cast. Keep the grass at the edge of
 			// the screen and the wash between the two planes fixed in screen space.
 			focus: function (x, y, zoom, screenY) {
@@ -106,6 +151,7 @@
 				root.emit('resolution');
 			},
 			destroy: function () {
+				root.emit('dispose');
 				app.destroy(false, { children: true });
 				// A texture can be shared by many sprites, or have none yet
 				// if the story failed to build. The coast releases its source early.

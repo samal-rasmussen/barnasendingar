@@ -17,7 +17,7 @@
  *   playFrom: (time: number, rate: number, onTime: (time: number) => void, until?:number) => void,
  *   guides: (show: boolean) => void
  * }} ScenePlayer
- * @typedef {{scene: string|undefined, scenery?:Scenery, total: number, done: number, asleepMs?: number, quality?:SceneQuality,
+ * @typedef {{scene: string|undefined, scenery?:Scenery, art?:TripArt, arriving?:boolean, total: number, done: number, asleepMs?: number, quality?:SceneQuality,
  *   benchmark?:{height:number,begin:()=>void,sample:(ms:number)=>void}}} SceneOptions
  */
 (function (window, document) {
@@ -122,6 +122,7 @@
 		// timers. A drawing error must never block an episode or undo bedtime.
 		/** @param {unknown} error */
 		function failed(error) {
+			if (options.art) options.art.sources = undefined;
 			BS.logError('Could not draw the PixiJS interlude.', error);
 			cutAudio();
 			releaseStage();
@@ -467,7 +468,7 @@
 		}
 
 		try {
-			stage = BS.scene.stage(canvas, resolution);
+			stage = BS.scene.stage(canvas, resolution, options.art);
 			story = definition.build(total, stage, options.scenery || { background: 1, flowers: 1 });
 			drawFrame = BS.scene.direct(stage, definition, story, timeline, total);
 			stage.app.ticker.add(function () {
@@ -479,11 +480,11 @@
 		} catch (error) {
 			failed(error);
 		}
-		render(
-			done === total ? timeline.at(timeline.duration) : { action: 'hold', done: done, time: 0 }
-		);
 		if (done === total) {
+			showTime(timeline.duration);
 			sleep(options.asleepMs || 0);
+		} else {
+			render({ action: options.arriving ? 'arrive' : 'hold', done: done, time: 0 });
 		}
 		// OK on a remote with a pointer is a click, not a key press.
 		element.onclick = stir;
@@ -532,6 +533,7 @@
 					timeline.start(0),
 					1,
 					function (time) {
+						if (time === 0 && position === 0 && currentFrame.action === 'arrive') return;
 						if (time < timeline.arrive) render({ action: 'arrive', done: done, time: time });
 						else render({ action: 'rest', done: done, time: time - timeline.arrive });
 					},

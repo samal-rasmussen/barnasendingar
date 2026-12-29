@@ -123,13 +123,18 @@
 		var eye = stage.group(head, 2, -8);
 		stage.sprite(eye, art.eye);
 		var pupil = stage.sprite(eye, art.pupil);
+		var standing = false;
 		/** @param {number} x @param {number} y @param {number} scale @param {number} walk @param {number} distance @param {number} graze @param {number} glance @param {number} call */
 		return function (x, y, scale, walk, distance, graze, glance, call) {
 			root.position.set(x, y);
 			root.scale.set(scale);
 			root.visible = scale > 0;
 			if (!root.visible) return;
-			var motion = Math.sin(walk * Math.PI);
+			// A standing ewe can change position without moving any joint.
+			var still = (walk === 0 || walk === 1) && !graze && !glance && !call;
+			if (standing && still) return;
+			standing = still;
+			var motion = still ? 0 : Math.sin(walk * Math.PI);
 			// The supporting hoof travels back exactly as fast as the
 			// ground. Swing the diagonal pair through on the other half.
 			var cycles = Math.max(1, Math.round(distance / 76));
@@ -161,29 +166,27 @@
 	function fold(stage) {
 		// Lift the far file clear of the shoreline. The top of the slope is
 		// fixed with the distant hills so the far wall stays on its own ground.
-		stage.sprite(
-			stage.background,
-			stage.paint(960, 128, 0, 0, function (b) {
-				b.path(
-					'M0 57Q272-21 507 12Q734 36 960 7V125H0Z',
-					b.wash(10, 125, ['#94b954', '#b5cf5e', '#a7c955', 'rgba(167,201,85,0)'])
+		/** @param {Brush} b */
+		function slope(b) {
+			b.path(
+				'M0 57Q272-21 507 12Q734 36 960 7V125H0Z',
+				b.wash(10, 125, ['#94b954', '#b5cf5e', '#a7c955', 'rgba(167,201,85,0)'])
+			);
+			b.path('M328 9Q433-5 597 23L453 17Z', '#c4db71');
+			for (var i = 0; i < 210; i++)
+				b.dot(
+					(i * 137) % 955,
+					36 + 49 * Math.sin(i * 1.98) * Math.sin(i * 1.98),
+					1 + (i % 3),
+					0.8,
+					'rgba(76,123,59,.24)'
 				);
-				b.path('M328 9Q433-5 597 23L453 17Z', '#c4db71');
-				for (var i = 0; i < 210; i++)
-					b.dot(
-						(i * 137) % 955,
-						36 + 49 * Math.sin(i * 1.98) * Math.sin(i * 1.98),
-						1 + (i % 3),
-						0.8,
-						'rgba(76,123,59,.24)'
-					);
-			}),
-			0,
-			296
-		);
+		}
+		stage.sprite(stage.background, stage.paint(960, 128, 0, 0, slope, 'slope'), 0, 296);
 
 		var stones = ['#867e84', '#83798a', '#62657a', '#736977', '#918689'];
-		var wall = stage.detail(216, 225, 6, 210, function (b) {
+		/** @param {Brush} b */
+		function stonework(b) {
 			b.path('M0-5L5-185L201-202V-1Z', '#343753');
 			for (var row = 0; row < 6; row++) {
 				var x = 3,
@@ -220,7 +223,8 @@
 				'M1 1l-5-14 9 6 2-15 5 14 11-7-3 9 23 3 25-12-4 9 6-1 14-14 1 12 20-14-7 13 105-4v17Z',
 				'#628943'
 			);
-		});
+		}
+		var wall = stage.detail(216, 225, 6, 210, stonework, 'fold');
 		stage.sprite(stage.background, wall, 573, 333, 0.39).width = 167;
 		stage.sprite(
 			stage.background,
@@ -236,6 +240,18 @@
 
 	BS.scene.flock = function (stage, total) {
 		var rows = [stage.group(stage.front), stage.group(stage.front)];
+		if (total > 6) {
+			// The near six wait while the uphill row walks. During a pan
+			// both rows need their original detailed sprites for the zoom.
+			var near = stage.snapshot(rows[1], 369, 102);
+			var far = stage.snapshot(rows[0], 264, 99);
+			stage.root.on('pose', function (/** @type {SceneMoment} */ moment) {
+				var left = total - moment.frame.done;
+				var still = stage.camera.scale.x === 1 && moment.frame.action !== 'step';
+				near(still && left >= 6 ? 6 : null);
+				far(still && left >= 9 ? left : null);
+			});
+		}
 		fold(stage);
 		/** @type {EwePieces[]} */
 		var coats = [];

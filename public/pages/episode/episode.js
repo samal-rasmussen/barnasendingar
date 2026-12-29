@@ -25,6 +25,9 @@
 		var back = h.iconButton('back', 'Aftur', goBack);
 		/** @type {ScenePlayer|null} */
 		var scene = null;
+		// Drop the paintings when the player leaves this trip.
+		/** @type {TripArt} */
+		var art = {};
 		var tripOver = false;
 		var fullscreen = false;
 		var quality = BS.components.qualitySelect({
@@ -84,6 +87,8 @@
 				var overlay = BS.components.scene({
 					scene: trip.scene,
 					scenery: trip.scenery,
+					art: art,
+					arriving: stepsToTake === 0,
 					quality: BS.sceneQuality(true),
 					total: trip.total || trip.episodes,
 					done: trip.episodes - stepsToTake

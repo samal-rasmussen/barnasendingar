@@ -48,7 +48,8 @@
 	/** @param {Paint} paint @param {()=>number} random @returns {MeadowPieces} */
 	function meadow(paint, random) {
 		var width = BS.scene.width;
-		var field = paint(width, 234, 0, 0, function (b) {
+		/** @param {Brush} b */
+		function field(b) {
 			// Leave a smooth strip of grazed turf under the hooves and walls.
 			b.path('M0 12Q162 7 321 44T718 53Q882 11 1001 25T1410 8V234H0Z', '#599758');
 			b.path(
@@ -98,8 +99,9 @@
 					b.dot(x, y, size, size * 0.79, n === 0 ? '#fff5c0' : '#ffda46');
 				}
 			}
-		});
-		var wall = paint(135, 126, 68, 114, function (b) {
+		}
+		/** @param {Brush} b */
+		function wall(b) {
 			var p = b.path;
 			b.dot(1, 0, 64, 10, 'rgba(38,79,56,.38)');
 			p(
@@ -142,11 +144,12 @@
 				'M-54 2L-64-14L-52-8L-54-23L-43-5L-38-17L-35-1L-24-7L-22 3ZM30 3L27-9L41-3L48-20L51-9L61-14L55 3Z',
 				'#649638'
 			);
-		});
+		}
 		// Low wind-combed tufts. The seed heads and buttercups move
 		// independently above them, with open grass between patches.
 		// Let the blades overhang the join between adjacent banks.
-		var bank = paint(594, 114, 17, 0, function (b) {
+		/** @param {Brush} b */
+		function bank(b) {
 			b.path('M0 84Q103 76 221 84T441 83T550 84V114H0Z', '#307552');
 			var greens = ['#31794e', '#72aa40', '#448e47', '#8eb744', '#276f4d'];
 			for (var i = 0; i < 215; i++) {
@@ -162,8 +165,13 @@
 				);
 				b.ctx.restore();
 			}
-		});
-		return { field: field, wall: wall, bank: bank };
+		}
+		// These three drawings consume one seeded pattern in order.
+		return {
+			field: paint(width, 234, 0, 0, field, 'field'),
+			wall: paint(135, 126, 68, 114, wall, 'wall'),
+			bank: paint(594, 114, 17, 0, bank, 'bank')
+		};
 	}
 
 	// The interludes have a changing sky and only the land stories need grass.
