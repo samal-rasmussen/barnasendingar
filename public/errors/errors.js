@@ -312,8 +312,39 @@
 		}
 	};
 
-	/** @param {string} event @param {Object<string, unknown>} properties */
-	function post(event, properties) {
+	// A manual retry sends the same event ID, even if only the response
+	// was lost. Keep the suite separate from real interlude measurements.
+	BS.reportSceneBenchmark = function (report, done) {
+		if (!reporting) {
+			done('local');
+			return;
+		}
+		try {
+			post(
+				'scene_benchmark_suite',
+				{
+					deployment: window.location.hostname,
+					suite_id: report.suite_id,
+					renderer_version: report.renderer_version,
+					step: report.step,
+					total: report.total,
+					animal_volume: report.animal_volume,
+					landscape_volume: report.landscape_volume,
+					results: report.results
+				},
+				report.suite_id,
+				done
+			);
+		} catch (_error) {
+			done('failed');
+		}
+	};
+
+	/**
+	 * @param {string} event @param {Object<string, unknown>} properties
+	 * @param {string=} uuid @param {((status:BenchmarkStatus)=>void)=} done
+	 */
+	function post(event, properties, uuid, done) {
 		properties.distinct_id = getDistinctId();
 		properties.$process_person_profile = false;
 		properties.$raw_user_agent = window.navigator.userAgent;
@@ -322,7 +353,15 @@
 		var xhr = new XMLHttpRequest();
 		xhr.open('POST', posthogUrl, true);
 		xhr.setRequestHeader('Content-Type', 'application/json');
-		xhr.send(JSON.stringify({ token: posthogToken, event: event, properties: properties }));
+		if (done) {
+			xhr.timeout = 15000;
+			xhr.onloadend = function () {
+				done(xhr.status >= 200 && xhr.status < 300 ? 'sent' : 'failed');
+			};
+		}
+		xhr.send(
+			JSON.stringify({ token: posthogToken, event: event, uuid: uuid, properties: properties })
+		);
 	}
 
 	/**

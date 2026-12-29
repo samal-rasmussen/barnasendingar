@@ -10,6 +10,7 @@ var BS = (function (window) {
 		demoVolumes: ['0', '0.25', '0.5', '0.75', '1', '1.25'],
 		sceneQuality: {
 			heights: [540, 720, 1080],
+			motionStartMs: 1450,
 			// Bump after a rendering improvement worth retrying higher resolutions for.
 			version: 2,
 			waits: [2, 10, 30, 100]

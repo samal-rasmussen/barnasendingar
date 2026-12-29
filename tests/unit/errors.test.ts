@@ -5,10 +5,13 @@ import { loadRuntime } from './runtime.ts';
 // The fields the tests inspect in the captured JSON.
 type ReportBody = {
 	token: string;
+	uuid?: string;
 	event: string;
 	properties: {
 		distinct_id: string;
 		$process_person_profile: boolean;
+		results?: BenchmarkResult[];
+		deployment?: string;
 		end_height?: number;
 		next_height?: number;
 		$raw_user_agent: string;
@@ -23,11 +26,13 @@ type ReportBody = {
  * Loads core/app.js and errors.js on the given host, with a fake
  * XMLHttpRequest that records what would be sent to PostHog.
  */
-function setup(hostname: string) {
+function setup(hostname: string, status = 200) {
 	const clock = { now: 1_000_000 };
 	const sent: { url: string; body: ReportBody }[] = [];
 	const storage = new Map<string, string>();
 	class FakeXhr {
+		status = status;
+		onloadend?: () => void;
 		url = '';
 		open(_method: string, url: string) {
 			this.url = url;
@@ -35,6 +40,7 @@ function setup(hostname: string) {
 		setRequestHeader() {}
 		send(body: string) {
 			sent.push({ url: this.url, body: JSON.parse(body) });
+			this.onloadend?.();
 		}
 	}
 	const window = loadRuntime(['errors/errors.js', 'core/schema.js', 'core/storage.js'], {
@@ -142,6 +148,52 @@ test('only Vercel sends scene quality and leaves out viewing history and error c
 		for (const key of ['player', 'breadcrumbs', '$exception_list', '$current_url']) {
 			assert.equal(key in properties, false);
 		}
+	}
+});
+
+test('one benchmark event carries the suite and confirms delivery only on Vercel', () => {
+	const report: SceneBenchmarkReport = {
+		suite_id: 'e0af4826-c1ce-425e-9bdc-f0af9f51afd4',
+		renderer_version: 2,
+		step: 2,
+		total: 3,
+		animal_volume: 0.5,
+		landscape_volume: 1,
+		results: [540, 720, 1080].map((height) => ({
+			scene: 'hare',
+			height,
+			measured_fps: 48,
+			motion_fps: 50,
+			p95_ms: 30,
+			p99_ms: 40,
+			longest_ms: 72
+		}))
+	};
+	for (const [host, code, expected] of [
+		['localhost', 200, 'local'],
+		['preview.vercel.app', 200, 'sent'],
+		['barnasendingar.vercel.app', 0, 'failed'],
+		['barnasendingar.vercel.app', 503, 'failed']
+	] as const) {
+		const { BS, sent } = setup(host, code);
+		BS.setErrorContext('player', 'private');
+		const statuses: BenchmarkStatus[] = [];
+		BS.reportSceneBenchmark(report, (status: BenchmarkStatus) => statuses.push(status));
+		assert.deepEqual(statuses, [expected]);
+		if (expected === 'local') {
+			assert.equal(sent.length, 0);
+			continue;
+		}
+		assert.equal(sent.length, 1);
+		const { event, uuid, properties } = sent[0].body;
+		assert.equal(event, 'scene_benchmark_suite');
+		assert.equal(uuid, report.suite_id);
+		assert.equal(properties.deployment, host);
+		assert.deepEqual(properties.results, report.results);
+		assert.equal(properties.$raw_user_agent, 'TestTV/1.0');
+		assert.equal(properties.$process_person_profile, false);
+		for (const key of ['player', 'breadcrumbs', '$current_url'])
+			assert.equal(key in properties, false);
 	}
 });
 

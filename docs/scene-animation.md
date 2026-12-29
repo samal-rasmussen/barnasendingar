@@ -33,6 +33,14 @@ Episode presets stop at twelve, but a minute limit can include dozens of short s
 | 12            | The tightest spacing. Check landings, all the objects, the face and caption together.                  |
 | 13 and 14     | At 13 → 12, twelve whole markers show on both sides of the slide. The next step leaves eleven.         |
 
+### Benchmark all stories
+
+Choose **Meira (…) → Royn allar søgur · FPS**. Allow about four minutes. The [benchmark](../public/pages/demo/benchmark.js) plays step two of three at normal speed for each registered story at 540p, 720p and 1080p. That step includes the dusk transition and the last-episode caption. It uses the default scenery and the current sound mix. Each canvas stays at its requested resolution so a slow device can’t make 1080p look fast by dropping to 720p.
+
+The overlay shows recent FPS. At the end, switch between motion FPS, whole-step FPS, frame interval percentiles and the longest frame. Leaving the tab repeats the interrupted case on return. Stopping discards the run. **Aftur** returns to the original demo. Neither the benchmark nor its results affect the device’s saved quality.
+
+On Vercel, look for **Sent til PostHog**. **Send aftur** retries a failed upload without replaying the suite. See [benchmark reports](error-reports.md#demo-benchmarks) to retrieve it. Local runs show **Bert víst her**.
+
 ## How the scenes fit together
 
 The episode overlay, sleep page and demo share [one player](../public/components/scene/scene.js). The [lamb story](../public/components/scene/jumping.js) shows how a registered story supplies the poses, sound cues, named moments and bedtime framing. [Registration](../public/components/scene/motion.js) feeds both the demo and random trip selection. Classic scripts load between `motion.js` and `scene.js` in [index.html](../public/index.html).

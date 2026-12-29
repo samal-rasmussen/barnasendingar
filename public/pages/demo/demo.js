@@ -235,16 +235,23 @@
 			dock.repeat,
 			h.span({ className: 'demo-time' }, dock.current, ' / ', dock.length)
 		);
-		dock.more = h.button(
-			{
-				className: BS.dom.litClass(more, 'button button-icon demo-more'),
-				title: 'Meira',
-				'aria-label': 'Meira',
-				'aria-expanded': more,
-				'aria-controls': 'demo-tools'
-			},
-			h.icon('more')
-		);
+		// On narrow screens Meira reveals the tools. On TVs they are
+		// already in the dock and Meira just reveals the benchmark.
+		/** @param {string} target */
+		function moreButton(target) {
+			return h.button(
+				{
+					className: BS.dom.litClass(more, 'button button-icon demo-more'),
+					title: 'Meira',
+					'aria-label': 'Meira',
+					'aria-expanded': more,
+					'aria-controls': target
+				},
+				h.icon('more')
+			);
+		}
+		dock.more = moreButton('demo-tools');
+		dock.extra = moreButton('demo-benchmark');
 		dock.scenery = h.button(
 			{
 				className: BS.dom.litClass(scenery, 'button button-icon'),
@@ -326,6 +333,10 @@
 			dock.cues,
 			dock.mute
 		);
+		dock.benchmark = h.button(
+			{ className: 'button demo-run', id: 'demo-benchmark' },
+			'Royn allar søgur · FPS'
+		);
 		var tools = h.div(
 			{ className: 'demo-group demo-tools', id: 'demo-tools' },
 			dock.beat,
@@ -333,6 +344,8 @@
 			dock.scenery,
 			dock.guides,
 			dock.sound,
+			dock.extra,
+			dock.benchmark,
 			dock.choices,
 			dock.mixer
 		);
@@ -388,6 +401,8 @@
 				dock[name].value = stored[name];
 			});
 			var scene = create();
+			/** @type {(() => void)|undefined} */
+			var stopBenchmark;
 
 			/** @returns {ScenePlayer} */
 			function create() {
@@ -648,15 +663,47 @@
 				scene.guides(on.guides.val);
 			}
 
-			function mix() {
-				scene.mix(
-					on.muted.val ? 0 : Number(dock.animal.value),
-					on.muted.val ? 0 : Number(dock.landscape.value)
-				);
+			function volumes() {
+				return {
+					animal_volume: on.muted.val ? 0 : Number(dock.animal.value),
+					landscape_volume: on.muted.val ? 0 : Number(dock.landscape.value)
+				};
 			}
+
+			function mix() {
+				var levels = volumes();
+				scene.mix(levels.animal_volume, levels.landscape_volume);
+			}
+
+			function returnToDemo() {
+				if (!stopBenchmark) return;
+				stopBenchmark();
+				stopBenchmark = undefined;
+				dock.element.classList.remove('demo-testing');
+				BS.dom.clear(dock.stage);
+				scene = create();
+				mount();
+				if (playing.val) play(position, until);
+				else scene.seek(position);
+				(dock.more.offsetWidth ? dock.more : dock.extra).focus();
+			}
+
+			dock.benchmark.onclick = function () {
+				// Only one Pixi stage at a time, including on low-memory TVs.
+				dock.moreOpen.val = false;
+				release();
+				scene.destroy();
+				BS.dom.clear(dock.stage);
+				dock.element.classList.add('demo-testing');
+				stopBenchmark = BS.sceneBenchmark(dock.stage, volumes(), returnToDemo);
+			};
 
 			dock.more.onclick = function () {
 				dock.moreOpen.val = !dock.moreOpen.val;
+			};
+			dock.extra.onclick = function () {
+				dock.moreOpen.val = !dock.moreOpen.val;
+				if (dock.moreOpen.val) dock.benchmark.focus();
 			};
 			dock.scenery.onclick = function () {
 				dock.sceneryOpen.val = !dock.sceneryOpen.val;
@@ -674,6 +721,7 @@
 				mix();
 			};
 			dock.sound.onclick = function () {
+				if (dock.extra.offsetWidth) dock.moreOpen.val = false;
 				flip(on.sound);
 			};
 			// The panel stays open while its sound is tried out. A keyboard
@@ -681,6 +729,15 @@
 			/** @param {KeyboardEvent} event */
 			dock.element.onkeydown = function (event) {
 				if (event.keyCode !== 27) return;
+				if (stopBenchmark) {
+					returnToDemo();
+					return;
+				}
+				if (dock.extra.offsetWidth && dock.moreOpen.val) {
+					dock.moreOpen.val = false;
+					dock.extra.focus();
+					return;
+				}
 				if (dock.more.offsetWidth && !dock.moreOpen.val) return;
 				if (dock.sceneryOpen.val) {
 					dock.sceneryOpen.val = false;
@@ -688,7 +745,7 @@
 				} else if (on.sound.val) {
 					flip(on.sound);
 					dock.sound.focus();
-				} else if (dock.moreOpen.val && dock.more.offsetWidth) {
+				} else if (dock.moreOpen.val) {
 					dock.moreOpen.val = false;
 					dock.more.focus();
 				}
@@ -711,7 +768,8 @@
 			else seek(Number(at.time) || 0);
 
 			scope.cleanup(function () {
-				scene.destroy();
+				if (stopBenchmark) stopBenchmark();
+				else scene.destroy();
 			});
 			return scope.destroy;
 		}

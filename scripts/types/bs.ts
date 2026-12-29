@@ -338,6 +338,15 @@ export interface App {
 			pitch: number
 		) => boolean;
 	};
+	frameStats: () => {
+		add: (elapsed: number) => void;
+		read: () => { fps: number; p95: number | null; p99: number | null };
+	};
+	sceneBenchmark: (stage: HTMLElement, mix: BenchmarkMix, close: Cleanup) => Cleanup;
+	reportSceneBenchmark: (
+		report: SceneBenchmarkReport,
+		done: (status: BenchmarkStatus) => void
+	) => void;
 	sceneQuality: (remember: boolean) => SceneQuality;
 	reportSceneQuality: (report: SceneQualityReport) => void;
 	sleepSound: { start: (night: string, session?: SceneAudio) => SleepSound };

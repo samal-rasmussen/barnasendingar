@@ -22,6 +22,41 @@
 	var rendererVersion = BS.definitions.sceneQuality.version;
 	var waits = BS.definitions.sceneQuality.waits;
 
+	// Use the same frame intervals for adaptive playback and fixed-size tests.
+	// Millisecond buckets bound the work even for a very long demo.
+	BS.frameStats = function () {
+		var frames = 0;
+		var duration = 0;
+		/** @type {number[]} */
+		var intervals = [];
+
+		/** @param {number} fraction */
+		function percentile(fraction) {
+			var rank = Math.ceil(frames * fraction);
+			for (var i = 0; i < intervals.length; i++) {
+				rank -= intervals[i] || 0;
+				if (rank <= 0) return i;
+			}
+			return null;
+		}
+
+		return {
+			add: function (elapsed) {
+				frames++;
+				duration += elapsed;
+				var ms = Math.round(elapsed);
+				intervals[ms] = (intervals[ms] || 0) + 1;
+			},
+			read: function () {
+				return {
+					fps: duration ? (1000 * frames) / duration : 0,
+					p95: percentile(0.95),
+					p99: percentile(0.99)
+				};
+			}
+		};
+	};
+
 	/**
 	 * Aim for a steady 30 fps regardless of the display refresh rate.
 	 * A missed refresh on a fast screen can still be a perfectly good frame.
@@ -41,11 +76,7 @@
 		var frames = 0;
 		/** @type {(number|null)[]} */
 		var drops = [null, null];
-		var motionMs = 0;
-		var motionFrames = 0;
-		// Millisecond buckets bound the work even for a very long demo.
-		/** @type {number[]} */
-		var intervals = [];
+		var motion = BS.frameStats();
 		var windowMs = 0;
 		var longest = 0;
 		var seen = 0;
@@ -74,17 +105,7 @@
 		function restart() {
 			clearWindow();
 			slow = windows = 0;
-			settleMs = 1450;
-		}
-
-		/** @param {number} fraction */
-		function percentile(fraction) {
-			var rank = Math.ceil(motionFrames * fraction);
-			for (var i = 0; i < intervals.length; i++) {
-				rank -= intervals[i] || 0;
-				if (rank <= 0) return i;
-			}
-			return null;
+			settleMs = BS.definitions.sceneQuality.motionStartMs;
 		}
 
 		/** @param {number} elapsed the uncapped interval from the Pixi ticker */
@@ -101,14 +122,11 @@
 				return heights[level];
 			}
 
-			motionFrames++;
-			motionMs += elapsed;
-			var ms = Math.round(elapsed);
-			intervals[ms] = (intervals[ms] || 0) + 1;
+			motion.add(elapsed);
 			windowMs += elapsed;
 			longest = Math.max(longest, elapsed);
 			seen++;
-			if (ms > 50) late++;
+			if (Math.round(elapsed) > 50) late++;
 			if (windowMs >= 750) {
 				// Ignore the worst interval for the short-window average. A lone
 				// stall must not shrink the canvas. Count every frame in the tail.
@@ -152,8 +170,7 @@
 			begin: function () {
 				restart();
 				elapsedMs = measuredMs = frames = 0;
-				motionMs = motionFrames = 0;
-				intervals = [];
+				motion = BS.frameStats();
 				dropped = false;
 				drops = [null, null];
 			},
@@ -161,9 +178,10 @@
 			finish: function (playback) {
 				// Require headroom across the whole moving picture, including
 				// the partial last window. A steady 30 fps can stay at this size.
-				var fps = motionMs ? (1000 * motionFrames) / motionMs : 0;
-				var p95 = percentile(0.95);
-				var p99 = percentile(0.99);
+				var stats = motion.read();
+				var fps = stats.fps;
+				var p95 = stats.p95;
+				var p99 = stats.p99;
 				var steady = !dropped && p95 !== null && p95 <= 42 && p99 !== null && p99 <= 67;
 				var clean = steady && fps >= 36;
 				considerUpgrade(clean);
@@ -178,7 +196,7 @@
 					drop_to_720_ms: drops[1],
 					drop_to_540_ms: drops[0],
 					measured_fps: measuredMs ? Math.round((1000 * frames) / measuredMs) : null,
-					motion_fps: motionMs ? Math.round(fps) : null,
+					motion_fps: fps ? Math.round(fps) : null,
 					p95_ms: p95,
 					p99_ms: p99,
 					rating:

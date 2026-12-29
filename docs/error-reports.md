@@ -56,3 +56,18 @@ A normal three-episode trip yields four rows. Step zero is arrival. Only complet
 Heights refer to the **animation canvas**, independently of the stream and screen. Drops happen during playback, with times in milliseconds from the start of the stretch. Upgrades affect only `next_height`.
 
 `measured_fps` covers samples before video loading, excluding hidden frames and long gaps. From renderer version 2, `motion_fps` and the frame interval percentiles also exclude the opening and settling periods. They combine all resolutions sampled in the stretch. A high average can hide jerky motion, so check `p95_ms` and `p99_ms` too. The [quality controller](../public/core/scene-quality.js) defines ratings and retry thresholds.
+
+## Demo benchmarks
+
+A [completed demo suite](scene-animation.md#benchmark-all-stories) on Vercel sends one event containing every story and canvas size. Use this query with the script above. Add `and properties.$raw_user_agent like '%Tizen%'` for the Samsung. A retry uses the same `suite_id` and event UUID.
+
+```sql
+select timestamp, distinct_id, properties.deployment, properties.$raw_user_agent,
+       properties.suite_id, properties.renderer_version, properties.step, properties.total,
+       properties.animal_volume, properties.landscape_volume, properties.results
+from events
+where event = 'scene_benchmark_suite' and timestamp > now() - interval 7 day
+order by timestamp desc limit 10
+```
+
+Each result pairs `scene` and fixed canvas `height` with `measured_fps` and `longest_ms` for the whole step. `motion_fps`, `p95_ms` and `p99_ms` exclude the opening, as in the player. The demo includes the quiet end of the step without any video load. Compare runs on the same device and mix. For the resolutions a child actually saw, use [interlude resolution](#interlude-resolution).

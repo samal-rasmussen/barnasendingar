@@ -359,3 +359,93 @@ test('Meira opens the secondary controls without resizing the scene and returns 
 	await expect(moment).toBeHidden();
 	await expect(more).toBeFocused();
 });
+
+test('the benchmark plays each story at fixed sizes and retries one complete report', async ({
+	page
+}) => {
+	await pauseClock(page);
+	await page.goto('/#/demo?scene=hare&time=10300');
+	const button = (name: string) => page.getByRole('button', { name, exact: true });
+	const run = button('Royn allar søgur · FPS');
+	await expect(run).toBeHidden();
+	const captured = await page.evaluateHandle(() => {
+		const BS = window.BS;
+		BS.components.scene.speed = 1;
+		const reports: SceneBenchmarkReport[] = [];
+		BS.reportSceneBenchmark = (report, done) => {
+			reports.push(report);
+			done(reports.length === 1 ? 'failed' : 'sent');
+		};
+		return reports;
+	});
+	const stories = await page.evaluate(() =>
+		window.BS.stories().map(({ id, title }) => {
+			const scene = window.BS.scene;
+			const timeline = scene.timeline(3, scene.stories[id].timing);
+			return { id, title, duration: timeline.start(2) - timeline.start(1) };
+		})
+	);
+	await page.getByLabel('Ferð', { exact: true }).selectOption('0.25');
+	await button('Meira').press('Enter');
+	await expect(run).toBeFocused();
+	await page.keyboard.press('Enter');
+	await expect(button('Steðga royndini')).toBeFocused();
+	await expect(page.getByLabel('Søga')).toBeHidden();
+	for (const story of stories) {
+		for (const height of [540, 720, 1080]) {
+			await expect(scene(page).locator('canvas')).toHaveAttribute('height', String(height));
+			await expect(page.locator('.demo-meter')).toContainText(story.title);
+			// Skip most ticks but leave measurable frames after the opening.
+			await page.clock.fastForward(1600);
+			await page.clock.fastForward(80);
+			await page.clock.fastForward(80);
+			await expect(page.locator('.demo-fps')).toHaveText(/\d+ fps/);
+			await page.clock.fastForward(story.duration - 1760);
+		}
+	}
+	await expect(page.getByRole('button', { name: 'Send aftur' })).toBeVisible();
+	const sent = await captured.jsonValue();
+	expect(sent).toHaveLength(1);
+	expect(sent[0].results.map((r) => [r.scene, r.height])).toEqual(
+		stories.flatMap((s) => [540, 720, 1080].map((height) => [s.id, height]))
+	);
+	const first = sent[0].results[0];
+	expect(first.p95_ms).toBeGreaterThan(0);
+	const cell = page.locator('.demo-result').nth(1).locator('span').nth(1);
+	await expect(cell).toHaveText(String(first.motion_fps));
+	await page.getByLabel('Mátital').selectOption('p95_ms');
+	await expect(cell).toHaveText(String(first.p95_ms));
+	await button('Send aftur').press('Enter');
+	await expect(page.getByText('Sent til PostHog')).toBeVisible();
+	expect(await captured.jsonValue()).toEqual([sent[0], sent[0]]);
+	await expect(button('Aftur')).toBeFocused();
+	await page.keyboard.press('Enter');
+	await expect(button('Meira')).toBeFocused();
+	await expect(page.getByLabel('Søga')).toHaveValue('hare');
+	await expect(page.getByLabel('Ferð', { exact: true })).toHaveValue('0.25');
+	await expect(page.locator('.demo-time-current')).toHaveText('0:10,300');
+	expect(await page.evaluate(() => localStorage.getItem('bs:scenes:quality'))).toBeNull();
+});
+
+test('a cancelled benchmark leaves only the original demo and sends nothing', async ({ page }) => {
+	await pauseClock(page);
+	await page.setViewportSize({ width: 390, height: 844 });
+	await page.goto('/#/demo?scene=lamb&time=6000');
+	await page.getByRole('button', { name: 'Meira' }).press('Enter');
+	await page.evaluate(() => {
+		window.BS.components.scene.speed = 1;
+		window.BS.reportSceneBenchmark = () => {
+			document.title = 'unexpected report';
+		};
+	});
+	await page.getByRole('button', { name: 'Royn allar søgur · FPS' }).press('Enter');
+	await expect(page.getByRole('button', { name: 'Steðga royndini' })).toBeFocused();
+	await page.clock.fastForward(2500);
+	await page.keyboard.press('Enter');
+	await page.clock.fastForward(300000);
+	await expect(scene(page)).toHaveCount(1);
+	await expect(scene(page).getByRole('img')).toHaveAccessibleName(/Lambið/);
+	await expect(page.locator('.demo-time-current')).toHaveText('0:06,000');
+	await expect(page.getByRole('button', { name: 'Meira' })).toBeFocused();
+	await expect(page).not.toHaveTitle('unexpected report');
+});

@@ -111,8 +111,21 @@
 .demo-dock .demo-speed {
 	width: 4.6rem;
 }
-.demo-more {
+.demo-bar > .demo-more {
 	display: none;
+}
+@media screen and (min-width: 901px) {
+	.demo-more[aria-expanded='false'] ~ .demo-run,
+	.demo-more[aria-expanded='true'] ~ #demo-mix {
+		display: none;
+	}
+	.demo-tools .demo-run {
+		position: absolute;
+		bottom: 100%;
+		right: 0.75rem;
+		margin: 0 0 0.5rem;
+		box-shadow: 0 0.3rem 1.2rem rgba(4, 12, 22, 0.6);
+	}
 }
 
 /* The timeline: one wide button, marked with the steps of the trip. */
@@ -326,11 +339,15 @@
 }
 /* Keep the story and frame controls in place when the tools open. */
 @media screen and (max-width: 900px) {
-	.demo-more {
+	.demo-tools .demo-more {
+		display: none;
+	}
+	.demo-bar > .demo-more {
 		display: block;
 		margin: 0.2rem;
 	}
 	.demo-tools {
+		flex-wrap: wrap;
 		position: absolute;
 		right: 0.4rem;
 		bottom: 100%;
@@ -413,5 +430,131 @@
 	.demo-story .select:last-child {
 		flex: none;
 		width: 2.7rem;
+	}
+}
+
+/* During the suite the whole viewport belongs to the picture. Keep the
+   readout off the caption and out of the moving part of the scene. */
+.demo-testing .demo-dock {
+	display: none;
+}
+.demo-testing .demo-stage {
+	flex: 1;
+	height: auto;
+}
+.demo-test {
+	position: absolute;
+	top: 0;
+	right: 0;
+	bottom: 0;
+	left: 0;
+	display: flex;
+	align-items: flex-end;
+	justify-content: space-between;
+	padding: 1.25rem;
+}
+.demo-test .button,
+.demo-test .select {
+	color: #edf5fc;
+	background: #21364b;
+	border: 1px solid #54748c;
+	border-radius: 0.55rem;
+	padding: 0.5em 0.75em;
+	font-size: inherit;
+}
+.demo-test .button:focus,
+.demo-test .select:focus {
+	outline: 3px solid #95e1ee;
+	outline-offset: 2px;
+}
+.demo-meter,
+.demo-results {
+	background: rgba(10, 26, 42, 0.95);
+	box-shadow: 0 0.3rem 1.2rem rgba(4, 12, 22, 0.4);
+	border-radius: 0.85em;
+	color: #edf5fc;
+}
+.demo-meter {
+	position: relative;
+	overflow: hidden;
+	padding: 0.7em 1em;
+	display: flex;
+	align-items: center;
+}
+.demo-fps {
+	font: bold 1.4em monospace;
+	color: #95e1ee;
+	min-width: 7ch;
+	margin-right: 0.8em;
+}
+.demo-test-progress {
+	position: absolute;
+	left: 0;
+	bottom: 0;
+	height: 0.22em;
+	background: #95e1ee;
+}
+.demo-results {
+	margin: auto;
+	width: 30em;
+	max-width: 100%;
+	max-height: 100%;
+	overflow: auto;
+	box-sizing: border-box;
+	padding: 0.75em 1.2em;
+	font-size: 1.25em;
+}
+.demo-result,
+.demo-result-bar {
+	display: flex;
+	align-items: center;
+	justify-content: space-between;
+	padding: 0.42em 0;
+}
+.demo-result {
+	border-bottom: 1px solid #354e65;
+}
+.demo-result > span {
+	flex: 1;
+	text-align: right;
+	font-family: monospace;
+}
+.demo-result > span:first-child {
+	flex: 2;
+	text-align: left;
+	font-family: inherit;
+}
+.demo-result-heading,
+.demo-result-bar:first-child {
+	color: #95e1ee;
+	font-weight: 600;
+}
+.demo-result-bar:last-child {
+	margin-top: 0.45em;
+	font-size: 0.85em;
+	color: #c7d8e8;
+}
+.demo-result-bar .button {
+	margin-left: 0.5em;
+	white-space: nowrap;
+}
+@media screen and (max-width: 600px), (max-height: 540px) {
+	.demo-test {
+		font-size: 0.8rem;
+		line-height: 1.15;
+		padding: 0.6rem;
+	}
+	.demo-meter {
+		display: block;
+	}
+	.demo-fps {
+		display: block;
+	}
+	.demo-results {
+		font-size: 1em;
+		padding: 0.5em 0.8em;
+	}
+	.demo-result {
+		padding: 0.26em 0;
 	}
 }
