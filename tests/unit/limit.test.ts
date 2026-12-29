@@ -48,6 +48,7 @@ function setup(settings?: object, storage: object = fakeStorage()) {
 		[
 			'core/state.js',
 			'core/data.js',
+			'core/schema.js',
 			'core/storage.js',
 			'core/trip-rules.js',
 			'core/limit.js',

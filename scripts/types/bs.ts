@@ -8,26 +8,12 @@ declare global {
 	type ShowId = Catalogue.ShowId;
 	type EpisodeId = Catalogue.EpisodeId;
 	type MediaId = Catalogue.MediaId;
-	type StoredValues = {
-		'viewing:watched': HistoryByShow;
-		'viewing:limit': LimitState;
-		'scenes:quality': {
-			version: number;
-			height: (typeof BS.definitions.sceneQuality.heights)[number];
-			failed720: number;
-			failed1080: number;
-			smooth: number;
-		};
-		'scenes:demo': {
-			speed: string;
-			animal: string;
-			landscape: string;
-			guides: boolean;
-			sound: boolean;
-			cues: boolean;
-			muted: boolean;
-		};
+	// A parser returns null on failure. An optional field can yield undefined.
+	type Schema<T> = (value: unknown, issues?: string[], path?: string) => T | null;
+	type Parsed<S extends Record<string, Schema<unknown>>> = {
+		[K in keyof S]: Exclude<ReturnType<S[K]>, null>;
 	};
+	type StoredValues = Parsed<ReturnType<typeof createBSStorageSchemas>>;
 	type StoreKey = keyof StoredValues;
 	type ReporterStorageKey = 'bs:errors:reporterId';
 	type DemoParams = Decoded<'demo'>;
@@ -193,6 +179,22 @@ export interface App {
 		getEpisode: (show: Show, id: EpisodeId) => Episode | undefined;
 		getNextEpisode: (show: Show, episode: Episode) => Episode | undefined;
 		playlistUrl: (mediaId: MediaId) => string;
+	};
+	schema: {
+		string: () => Schema<string>;
+		number: () => Schema<number>;
+		boolean: () => Schema<boolean>;
+		picklist: <const T extends readonly (string | number)[]>(choices: T) => Schema<T[number]>;
+		object: <S extends Record<string, Schema<unknown>>>(shape: S) => Schema<Parsed<S>>;
+		array: <T>(item: Schema<T>, mode?: 'skipInvalid') => Schema<T[]>;
+		record: <T>(item: Schema<T>, mode?: 'skipInvalid') => Schema<Record<string, T>>;
+		optional: <T>(parse: Schema<T>) => Schema<T | undefined>;
+		fallback: <T>(parse: Schema<T>, fallback: NoInfer<T>) => Schema<T>;
+		check: <T>(parse: Schema<T>, expected: string, test: (value: T) => boolean) => Schema<T>;
+		transform: <T, U>(
+			parse: Schema<T>,
+			convert: (value: T, report: (field: keyof T & string, expected: string) => void) => U
+		) => Schema<U>;
 	};
 	storage: {
 		onChange: (key: StoreKey, refresh: Cleanup) => void;

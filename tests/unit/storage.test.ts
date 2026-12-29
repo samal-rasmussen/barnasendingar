@@ -21,14 +21,17 @@ const limitDefaults = { unit: 'none', amount: 0, askAtStart: false };
 function setup(initial: Record<string, string> = {}, broken: object = {}) {
 	const items = new Map(Object.entries(initial));
 	const errors: string[] = [];
-	const { storage }: Pick<Window['BS'], 'storage'> = loadRuntime(['core/storage.js'], {
-		localStorage: {
-			getItem: (key: string) => items.get(key) ?? null,
-			setItem: (key: string, value: string) => void items.set(key, String(value)),
-			...broken
-		},
-		BS: { errors: { report: (message: string) => void errors.push(message) } }
-	}).BS;
+	const { storage }: Pick<Window['BS'], 'storage'> = loadRuntime(
+		['core/schema.js', 'core/storage.js'],
+		{
+			localStorage: {
+				getItem: (key: string) => items.get(key) ?? null,
+				setItem: (key: string, value: string) => void items.set(key, String(value)),
+				...broken
+			},
+			BS: { errors: { report: (message: string) => void errors.push(message) } }
+		}
+	).BS;
 	return { storage, items, errors };
 }
 
@@ -54,13 +57,17 @@ test('reads and writes only within the app namespace', () => {
 test('missing and non-record values read as defaults', () => {
 	const { storage, items, errors } = setup();
 	assert.deepEqual(plain(storage.read('scenes:demo')), demoDefaults);
+	assert.deepEqual(errors, []);
 	for (const value of ['null', '3', '"ja"', '[["one"]]']) {
 		items.set('bs:scenes:demo', value);
 		items.set('bs:viewing:watched', value);
 		assert.deepEqual(plain(storage.read('viewing:watched')), {});
 		assert.deepEqual(plain(storage.read('scenes:demo')), demoDefaults, value);
 	}
-	assert.deepEqual(errors, []);
+	assert.deepEqual(errors, [
+		'Invalid data in bs:viewing:watched.',
+		'Invalid data in bs:scenes:demo.'
+	]);
 });
 
 test('unreadable storage returns defaults and is reported once per key', () => {
@@ -70,8 +77,8 @@ test('unreadable storage returns defaults and is reported once per key', () => {
 		assert.deepEqual(plain(corrupt.storage.read('viewing:limit')), limitDefaults);
 	}
 	assert.deepEqual(corrupt.errors, [
-		'Could not read scenes:demo from storage.',
-		'Could not read viewing:limit from storage.'
+		'Invalid JSON in bs:scenes:demo.',
+		'Invalid JSON in bs:viewing:limit.'
 	]);
 
 	const closed = setup({}, { getItem: denied });
@@ -112,4 +119,32 @@ test('a failed write says so and is reported once per key', () => {
 	assert.equal(storage.write('viewing:watched', {}), false);
 	assert.equal(items.has('bs:viewing:watched'), false);
 	assert.deepEqual(errors, ['Could not save viewing:watched to storage.']);
+});
+
+test('a damaged queue cannot shorten a trip and valid sleep data survives recovery', () => {
+	const { storage, items } = setup();
+	for (const queue of [['one', '', 'three'], ['one', 2], 'bad', [], ['one', 'two']]) {
+		items.set(
+			'bs:viewing:limit',
+			JSON.stringify({
+				unit: 'episodes',
+				amount: 3,
+				code: '0123',
+				trip: {
+					lastPlayedAt: 120,
+					asleep: true,
+					scene: 'lamb',
+					scenery: { background: 4, flowers: 6 },
+					queue
+				}
+			})
+		);
+		const saved = storage.read('viewing:limit');
+		assert.equal(saved.code, '0123');
+		assert.equal(saved.trip?.asleepAt, 120);
+		assert.deepEqual(plain(saved.trip?.scenery), { background: 4, flowers: 1 });
+		if (Array.isArray(queue) && (queue.length === 0 || queue[1] === 'two')) {
+			assert.deepEqual(plain(saved.trip?.queue), queue);
+		} else assert.equal(saved.trip?.queue, undefined);
+	}
 });

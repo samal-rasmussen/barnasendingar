@@ -11,6 +11,7 @@ function setup() {
 	const { BS } = loadRuntime(
 		[
 			'core/state.js',
+			'core/schema.js',
 			'core/storage.js',
 			'core/data.js',
 			'core/trip-rules.js',

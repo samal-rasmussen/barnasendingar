@@ -1,5 +1,4 @@
 // @ts-check
-/** @typedef {Record<string, string[]>} HistoryByShow */
 (function (window) {
 	'use strict';
 
@@ -13,7 +12,7 @@
 
 	/** @param {Show} show @param {string[]} ids */
 	function save(show, ids) {
-		/** @type {HistoryByShow} */
+		/** @type {StoredValues['viewing:watched']} */
 		var next = Object.create(null);
 		Object.keys(history.val).forEach(function (key) {
 			if (key !== show.id) next[key] = history.val[key];

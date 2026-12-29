@@ -15,8 +15,8 @@
 	 */
 	var storage = {};
 
-	// Failures already reported. Pages read all the time, and one report per
-	// key and direction says all there is to say.
+	// A damaged value can be read repeatedly. Report each kind of failure
+	// once per key for this page load.
 	/** @type {Object<string, boolean>} */
 	var logged = {};
 
@@ -31,25 +31,52 @@
 		}
 	}
 
-	/** @type {{[K in StoreKey]: (stored:Record<string,unknown>)=>StoredValues[K]}} */
-	var parsers = {
-		'viewing:watched': parseWatched,
-		'viewing:limit': parseLimit,
-		'scenes:quality': parseQuality,
-		'scenes:demo': parseDemo
-	};
+	/** @type {{[K in StoreKey]: Schema<StoredValues[K]>}} */
+	var schemas = createBSStorageSchemas();
 
-	/** @template {StoreKey} K @param {K} key @returns {StoredValues[K]} */
-	storage.read = function (key) {
-		var parse = parsers[key];
+	/** @param {StoreKey} key @returns {unknown} */
+	function load(key) {
+		var raw;
 		try {
-			var string = window.localStorage.getItem(prefix + key);
-			var stored = string == null ? null : JSON.parse(string);
-			if (record(stored)) return parse(stored);
+			raw = window.localStorage.getItem(prefix + key);
 		} catch (error) {
 			logOnce('Could not read ' + key + ' from storage.', error);
 		}
-		return parse({});
+		if (raw == null) return {};
+		try {
+			return JSON.parse(raw);
+		} catch (error) {
+			// Browser syntax errors can quote the input, including a parent's code.
+			var offset =
+				error instanceof Error &&
+				/at position (\d+)(?: \(line \d+ column \d+\))?$/.exec(error.message);
+			logOnce(
+				'Invalid JSON in ' + prefix + key + '.',
+				new SyntaxError(
+					(offset ? 'At position ' + offset[1] + ' of ' : 'Length ') +
+						raw.length +
+						'. Using defaults.'
+				)
+			);
+			return {};
+		}
+	}
+
+	/** @template {StoreKey} K @param {K} key @returns {StoredValues[K]} */
+	storage.read = function (key) {
+		var parse = schemas[key];
+		/** @type {string[]} */
+		var issues = [];
+		var message = 'Invalid data in ' + prefix + key + '.';
+		var result = parse(load(key), logged[message] ? undefined : issues);
+		if (issues.length) {
+			var recovery = result === null ? 'Using defaults.' : 'Recovered valid fields.';
+			logOnce(message, new Error(issues.join('. ') + '. ' + recovery));
+		}
+		if (result !== null) return result;
+		var defaults = parse({});
+		if (defaults === null) throw new Error('Missing storage defaults for ' + key);
+		return defaults;
 	};
 
 	/**
@@ -76,152 +103,141 @@
 		});
 	};
 
-	/** @param {Record<string,unknown>} stored @returns {HistoryByShow} */
-	function parseWatched(stored) {
-		/** @type {HistoryByShow} */
-		var result = Object.create(null);
-		Object.keys(stored).forEach(function (id) {
-			var entries = stored[id];
-			if (Array.isArray(entries)) {
-				result[id] = entries.filter(function (entry) {
-					return typeof entry === 'string';
-				});
-			}
-		});
-		return result;
-	}
-
-	/**
-	 * @param {unknown} value
-	 * @returns {number|undefined} the value if it is a positive number
-	 */
-	function positive(value) {
-		return typeof value === 'number' && isFinite(value) && value > 0 ? value : undefined;
-	}
-
-	/**
-	 * @param {unknown} value
-	 * @returns {string|undefined}
-	 */
-	function text(value) {
-		return typeof value === 'string' ? value : undefined;
-	}
-
-	/** @param {unknown} value */
-	function variant(value) {
-		return value === 1 || value === 2 || value === 3 || value === 4 ? value : 1;
-	}
-
-	/** @param {unknown} value @returns {value is Record<string, unknown>} */
-	function record(value) {
-		return !!value && typeof value === 'object' && !Array.isArray(value);
-	}
-
-	/** @param {unknown} stored @returns {Trip|undefined} */
-	function toTrip(stored) {
-		if (!record(stored)) return undefined;
-		var lastPlayedAt = positive(stored.lastPlayedAt);
-		if (!lastPlayedAt) return undefined;
-		var asleep = stored.asleep === true;
-		var scene = text(stored.scene);
-		var scenery = record(stored.scenery) ? stored.scenery : {};
-		var queue = stored.queue;
-		return {
-			scene: scene,
-			scenery: scene
-				? { background: variant(scenery.background), flowers: variant(scenery.flowers) }
-				: undefined,
-			queue:
-				Array.isArray(queue) &&
-				queue.every(function (id) {
-					return typeof id === 'string' && id.length > 0;
-				})
-					? queue
-					: undefined,
-			episodes: positive(stored.episodes) || 0,
-			playedSeconds: positive(stored.playedSeconds) || 0,
-			lastPlayedAt: lastPlayedAt,
-			lastDurationSec: positive(stored.lastDurationSec),
-			extraEpisodes: positive(stored.extraEpisodes) || 0,
-			asleep: asleep,
-			// Trips stored before this was kept lack it. They ended at the last
-			// playing, or later.
-			asleepAt: asleep ? positive(stored.asleepAt) || lastPlayedAt : undefined
-		};
-	}
-
-	/** @param {Record<string,unknown>} stored @returns {LimitState} */
-	function parseLimit(stored) {
-		var amount = positive(stored.amount);
-		/** @type {LimitChoice['unit']} */
-		var unit =
-			amount && (stored.unit === 'episodes' || stored.unit === 'minutes') ? stored.unit : 'none';
-		var code = text(stored.code);
-		return {
-			unit: unit,
-			amount: unit === 'none' ? 0 : amount || 0,
-			askAtStart: stored.askAtStart === true,
-			code: code && /^\d{4}$/.test(code) ? code : undefined,
-			lastScene: text(stored.lastScene),
-			trip: toTrip(stored.trip)
-		};
-	}
-
-	/** @param {unknown} value @param {number} max */
-	function counter(value, max) {
-		return typeof value === 'number' && value % 1 === 0 && value >= 0 && value <= max ? value : 0;
-	}
-
-	/** @param {Record<string,unknown>} saved @returns {StoredValues['scenes:quality']} */
-	function parseQuality(saved) {
-		var config = BS.definitions.sceneQuality;
-		var waits = config.waits;
-		var rendererVersion = config.version;
-		var level = saved.height === config.heights[0] ? 0 : saved.height === config.heights[2] ? 2 : 1;
-		// Each lower level remembers failures of the next size up. Keep the
-		// working height across renderer revisions, but let it earn a new try.
-		var failures = [0, 0];
-		var smooth = 0;
-		if (saved.version === rendererVersion) {
-			failures[0] = counter(saved.failed720, waits.length);
-			failures[1] = counter(saved.failed1080, waits.length);
-			if (level < 2 && failures[level] < waits.length)
-				smooth = counter(saved.smooth, waits[failures[level]] - 1);
-		} else if (saved.version === undefined && level < 2) {
-			// Earlier versions counted from -8 to 2 after a drop.
-			var streak = saved.streak;
-			if (typeof streak === 'number' && streak % 1 === 0 && streak >= -8 && streak < 0) {
-				failures[level] = 1;
-				smooth = streak + 8;
-			} else smooth = counter(streak, 1);
-		}
-
-		return {
-			version: rendererVersion,
-			height: config.heights[level],
-			failed720: failures[0],
-			failed1080: failures[1],
-			smooth: smooth
-		};
-	}
-
-	/** @param {unknown} value @param {readonly string[]} choices */
-	function selection(value, choices) {
-		return typeof value === 'string' && choices.indexOf(value) !== -1 ? value : '1';
-	}
-
-	/** @param {Record<string,unknown>} stored @returns {StoredValues['scenes:demo']} */
-	function parseDemo(stored) {
-		return {
-			speed: selection(stored.speed, BS.definitions.demoSpeeds),
-			animal: selection(stored.animal, BS.definitions.demoVolumes),
-			landscape: selection(stored.landscape, BS.definitions.demoVolumes),
-			guides: stored.guides === true,
-			sound: stored.sound === true,
-			cues: stored.cues === true,
-			muted: stored.muted === true
-		};
-	}
-
 	BS.storage = storage;
 })(window);
+
+// The return type also defines the keys and values for read and write.
+function createBSStorageSchemas() {
+	'use strict';
+
+	var v = window.BS.schema;
+	var definitions = window.BS.definitions;
+	var off = v.fallback(v.boolean(), false);
+	var volume = v.fallback(v.picklist(definitions.demoVolumes), '1');
+	var demo = v.object({
+		speed: v.fallback(v.picklist(definitions.demoSpeeds), '1'),
+		animal: volume,
+		landscape: volume,
+		guides: off,
+		sound: off,
+		cues: off,
+		muted: off
+	});
+
+	var positive = v.check(v.number(), 'positive number', function (n) {
+		return n > 0;
+	});
+	var nonNegative = v.check(v.number(), 'non-negative number', function (n) {
+		return n >= 0;
+	});
+	var amount = v.fallback(nonNegative, 0);
+	var variant = v.fallback(v.picklist([1, 2, 3, 4]), 1);
+	var scenery = v.object({ background: variant, flowers: variant });
+	var code = v.check(v.string(), 'four digits', function (value) {
+		return /^\d{4}$/.test(value);
+	});
+	// The queue holds broadcast IDs. Catalogue membership is checked at playback.
+	var idText = v.check(v.string(), 'non-empty episode ID', function (id) {
+		return id.length > 0;
+	});
+	var episodeId = v.transform(idText, function (id) {
+		return /** @type {EpisodeId} */ (id);
+	});
+
+	/** @type {Schema<Trip>} */
+	var trip = v.transform(
+		v.object({
+			lastPlayedAt: positive,
+			scene: v.optional(v.string()),
+			scenery: v.optional(scenery),
+			queue: v.optional(v.array(episodeId)),
+			episodes: amount,
+			playedSeconds: amount,
+			lastDurationSec: v.optional(positive),
+			extraEpisodes: amount,
+			asleep: off,
+			asleepAt: v.optional(positive)
+		}),
+		function (saved) {
+			saved.scenery = saved.scene ? saved.scenery || { background: 1, flowers: 1 } : undefined;
+			saved.asleepAt = saved.asleep ? saved.asleepAt || saved.lastPlayedAt : undefined;
+			return saved;
+		}
+	);
+
+	/** @type {Schema<LimitState>} */
+	var limit = v.transform(
+		v.object({
+			unit: v.fallback(v.picklist(['episodes', 'minutes', 'none']), 'none'),
+			amount: amount,
+			askAtStart: off,
+			code: v.optional(code),
+			lastScene: v.optional(v.string()),
+			trip: v.optional(trip)
+		}),
+		function (saved, report) {
+			if (saved.unit !== 'none' && !saved.amount) {
+				report('amount', 'positive amount for a viewing limit');
+				saved.unit = 'none';
+			} else if (saved.unit === 'none' && saved.amount) {
+				report('unit', 'episodes or minutes for a positive amount');
+				saved.amount = 0;
+			}
+			return saved;
+		}
+	);
+
+	var config = definitions.sceneQuality;
+	var waits = config.waits;
+	var integer = v.check(v.number(), 'integer', function (n) {
+		return n % 1 === 0;
+	});
+	var failureCount = v.check(integer, 'counter from 0 to ' + waits.length, function (n) {
+		return n >= 0 && n <= waits.length;
+	});
+	var failures = v.fallback(failureCount, 0);
+	var quality = v.transform(
+		v.object({
+			// Only an absent version identifies the original streak format.
+			version: v.optional(v.fallback(v.number(), -1)),
+			height: v.fallback(v.picklist(config.heights), config.heights[1]),
+			failed720: failures,
+			failed1080: failures,
+			smooth: v.fallback(integer, 0),
+			streak: v.fallback(integer, 0)
+		}),
+		function (saved, report) {
+			// Keep a working height across revisions, but let it earn a new try.
+			var level = config.heights.indexOf(saved.height);
+			var failed = [0, 0];
+			var smooth = 0;
+			if (saved.version === config.version) {
+				failed = [saved.failed720, saved.failed1080];
+				var max = level < 2 && failed[level] < waits.length ? waits[failed[level]] - 1 : 0;
+				if (saved.smooth >= 0 && saved.smooth <= max) smooth = saved.smooth;
+				else report('smooth', 'counter from 0 to ' + max + ' at this quality level');
+			} else if (saved.version === undefined && level < 2) {
+				// Earlier versions counted from -8 to 2 after a drop.
+				if (saved.streak >= -8 && saved.streak < 0) {
+					failed[level] = 1;
+					smooth = saved.streak + 8;
+				} else if (saved.streak === 1) smooth = 1;
+			}
+			return {
+				version: config.version,
+				height: saved.height,
+				failed720: failed[0],
+				failed1080: failed[1],
+				smooth: smooth
+			};
+		}
+	);
+
+	// History entries are independent. A trip queue must survive as a whole.
+	return {
+		'viewing:watched': v.record(v.array(v.string(), 'skipInvalid'), 'skipInvalid'),
+		'viewing:limit': limit,
+		'scenes:quality': quality,
+		'scenes:demo': demo
+	};
+}

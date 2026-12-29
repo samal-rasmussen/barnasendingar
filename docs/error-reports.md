@@ -31,6 +31,10 @@ JS
 - Look for the message in `$exception_values` or the submitted `$exception_list`. The last 20 breadcrumbs include page changes, playback, trip events and earlier errors. `BS.logEvent` adds context without sending a report. `BS.logError` reports errors subject to rate limits. `suppressed_before` counts reports held back since the previous one.
 - For playback failures, compare `player`, `limit`, position, buffered ranges and quality with [known TV behaviour](tvs.md). A recovery can also produce a report. A quiet log alone can’t establish successful playback.
 
+## Storage errors
+
+[Storage](../public/core/storage.js) distinguishes access failures, broken JSON and invalid fields. A path such as `$.trip.queue[1]` points to the second entry. `[*]` hides a dictionary key such as a show ID. Keep stored values and the browser’s original JSON error message out of reports, as either can contain the parent code. Recovery is in memory. Reading a damaged key leaves the original available for inspection on the device.
+
 ## Interlude resolution
 
 For the Samsung, substitute this HogQL for the query above. Omit the Tizen filter for other browsers.

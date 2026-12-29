@@ -12,7 +12,7 @@ function fakeStorage(initial: Record<string, string> = {}) {
 }
 
 function setup(storage: object) {
-	return loadRuntime(['core/state.js', 'core/storage.js', 'core/watched.js'], {
+	return loadRuntime(['core/state.js', 'core/schema.js', 'core/storage.js', 'core/watched.js'], {
 		localStorage: storage
 	}).BS.watched;
 }
@@ -67,18 +67,21 @@ test('a grid reads once, ignores failed changes and follows other tabs', () => {
 	const storage = fakeStorage({ 'bs:viewing:watched': '{"a":["ep-1"],"b":3}' });
 	let reads = 0;
 	let refresh = (_event: { key: string | null }) => {};
-	const { BS } = loadRuntime(['core/state.js', 'core/storage.js', 'core/watched.js'], {
-		localStorage: {
-			...storage,
-			getItem(key: string) {
-				reads++;
-				return storage.getItem(key);
+	const { BS } = loadRuntime(
+		['core/state.js', 'core/schema.js', 'core/storage.js', 'core/watched.js'],
+		{
+			localStorage: {
+				...storage,
+				getItem(key: string) {
+					reads++;
+					return storage.getItem(key);
+				}
+			},
+			addEventListener(name: string, listener: typeof refresh) {
+				if (name === 'storage') refresh = listener;
 			}
-		},
-		addEventListener(name: string, listener: typeof refresh) {
-			if (name === 'storage') refresh = listener;
 		}
-	});
+	);
 	const changes: boolean[] = [];
 	BS.derive(() => BS.watched.isWatched(alfa, ep('1'))).subscribe((value: boolean) =>
 		changes.push(value)

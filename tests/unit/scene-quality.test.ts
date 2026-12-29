@@ -4,15 +4,18 @@ import { loadRuntime } from './runtime.ts';
 
 function device(initial: object = {}) {
 	let data = JSON.stringify(initial);
-	const { BS, document } = loadRuntime(['core/storage.js', 'core/scene-quality.js'], {
-		localStorage: {
-			getItem: () => data,
-			setItem: (name: string, value: string) => {
-				assert.equal(name, 'bs:scenes:quality');
-				data = value;
+	const { BS, document } = loadRuntime(
+		['core/schema.js', 'core/storage.js', 'core/scene-quality.js'],
+		{
+			localStorage: {
+				getItem: () => data,
+				setItem: (name: string, value: string) => {
+					assert.equal(name, 'bs:scenes:quality');
+					data = value;
+				}
 			}
 		}
-	});
+	);
 	const reports: SceneQualityReport[] = [];
 	BS.reportSceneQuality = (report: SceneQualityReport) => reports.push(report);
 	return {

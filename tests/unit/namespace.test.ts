@@ -44,6 +44,10 @@ for (const [project, extension] of [
 			window.BS.router.go('episode', {show:show.id,id:episode.id});
 			window.BS.router.href('demo', {scene:'fish', total:'2'});
 			window.BS.router.go('demo');
+			var v = window.BS.schema;
+			var parse = v.object({ mode: v.picklist(['slow','fast']), count: v.fallback(v.number(), 0) });
+			var parsed = parse({});
+			if (parsed) parsed.count.toFixed();
 			var store = window.BS.storage;
 			store.write('viewing:watched', {alfa: ['one']});
 			store.onChange('viewing:limit', function () {});
@@ -87,6 +91,11 @@ for (const [project, extension] of [
 			store.write('viewing:watched', {alfa: [42]});
 			store.write(Math.random() ? 'viewing:watched' : 'viewing:limit', {alfa: ['one']});
 			demo.speed.toFixed();
+			demo.speed = '1.25';
+			demo.animal = '9';
+			if (parsed) parsed.mode = 'other';
+			v.fallback(v.picklist(['yes','no']), 'maybe');
+			v.transform(v.number(), function (value) { return value.toUpperCase(); });
 		`
 		);
 		writeFileSync(
@@ -109,7 +118,7 @@ for (const [project, extension] of [
 		);
 		assert.ifError(result.error);
 		const diagnostics = result.stdout.split('\n').filter((line) => line.includes('error TS'));
-		assert.equal(diagnostics.length, 31, result.stdout + result.stderr);
+		assert.equal(diagnostics.length, 36, result.stdout + result.stderr);
 		assert.match(diagnostics[0], /boolean/);
 		assert.match(diagnostics[1], /onActivate/);
 		assert.match(diagnostics[2], /possibly 'undefined'/);
@@ -141,5 +150,10 @@ for (const [project, extension] of [
 		assert.match(diagnostics[28], /number/);
 		assert.match(diagnostics[29], /viewing:watched/);
 		assert.match(diagnostics[30], /toFixed/);
+		assert.match(diagnostics[31], /1\.25/);
+		assert.match(diagnostics[32], /"9"/);
+		assert.match(diagnostics[33], /other/);
+		assert.match(diagnostics[34], /maybe/);
+		assert.match(diagnostics[35], /toUpperCase/);
 	});
 }

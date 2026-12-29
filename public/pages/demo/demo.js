@@ -522,9 +522,9 @@
 			 */
 			function save() {
 				var settings = {
-					speed: dock.speed.value,
-					animal: dock.animal.value,
-					landscape: dock.landscape.value,
+					speed: BS.definitions.demoSpeeds[dock.speed.selectedIndex],
+					animal: BS.definitions.demoVolumes[dock.animal.selectedIndex],
+					landscape: BS.definitions.demoVolumes[dock.landscape.selectedIndex],
 					guides: on.guides.val,
 					sound: on.sound.val,
 					cues: on.cues.val,

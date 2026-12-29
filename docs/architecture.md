@@ -51,7 +51,7 @@ A **session** ends when the viewer leaves the episode page. A **trip** can survi
 
 Storage belongs to a browser and origin. A Vercel preview on a different host has its own history, settings and reporting ID, even on the same TV. To try a limited trip there, set a limit on that preview.
 
-Each `localStorage` key has one owner. [BS.storage](../public/core/storage.js) adds the `bs:` prefix to each owner’s `domain:name` and reports storage failures. An older version or another tab may have saved different data, so storage validates each field and supplies defaults before returning the [typed value](../scripts/types/bs.ts). Each owner decides how to handle failed saves.
+Each `localStorage` key has one owner. [BS.storage](../public/core/storage.js) adds the `bs:` prefix to each owner’s `domain:name` and reports storage failures. Its [schemas](../public/core/schema.js) validate incoming data and define the [types](../scripts/types/bs.ts) for reads and writes. Recovery depends on what the data means. A broken watch marker can be skipped, but skipping one ID in a trip queue would change the plan. Each owner decides how to handle failed saves.
 
 | Key                    | Owner                                                 | What it remembers                                                                            |
 | ---------------------- | ----------------------------------------------------- | -------------------------------------------------------------------------------------------- |

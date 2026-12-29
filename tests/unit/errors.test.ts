@@ -37,7 +37,7 @@ function setup(hostname: string) {
 			sent.push({ url: this.url, body: JSON.parse(body) });
 		}
 	}
-	const window = loadRuntime(['errors/errors.js'], {
+	const window = loadRuntime(['errors/errors.js', 'core/schema.js', 'core/storage.js'], {
 		location: { hostname, search: '', href: `https://${hostname}/#/` },
 		navigator: { userAgent: 'TestTV/1.0' },
 		screen: { width: 1920, height: 1080 },
@@ -239,4 +239,46 @@ test('sends nothing anywhere else', () => {
 		BS.logError('Could not load.', new Error('nope'));
 		assert.deepEqual(sent, [], hostname);
 	}
+});
+
+test('storage reports the failing path and rule once without sending saved values or JSON fragments', () => {
+	const { BS, storage, sent } = setup('barnasendingar.vercel.app');
+	storage.set('bs:errors:reporterId', 'test-tv');
+	storage.set(
+		'bs:viewing:limit',
+		JSON.stringify({
+			code: '93742',
+			trip: { lastPlayedAt: 123, queue: ['private-id', 77398] }
+		})
+	);
+	for (let i = 0; i < 3; i++) BS.storage.read('viewing:limit');
+	storage.set('bs:viewing:watched', '{"private-show":[true]}');
+	BS.storage.read('viewing:watched');
+	storage.set('bs:viewing:limit', 'invalid "code":"5891"');
+	BS.storage.read('viewing:limit');
+
+	const messages = sent.map(({ body }) => body.properties.$exception_list[0].value);
+	assert.equal(messages.length, 3);
+	assert.match(
+		messages[0],
+		/bs:viewing:limit.*\$\.code expected four digits.*\$\.trip\.queue\[1\] expected string, got number/
+	);
+	assert.match(messages[1], /bs:viewing:watched.*\$\[\*\]\[0\] expected string, got boolean/);
+	assert.match(messages[2], /Invalid JSON in bs:viewing:limit.*SyntaxError.*Using defaults/);
+	assert.doesNotMatch(JSON.stringify(sent), /93742|77398|private-id|private-show|5891/);
+});
+
+test('storage explains conflicting fields without discarding unrelated settings', () => {
+	const { BS, storage, sent } = setup('barnasendingar.vercel.app');
+	storage.set('bs:viewing:limit', '{"unit":"minutes","amount":0,"askAtStart":true}');
+	storage.set('bs:scenes:quality', '{"version":2,"height":540,"failed720":1,"smooth":10}');
+	const limit = BS.storage.read('viewing:limit');
+	assert.equal(limit.unit, 'none');
+	assert.equal(limit.askAtStart, true);
+	const quality = BS.storage.read('scenes:quality');
+	assert.equal(quality.smooth, 0);
+	assert.equal(quality.failed720, 1);
+	const messages = sent.map(({ body }) => body.properties.$exception_list[0].value);
+	assert.match(messages[0], /\$\.amount expected positive amount for a viewing limit/);
+	assert.match(messages[1], /\$\.smooth expected counter from 0 to 9 at this quality level/);
 });
