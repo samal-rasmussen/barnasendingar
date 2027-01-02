@@ -12,5 +12,6 @@
 		"erasableSyntaxOnly": true,
 		"resolveJsonModule": true
 	},
-	"include": ["*.ts", "shared-types.d.ts", "../public/assets/shows.json"]
+	"include": ["*.ts", "shared-types.d.ts", "../public/assets/shows.json"],
+	"exclude": ["sleepers.ts"]
 }

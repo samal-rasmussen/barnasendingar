@@ -51,7 +51,7 @@ Give each topic one home under `docs/` and link it above. Update that guide when
 
 Use `node --run` for package scripts. Format only changed files with `npx prettier --write <files>`. The `format` script rewrites the whole repository.
 
-Add or update tests for the behaviour. Run `node --run check`, `node --run lint` and `node --run test`. Fix causes without weakening checks or suppressing type errors. Explain any genuinely untyped `any` at the use site. Review runtime changes against the Chrome 38 guide, then try the affected flow with the keyboard alone and check the console.
+Prove the behaviour with a test, which is usually temporary. Only [a few kinds of test stay](docs/testing.md#which-tests-stay). Run `node --run check`, `node --run lint` and `node --run test`. Fix causes without weakening checks or suppressing type errors. Explain any genuinely untyped `any` at the use site. Review runtime changes against the Chrome 38 guide, then try the affected flow with the keyboard alone and check the console.
 
 Tell the user where to see the change and which settings it needs. Show screenshots for visual work. For refactors intended to look identical, compare screenshots pixel for pixel with the last commit (`git archive HEAD public | tar -x -C <tmp-dir>`, served on a separate port).
 

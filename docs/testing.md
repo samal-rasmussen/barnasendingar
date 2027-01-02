@@ -8,6 +8,20 @@ Choose the lowest tier that can demonstrate the behaviour. A limit calculation, 
 | Does the control report the choice? | [Component](../tests/component/limit-select.spec.ts) · [loadComponents](../tests/component/mount.ts) loads the requested folders in site order on a blank page with `#root`. Include their component dependencies. |
 | Does the trip end as promised?      | [End to end](../tests/e2e/limit.spec.ts) · Import `test` and `expect` from [the app fixture](../tests/e2e/app.ts). This is also where pages and return focus are exercised.                                        |
 
+## Which tests stay
+
+Most tests should be temporary. Write one to prove the change works, run it, show the result and delete it before handing over. Name the file `*.temp.test.ts` or `*.temp.spec.ts` beside the permanent tests of its tier. The usual commands run it, and Git ignores it, so one left behind cannot be committed. That covers drawing details, layout, the demo’s controls and other behaviour that is easy to see and cheap to fix. The suite once pinned the puffin’s pupil and the lamb’s bell. Those tests cost more to run and keep than the mistakes they would have caught.
+
+A permanent test has to earn every future run. Keep one only when all of these hold:
+
+- **The household relies on the behaviour.** The trip ends when promised and stays ended. Episodes play and move on. The parents’ lock holds. Every page works with the remote alone. A saved setting or history survives.
+- **A break would go unnoticed.** Nobody would see it while developing on a desktop, or it only shows on the TV, after a reload, when storage fails or at bedtime.
+- **It states a rule, not the implementation.** It would survive a rewrite of the code underneath, and fails if the rule is broken. Break the rule once to see it fail.
+- **Nothing cheaper already shows it.** Use the lowest tier that can, and extend an existing workflow before adding a page load.
+- **It is steady.** It passes alone, in the full run and on a busy machine.
+
+When unsure, keep the test temporary and say what it showed.
+
 ## What the browser simulates
 
 The E2E fixture substitutes [a small catalogue](../tests/fixtures/shows.json), serves a [fake HLS master playlist](../tests/fixtures/hls.ts) and blocks other outside requests. The quality choices prove the manifest loaded. **No video segments play.** Check `playlistRequests` for the source. Keep broadcast and media IDs distinct so a mix-up is visible.

@@ -657,43 +657,6 @@ test('a promised animal survives a failed save, and a retired story is drawn aga
 	assert.equal(retired.limit.nextScene(), 'puffin');
 });
 
-test('the shore and flowers are drawn separately and stay through reload and sleep', () => {
-	const storage = fakeStorage();
-	const { limit, playWhole } = setup(episodes(2), storage);
-	const draws = [0.9, 0.99, 0.27];
-	limit.random = () => draws.shift() ?? 0;
-	playWhole(600);
-	const first = limit.getTrip();
-	assert.equal(first.scene, 'collie');
-	assert.deepEqual(plain(first.scenery), { background: 4, flowers: 2 });
-	const again = setup(undefined, storage).limit;
-	again.sleep();
-	assert.deepEqual(plain(again.getTrip().scenery), { background: 4, flowers: 2 });
-	again.reset();
-	again.random = () => 0.6;
-	again.started(ep(600));
-	assert.deepEqual(plain(again.getTrip().scenery), { background: 3, flowers: 3 });
-});
-
-test('old trips keep their view and invalid choices fall back independently', () => {
-	for (const scenery of [
-		undefined,
-		{ background: 0, flowers: 9 },
-		{ background: 1.5, flowers: '3' },
-		{ background: 2, flowers: null }
-	]) {
-		const storage = fakeStorage({
-			...episodes(1),
-			trip: { scene: 'lamb', lastPlayedAt: 1_798_380_000_000, scenery }
-		});
-		const { limit } = setup(undefined, storage);
-		assert.deepEqual(plain(limit.getTrip().scenery), {
-			background: scenery?.background === 2 ? 2 : 1,
-			flowers: 1
-		});
-	}
-});
-
 test('a stored trip keeps its scene, and one without gets one that stays', () => {
 	const trip = { episodes: 1, lastPlayedAt: 1_798_380_000_000, asleep: true };
 	const stored = (scene?: string) =>

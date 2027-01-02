@@ -12,6 +12,7 @@
 		"lint": "prettier --check . --cache --cache-location node_modules/.cache/prettier-lint && eslint . --cache --cache-strategy content --cache-location node_modules/.cache/eslint",
 		"format": "prettier --write .",
 		"scrape": "node scripts/scrape.ts",
+		"sleepers": "node scripts/sleepers.ts",
 		"download-show": "node scripts/download-show.ts"
 	},
 	"devDependencies": {

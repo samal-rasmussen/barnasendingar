@@ -15,6 +15,12 @@
 		"moduleDetection": "legacy",
 		"allowJs": true
 	},
-	"include": ["**/*.ts", "../playwright.config.ts", "../public/**/*.js", "../scripts/types/bs.ts"],
+	"include": [
+		"**/*.ts",
+		"../playwright.config.ts",
+		"../public/**/*.js",
+		"../scripts/types/bs.ts",
+		"../scripts/sleepers.ts"
+	],
 	"exclude": ["../public/vendor"]
 }

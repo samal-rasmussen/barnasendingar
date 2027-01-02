@@ -13,3 +13,7 @@ downloads
 # Playwright output
 /test-results
 /playwright-report
+
+# Temporary tests, see docs/testing.md
+*.temp.test.ts
+*.temp.spec.ts
