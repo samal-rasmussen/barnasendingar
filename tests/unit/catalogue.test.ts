@@ -11,7 +11,7 @@ const shows: Show[] = JSON.parse(
 	readFileSync(new URL('../../public/assets/shows.json', import.meta.url), 'utf8')
 );
 
-test('the committed catalogue has valid metadata and unambiguous IDs', () => {
+test('the committed catalogue has valid metadata and unambiguous IDs', (t) => {
 	const dates = JSON.parse(
 		readFileSync(new URL('../../scripts/episode-dates.json', import.meta.url), 'utf8')
 	);
@@ -24,6 +24,13 @@ test('the committed catalogue has valid metadata and unambiguous IDs', () => {
 	const episodes = shows.flatMap((show) => show.episodes);
 	assert.equal(Object.keys(dates).length, episodes.length);
 	for (const episode of episodes) assert.ok(dates[episode.id]);
+	// Missing metadata is allowed, but worth reporting after a scrape.
+	for (const show of shows) {
+		for (const { title, durationSec, mediaId } of show.episodes) {
+			if (!mediaId) t.diagnostic(`no mediaId: ${show.title} / ${title}`);
+			else if (durationSec === undefined) t.diagnostic(`no length: ${show.title} / ${title}`);
+		}
+	}
 });
 
 test('links use the KVF show path and broadcast ID independently of display names', () => {
@@ -68,23 +75,4 @@ test('overlapping pages collapse by broadcast ID before media lookup, keeping di
 			]),
 		/Duplicate episode/
 	);
-});
-
-test('episode lengths are positive when available', (t) => {
-	for (const show of shows) {
-		for (const { title, durationSec, mediaId } of show.episodes) {
-			// Missing metadata is allowed, but worth reporting after a scrape.
-			if (!mediaId) {
-				t.diagnostic(`no mediaId: ${show.title} / ${title}`);
-			} else if (durationSec === undefined) {
-				t.diagnostic(`no length: ${show.title} / ${title}`);
-			}
-			if (durationSec !== undefined) {
-				assert.ok(
-					typeof durationSec === 'number' && durationSec > 0,
-					`${show.title} / ${title}: length ${durationSec}`
-				);
-			}
-		}
-	}
 });

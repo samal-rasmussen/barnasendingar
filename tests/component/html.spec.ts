@@ -1,10 +1,11 @@
-import { test, expect } from '@playwright/test';
-import { loadComponents } from './mount.ts';
+import { expect } from '@playwright/test';
+import { loadComponents, sharedPage } from './mount.ts';
+
+const test = sharedPage({ load: (page) => loadComponents(page, []) });
 
 test('DOM construction preserves child nodes and treats catalogue text literally', async ({
 	page
 }) => {
-	await loadComponents(page, []);
 	const result = await page.evaluate(() => {
 		const h = window.BS.html;
 		const label = h.span('<img src="not-markup">');
@@ -27,7 +28,6 @@ test('DOM construction preserves child nodes and treats catalogue text literally
 test('native controls receive properties, ARIA attributes and a working event handler', async ({
 	page
 }) => {
-	await loadComponents(page, []);
 	await page.evaluate(() => {
 		const h = window.BS.html;
 		const button = h.button(
@@ -52,7 +52,6 @@ test('native controls receive properties, ARIA attributes and a working event ha
 test('bindings update text, properties and ARIA in place and stop when cleared', async ({
 	page
 }) => {
-	await loadComponents(page, []);
 	const result = await page.evaluate(() => {
 		const { state, html: h, dom } = window.BS;
 		const label = state<string | null>(null);

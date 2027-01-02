@@ -373,6 +373,10 @@ test('the benchmark plays each story at fixed sizes and retries one complete rep
 	const captured = await page.evaluateHandle(() => {
 		const BS = window.BS;
 		BS.components.scene.speed = 1;
+		// Two stories still reach each boundary of a run: its first stage, a
+		// change of story and its last. The scene tests play all seven.
+		const all = BS.stories();
+		BS.stories = () => [all[0], all[all.length - 1]];
 		const reports: SceneBenchmarkReport[] = [];
 		BS.reportSceneBenchmark = (report, done) => {
 			reports.push(report);
@@ -406,19 +410,23 @@ test('the benchmark plays each story at fixed sizes and retries one complete rep
 	await page.keyboard.press('Enter');
 	await expect(button('Steðga royndini')).toBeFocused();
 	await expect(page.getByLabel('Søga')).toBeHidden();
+	let stage = 0;
 	for (const story of stories) {
 		for (const height of [540, 720, 1080]) {
 			await expect(scene(page).locator('canvas')).toHaveAttribute('height', String(height));
 			await expect(page.locator('.demo-meter')).toContainText(story.title);
 			for (const [i, duration] of story.durations.entries()) {
 				// Keep ticks on both sides of the action boundaries, including the sleepy peek.
+				// Each size of each story gets a longest frame of its own, to find in the table.
 				const long = duration > 5300;
-				await page.clock.fastForward(long ? 3000 : 1600);
+				const longest = 3000 + stage;
+				await page.clock.fastForward(long ? longest : 1600);
 				await page.clock.fastForward(long ? 2000 : 80);
 				await page.clock.fastForward(80);
 				if (i === 0) await expect(page.locator('.demo-fps')).toHaveText(/\d+ fps/);
-				await page.clock.fastForward(duration - (long ? 5080 : 1760));
+				await page.clock.fastForward(duration - (long ? longest + 2080 : 1760));
 			}
+			stage++;
 		}
 	}
 	await expect(page.getByRole('button', { name: 'Send aftur' })).toBeVisible();
@@ -449,6 +457,12 @@ test('the benchmark plays each story at fixed sizes and retries one complete rep
 	await expect(cell).toHaveText(String(first.p95_ms));
 	await page.getByLabel('Løta', { exact: true }).selectOption('sleep');
 	await expect(cell).toHaveText(String(sent[0].results[5].p95_ms));
+	await page.getByLabel('Mátital').selectOption('longest_ms');
+	await expect(page.locator('.demo-result')).toHaveText([
+		'Søga540p720p1080p',
+		stories[0].title + '300030013002',
+		stories[1].title + '300330043005'
+	]);
 	await button('Send aftur').press('Enter');
 	await expect(page.getByText('Sent til PostHog')).toBeVisible();
 	expect(await captured.jsonValue()).toEqual([sent[0], sent[0]]);

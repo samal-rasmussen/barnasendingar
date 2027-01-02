@@ -47,7 +47,8 @@ async function spelledOut(page: Page) {
 async function openSettings(page: Page) {
 	await button(page, 'Foreldur').click();
 	await expect(question(page)).toHaveText('Loynital');
-	await press(page, code);
+	// Typed, which is quicker than four clicks. The lock's own tests press the pad.
+	await page.keyboard.type(code);
 	await expect(limitQuestion(page)).toBeVisible();
 }
 
@@ -87,7 +88,7 @@ test('a code is chosen through the spelled-out lock, and opens it from then on',
 	await openSettings(page);
 
 	await button(page, 'Vel loynital').click();
-	await press(page, '22222222');
+	await page.keyboard.type('22222222');
 	await expect(limitQuestion(page)).toBeVisible();
 	expect((await storedLimit(page)).code).toBe('2222');
 });

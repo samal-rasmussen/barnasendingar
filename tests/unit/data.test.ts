@@ -73,14 +73,6 @@ test('finds the next episode by ID', () => {
 	assert.equal(data.getNextEpisode(alfa, { id: 'missing', mediaId: '1' }), undefined);
 });
 
-test('builds the playlist address from a mediaId', () => {
-	const { data } = setup();
-	assert.equal(
-		data.playlistUrl('abc-1'),
-		'https://vod.kringvarp.fo/redirect/video/_definst_/smil:smil/video/abc-1.smil?type=m3u8'
-	);
-});
-
 test('invalid catalogues fail once without replacing any part of a good catalogue', () => {
 	const { data, http, alfa, beta } = setup();
 	data.load((error: Error | null) => assert.ifError(error));

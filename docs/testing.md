@@ -21,6 +21,20 @@ For the remote, verify initial focus before using `page.keyboard.press('Enter')`
 - [pauseClock](../tests/fixtures/clock.ts) stops JS timers and animation frames near January 1970. CSS still runs in real time. Advance past any interlude before waiting for `endVideo`.
 - A trip seeded with Node’s `Date.now()` would be in the future on that clock, exercising the clock rollback rule. The [wake-up tests](../tests/e2e/limit.spec.ts) use `page.clock.install()` and `fastForward()` for the two-hour rest.
 - For a [scene](../tests/component/scene.spec.ts), `seek(ms)` addresses the whole trip. `draw({ done: 1, action: 'step', time: 500 })` shows the second movement 500 ms after its hold. Both are silent. Playback tests exercise breathing, sound and dimming.
+- `fastForward()` paints one frame and fires each due timer once. `runFor()` paints every frame on the way, which a test of a caption or a count rarely needs. A scene that is on screen only briefly is easier to catch on a paused clock than by slowing the scenes down.
+- Downloads arrive in real time, but PixiJS hands each recording over from a timer. On a paused clock, [keep advancing while waiting for them](../tests/component/scene-sound.spec.ts). A single advance passed alone and failed when the machine was busy.
+
+## What a test costs
+
+Opening a page is the expensive step, and the one that slows down when workers compete. Loading the app takes about 55 ms on an idle machine, but a quarter of a second of processor time across the browser’s processes, Playwright and the server. Four loads at once took 190 ms each, so page loads gain almost nothing from running in parallel. A fresh context adds about 35 ms. Clicks, waits and `evaluate()` barely notice the other workers. Extending a workflow is therefore cheaper than starting a new test for its next step. Workers beyond the default four gained less than a second.
+
+The fixture’s routes make Chromium pause every request, the local ones too. Without them a load took 38 ms instead of 52, but the fake playlists depend on them. When timing pages outside the fixture, block outside requests some other way. The start page otherwise fetches every thumbnail from KVF.
+
+- Most component files open one page for the whole file with [sharedPage](../tests/component/mount.ts). Between tests it empties `#root` and puts back every function and setting under `BS`, so a test can still replace them. A test that changes a browser prototype, intercepts requests or adds scripts needs a page of its own, like [the player tests](../tests/component/player.spec.ts). After a failure the rest of the file gets a new page.
+- [Scene tests](../tests/component/scene.spec.ts) paint at 540p unless the size is the subject. Joints are measured in stage units, which are the same at any size.
+- [The benchmark test](../tests/e2e/demo.spec.ts) runs two of the seven stories. Every stage costs clock round trips, and the scene tests already play each story.
+
+`--workers=1 --reporter=list` shows what each test costs without competition.
 
 ## Running a focused case
 

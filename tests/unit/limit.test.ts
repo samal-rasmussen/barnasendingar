@@ -192,6 +192,20 @@ test('asleep for two hours, then a new trip', () => {
 	assert.equal(limit.mayStart(ep(600)), false);
 });
 
+test('a rest ends even when its end cannot be saved', () => {
+	const storage = fakeStorage();
+	const { limit, clock, playWhole } = setup(episodes(1, true), storage);
+	playWhole(600);
+	limit.sleep();
+	storage.setItem = () => {
+		throw new Error('full');
+	};
+	clock.now += 2 * hourMs + 1;
+	assert.equal(limit.status(), 'awake');
+	assert.equal(limit.needsStart(), true);
+	assert.equal(limit.mayStart(ep(600)), true);
+});
+
 test('a half-used trip is gone after two hours, also when an episode was paused', () => {
 	const { limit, clock, watch, playWhole } = setup(episodes(2));
 	playWhole(600);
@@ -382,6 +396,56 @@ test('a saved plan survives a reload, inserted episodes and skipped playback tim
 	assert.equal(reloaded.status(), 'asleep');
 });
 
+test('a reload keeps the promised steps when a rewind has used up their time', () => {
+	const storage = fakeStorage();
+	const { limit, clock, watch } = setup(minutes(30), storage);
+	const show = { episodes: [ep(660), ep(660), ep(660)] };
+	const [first, second] = show.episodes;
+	limit.started(first, show);
+	// Fourteen minutes of an eleven-minute episode.
+	watch(840);
+	limit.ended(660);
+	const reloaded = setup(undefined, storage);
+	reloaded.clock.now = clock.now;
+	// Planning again from here would find room for one more, not two.
+	reloaded.limit.started(second, show);
+	assert.equal(reloaded.limit.getTrip().total, 3);
+});
+
+test('a used-up plan refuses another episode that the limit alone would allow', () => {
+	// Six allowed, but the show had two left when the trip began.
+	const counted = setup(episodes(6));
+	const short = { episodes: [ep(300), ep(300)] };
+	counted.limit.started(short.episodes[0], short);
+	counted.watch(300);
+	counted.limit.ended(300);
+	counted.limit.started(short.episodes[1], short);
+	counted.watch(160);
+	counted.limit.left(160 / 300);
+	assert.equal(counted.limit.getTrip().episodes, 2);
+	assert.equal(counted.limit.mayStart(ep(60)), false);
+	// The viewer can still browse. Sleep comes with the next attempt to play.
+	assert.equal(counted.limit.status(), 'awake');
+
+	// Three eleven-minute episodes fill 30 minutes, with time on the clock for a short fourth.
+	const timed = setup(minutes(30));
+	const show = { episodes: [ep(660), ep(660), ep(660), ep(60)] };
+	const [first, second, third, fourth] = show.episodes;
+	timed.limit.started(first, show);
+	for (const [episode, next] of [
+		[first, second],
+		[second, third]
+	]) {
+		timed.watch(660);
+		timed.limit.ended(660);
+		assert.equal(timed.limit.nextEpisode(show, episode).id, next.id);
+		timed.limit.started(next, show);
+	}
+	timed.watch(340);
+	timed.limit.left(340 / 660);
+	assert.equal(timed.limit.mayStart(fourth), false);
+});
+
 test('resuming after a two-hour pause plans the remaining steps before the first interlude', () => {
 	const { limit, clock, watch } = setup(episodes(6));
 	const show = { episodes: [ep(300), ep(300), ep(300)] };
@@ -428,6 +492,9 @@ test('with nothing set, nothing is limited or stored', () => {
 	for (let i = 0; i < 5; i += 1) {
 		playWhole(4500);
 	}
+	const show = { episodes: [ep(600), ep(600)] };
+	limit.started(show.episodes[0], show);
+	assert.equal(limit.nextEpisode(show, show.episodes[0]).id, show.episodes[1].id);
 	limit.left(0.9);
 	limit.sleep();
 	limit.oneMore();

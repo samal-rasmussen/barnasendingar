@@ -278,7 +278,7 @@ test('a six-episode limit with only two left shows two steps and sleeps after th
 	page,
 	playlistRequests
 }) => {
-	await setSceneSpeed(page, 20);
+	await pauseClock(page);
 	await setLimit(page, { unit: 'episodes', amount: 6, askAtStart: true });
 	await page.goto('/' + episodeHash(show, 'episode-alfa-2'));
 	await expect(page.locator('.start-runtime')).toHaveText('2 partar · 15 min 55 sek');
@@ -293,9 +293,15 @@ test('a six-episode limit with only two left shows two steps and sleeps after th
 	await expect(page.locator('.start-name')).toHaveText(['Partur 2', 'Partur 3']);
 	await page.keyboard.press('Enter');
 	await expect(scene(page).getByRole('img')).toHaveAccessibleName('Lundin · 0 av 2');
+	// Each stretch is over well within these times at the fixture's 100× speed.
+	await page.clock.runFor(200);
 	await endVideo(page);
+	// The caption shows during the rest after landing.
+	await page.clock.runFor(95);
 	await expect(lastPart(page)).toBeVisible();
+	await page.clock.runFor(100);
 	await endVideo(page);
+	await page.clock.runFor(500);
 	await expect(sleepText(page)).toBeVisible();
 	expect(playlistRequests).toHaveLength(2);
 	expect((await storedLimit(page)).amount).toBe(6);

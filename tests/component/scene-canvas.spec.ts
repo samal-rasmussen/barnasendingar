@@ -41,7 +41,8 @@ test('the fitted stage drops resolution in place and hands off the episode once'
 	const canvas = page.locator('.scene canvas');
 	const first = await canvas.elementHandle();
 	await expect(canvas).toHaveAttribute('height', '720');
-	await page.clock.runFor(1650);
+	// The quiet opening is not measured, so a few long frames cross it.
+	for (const ms of [450, 450, 450, 300]) await page.clock.fastForward(ms);
 	// Simulate missed frames during the run-up without slowing the whole browser down.
 	for (let i = 0; i < 16; i++) await page.clock.fastForward(55);
 	await expect(canvas).toHaveAttribute('height', '540');
@@ -66,12 +67,15 @@ test('each story can change the distant shore and near flowers independently', a
 		const counts = await page.evaluate((scene) => {
 			const shores = new Set<string>();
 			const borders = new Set<string>();
+			// The layers differ at any size, and the smallest is the quickest to paint.
+			const quality = { height: 540, begin() {}, sample: () => 540, finish() {} };
 			function picture(background: number, flowers: number) {
 				const trip = window.BS.components.scene({
 					scene,
 					total: 3,
 					done: 0,
-					scenery: { background, flowers }
+					scenery: { background, flowers },
+					quality
 				});
 				trip.seek(0);
 				const canvas = trip.element.querySelector('canvas')!;
@@ -117,12 +121,17 @@ test('each story can change the distant shore and near flowers independently', a
 test('all stories can seek back through bedtime to the same moving picture', async ({ page }) => {
 	for (const scene of await page.evaluate(() => window.BS.stories().map((story) => story.id))) {
 		const same = await page.evaluate((scene) => {
-			const trip = window.BS.components.scene({ scene, total: 14, done: 0 });
+			const quality = { height: 540, begin() {}, sample: () => 540, finish() {} };
+			const trip = window.BS.components.scene({ scene, total: 14, done: 0, quality });
 			const canvas = trip.element.querySelector('canvas')!;
 			const t = trip.timeline;
+			/** A number that any other picture would change, quicker to make than a PNG. */
 			function picture(time: number) {
 				trip.seek(time);
-				return canvas.toDataURL();
+				const { data } = canvas.getContext('2d')!.getImageData(0, 0, canvas.width, canvas.height);
+				let sum = 0;
+				for (const pixel of new Uint32Array(data.buffer)) sum = (Math.imul(sum, 31) + pixel) | 0;
+				return sum;
 			}
 			const a = t.start(1) + trip.beats[1].time;
 			const b = t.start(13) + trip.beats[1].time;

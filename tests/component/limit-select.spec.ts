@@ -1,5 +1,7 @@
-import { test, expect, type Page } from '@playwright/test';
-import { loadComponents } from './mount.ts';
+import { expect, type Page } from '@playwright/test';
+import { loadComponents, sharedPage } from './mount.ts';
+
+const test = sharedPage({ load: (page) => loadComponents(page, ['limit-select']) });
 
 const mount = (page: Page, unit: LimitChoice['unit'], amount: number) =>
 	page.evaluate(
@@ -23,10 +25,6 @@ const mount = (page: Page, unit: LimitChoice['unit'], amount: number) =>
 const row = (page: Page, name: string) => page.getByRole('group', { name });
 const lit = (page: Page) => page.locator('.button-lit');
 const option = (page: Page, name: string) => page.getByRole('button', { name, exact: true });
-
-test.beforeEach(async ({ page }) => {
-	await loadComponents(page, ['limit-select']);
-});
 
 test('has a button for every limit, with the current one lit', async ({ page }) => {
 	await mount(page, 'minutes', 45);

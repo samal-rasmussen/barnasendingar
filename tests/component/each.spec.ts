@@ -1,9 +1,7 @@
-import { test, expect } from '@playwright/test';
-import { loadComponents } from './mount.ts';
+import { expect } from '@playwright/test';
+import { loadComponents, sharedPage } from './mount.ts';
 
-test.beforeEach(async ({ page }) => {
-	await loadComponents(page, []);
-});
+const test = sharedPage({ load: (page) => loadComponents(page, []) });
 
 test('reordering updates existing buttons and their actions without blurring the focused one', async ({
 	page

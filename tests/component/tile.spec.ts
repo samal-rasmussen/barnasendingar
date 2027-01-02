@@ -1,9 +1,7 @@
-import { test, expect, type Page } from '@playwright/test';
-import { loadComponents } from './mount.ts';
+import { expect, type Page } from '@playwright/test';
+import { loadComponents, sharedPage } from './mount.ts';
 
-test.beforeEach(async ({ page }) => {
-	await loadComponents(page, ['tile']);
-});
+const test = sharedPage({ load: (page) => loadComponents(page, ['tile']) });
 
 async function mountTile(page: Page, watched: boolean, durationSec?: number) {
 	await page.evaluate(

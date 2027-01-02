@@ -30,7 +30,8 @@ export default defineConfig({
 		}
 	],
 	webServer: {
-		command: `npx sirv public --dev --single --port ${port}`,
+		// Without npx, which takes a quarter of a second to find the same script.
+		command: `node_modules/.bin/sirv public --dev --single --port ${port}`,
 		url: `http://localhost:${port}`,
 		reuseExistingServer: false
 	}

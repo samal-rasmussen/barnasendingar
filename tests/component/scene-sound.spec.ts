@@ -2,65 +2,64 @@ import { test, expect } from '@playwright/test';
 import { pauseClock } from '../fixtures/clock.ts';
 import { loadComponents } from './mount.ts';
 
-for (const [name, beat] of [
-	['lamb', 'Lendir'],
-	['hare', 'Fræini flúgva'],
-	['seal', 'Bløðran brestur'],
-	['fulmar', 'Yvir alduni'],
-	['collie', 'Setur labban niður']
-]) {
-	test(
-		name + ' sounds on its cue without recordings and cancels the cue on seek',
-		async ({ page }) => {
-			await pauseClock(page);
-			await page.route('**/assets/sounds/**', (route) => route.abort());
-			await loadComponents(page, ['scene']);
-			const result = await page.evaluate(
-				async ({ name, beat }) => {
-					const scene = window.BS.components.scene({ scene: name, done: 0, total: 3 });
-					document.getElementById('root')!.appendChild(scene.element);
-					const moment = scene.beats.find((entry) => entry.label === beat);
-					if (!moment) throw new Error('Missing beat ' + beat);
-					const contact = scene.timeline.start(1) + moment.time;
-					async function render(animal: number, outside: number, cancel = false) {
-						const context = new OfflineAudioContext(1, 24000, 48000);
-						Object.defineProperty(context, 'state', { value: 'running' });
-						// Each offline context can render only once, so opt out of LG reuse.
-						Object.defineProperty(context, 'close', { value: () => Promise.resolve() });
-						// Offline contexts have a different constructor from live audio.
-						(window as any).AudioContext = function () {
-							return context;
-						};
-						scene.mix(animal, outside);
-						// A cue 25 ms away at quarter speed should play 100 ms from now.
-						scene.playFrom(contact - 25, 0.25, () => {});
-						if (cancel) scene.seek(contact);
-						const data = (await context.startRendering()).getChannelData(0);
-						const peak = (start: number, end: number) =>
-							data.slice(start * 48, end * 48).reduce((max, v) => Math.max(max, Math.abs(v)), 0);
-						scene.seek(contact);
-						return { before: peak(0, 95), hit: peak(100, 210), whole: peak(0, 500) };
-					}
-					const levels = {
-						animal: await render(1, 0),
-						outside: await render(0, 1),
-						muted: await render(0, 0),
-						cancelled: await render(1, 1, true)
+test('each animal sounds on its cue without recordings and cancels the cue on seek', async ({
+	page
+}) => {
+	await pauseClock(page);
+	await page.route('**/assets/sounds/**', (route) => route.abort());
+	await loadComponents(page, ['scene']);
+	for (const [name, beat] of [
+		['lamb', 'Lendir'],
+		['hare', 'Fræini flúgva'],
+		['seal', 'Bløðran brestur'],
+		['fulmar', 'Yvir alduni'],
+		['collie', 'Setur labban niður']
+	]) {
+		const result = await page.evaluate(
+			async ({ name, beat }) => {
+				const scene = window.BS.components.scene({ scene: name, done: 0, total: 3 });
+				document.getElementById('root')!.appendChild(scene.element);
+				const moment = scene.beats.find((entry) => entry.label === beat);
+				if (!moment) throw new Error('Missing beat ' + beat);
+				const contact = scene.timeline.start(1) + moment.time;
+				async function render(animal: number, outside: number, cancel = false) {
+					const context = new OfflineAudioContext(1, 24000, 48000);
+					Object.defineProperty(context, 'state', { value: 'running' });
+					// Each offline context can render only once, so opt out of LG reuse.
+					Object.defineProperty(context, 'close', { value: () => Promise.resolve() });
+					// Offline contexts have a different constructor from live audio.
+					(window as any).AudioContext = function () {
+						return context;
 					};
-					scene.destroy();
-					return levels;
-				},
-				{ name, beat }
-			);
-			expect(result.animal.before).toBe(0);
-			expect(result.animal.hit).toBeGreaterThan(0.02);
-			expect(result.animal.whole).toBeLessThan(0.22);
-			expect(result.outside.whole).toBeGreaterThan(0);
-			expect(result.muted.whole).toBe(0);
-			expect(result.cancelled.whole).toBe(0);
-		}
-	);
-}
+					scene.mix(animal, outside);
+					// A cue 25 ms away at quarter speed should play 100 ms from now.
+					scene.playFrom(contact - 25, 0.25, () => {});
+					if (cancel) scene.seek(contact);
+					const data = (await context.startRendering()).getChannelData(0);
+					const peak = (start: number, end: number) =>
+						data.slice(start * 48, end * 48).reduce((max, v) => Math.max(max, Math.abs(v)), 0);
+					scene.seek(contact);
+					return { before: peak(0, 95), hit: peak(100, 210), whole: peak(0, 500) };
+				}
+				const levels = {
+					animal: await render(1, 0),
+					outside: await render(0, 1),
+					muted: await render(0, 0),
+					cancelled: await render(1, 1, true)
+				};
+				scene.destroy();
+				return levels;
+			},
+			{ name, beat }
+		);
+		expect(result.animal.before, name).toBe(0);
+		expect(result.animal.hit, name).toBeGreaterThan(0.02);
+		expect(result.animal.whole, name).toBeLessThan(0.22);
+		expect(result.outside.whole, name).toBeGreaterThan(0);
+		expect(result.muted.whole, name).toBe(0);
+		expect(result.cancelled.whole, name).toBe(0);
+	}
+});
 
 test('each trip loads playable recordings and reuses them on replay', async ({ page }) => {
 	await pauseClock(page);
@@ -70,6 +69,12 @@ test('each trip loads playable recordings and reuses them on replay', async ({ p
 		if (request.url().includes('/assets/sounds/')) recordings.push(request.url().split('/').pop()!);
 	});
 	await page.evaluate(() => {
+		window.AudioContext = class extends AudioContext {
+			constructor() {
+				super();
+				window.testContext = this;
+			}
+		};
 		window.testDecoded = [];
 		const decode = AudioContext.prototype.decodeAudioData;
 		AudioContext.prototype.decodeAudioData = function (bytes, success, failed) {
@@ -119,10 +124,18 @@ test('each trip loads playable recordings and reuses them on replay', async ({ p
 			},
 			{ scene: name, stretch }
 		);
-		await page.clock.runFor(500);
+		// A trip asks for its recordings on the first frame after its output starts.
+		await expect.poll(() => page.evaluate(() => window.testContext.state)).toBe('running');
 		expected.push(...newFiles);
+		// Pixi's loader sends for each and passes it on from timers, so keep the clock going.
 		await expect
-			.poll(() => page.evaluate(() => window.testDecoded))
+			.poll(
+				async () => {
+					await page.clock.runFor(50);
+					return page.evaluate(() => window.testDecoded);
+				},
+				{ intervals: [20] }
+			)
 			.toEqual(Array(expected.length).fill(true));
 		expect(recordings.toSorted()).toEqual(expected.toSorted());
 		await page.evaluate(() => window.testScene.destroy());

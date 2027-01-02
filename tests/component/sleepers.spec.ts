@@ -1,5 +1,5 @@
-import { test, expect } from '@playwright/test';
-import { loadComponents } from './mount.ts';
+import { expect } from '@playwright/test';
+import { loadComponents, sharedPage } from './mount.ts';
 
 // The start screen promises the animal that will sleep at the end. Each
 // picture in public/assets/sleepers is cut from the story's own last frame.
@@ -11,15 +11,15 @@ const actors: Record<string, string> = { fish: 'puffin' };
 // Tall enough for the start screen on a 4K TV and a dense phone.
 const height = 160;
 
+const test = sharedPage({ load: (page) => loadComponents(page, ['scene']) });
+
 test('every story has a start-screen picture', async ({ page }) => {
-	await loadComponents(page, ['scene']);
 	const registered = await page.evaluate(() => window.BS.stories().map((story) => story.id));
 	expect(registered.toSorted()).toEqual(stories);
 });
 
 for (const id of stories) {
 	test(`the start-screen picture of ${id} is its sleeping pose`, async ({ page }) => {
-		await loadComponents(page, ['scene']);
 		const picture = await page.evaluate(
 			({ id, actor, height }) => {
 				const scene = window.BS.scene;

@@ -2,7 +2,9 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { loadRuntime, plain, storyScripts } from './runtime.ts';
 
-function setup() {
+const twoEpisodes = { unit: 'episodes', amount: 2, askAtStart: false };
+
+function setup(settings = twoEpisodes, length: { durationSec?: number } = { durationSec: 10 }) {
 	const data = new Map<string, string>();
 	const localStorage = {
 		getItem: (key: string) => data.get(key) ?? null,
@@ -26,10 +28,10 @@ function setup() {
 		id,
 		title: 'Sakin',
 		mediaId: id,
-		durationSec: 10
+		...length
 	}));
 	const show = { id: 'sakin', title: 'Sakin', episodes };
-	BS.limit.setSettings({ unit: 'episodes', amount: 2, askAtStart: false });
+	BS.limit.setSettings(settings);
 	const session = BS.createViewingSession(show, episodes[0]);
 	return { BS, show, session, episodes };
 }
@@ -46,6 +48,42 @@ test('a viewing session follows the planned IDs until bedtime', () => {
 	assert.equal(BS.limit.getTrip().episodes, 2);
 	assert.equal(BS.watched.isWatched(show, episodes[1]), true);
 	assert.equal(BS.watched.isWatched(show, episodes[2]), false);
+});
+
+test('without a limit the show plays to its end, with no animal and no trip', () => {
+	const { BS, show, episodes, session } = setup({ unit: 'none', amount: 0, askAtStart: false });
+	assert.equal(session.arrival, false);
+	assert.deepEqual(plain(session.ended()), {
+		action: 'advance',
+		episode: episodes[1],
+		step: false
+	});
+	assert.deepEqual(plain(session.ended()), {
+		action: 'advance',
+		episode: episodes[2],
+		step: false
+	});
+	assert.deepEqual(plain(session.ended()), { action: 'stay' });
+	assert.equal(BS.limit.status(), 'off');
+	assert.equal(BS.limit.getTrip(), null);
+	assert.equal(BS.watched.isWatched(show, episodes[2]), true);
+});
+
+test("a parent's extra episode ends in bedtime without a second arrival", () => {
+	const { BS, show, episodes, session } = setup({ unit: 'episodes', amount: 1, askAtStart: false });
+	assert.deepEqual(plain(session.ended()), { action: 'bedtime', step: true });
+	BS.limit.oneMore();
+	const extra = BS.createViewingSession(show, episodes[1]);
+	assert.equal(extra.arrival, false);
+	assert.deepEqual(plain(extra.ended()), { action: 'bedtime', step: true });
+	assert.equal(BS.limit.getTrip().episodes, 2);
+});
+
+test('an episode without a catalogue length is measured against the video itself', () => {
+	const { BS, session } = setup(twoEpisodes, {});
+	for (let second = 1; second <= 6; second++) session.progress(second, 10);
+	session.leave();
+	assert.equal(BS.limit.getTrip().episodes, 1);
 });
 
 test('a seek and the previous episode contribute nothing to the next episode on leaving', () => {

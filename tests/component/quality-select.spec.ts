@@ -1,8 +1,9 @@
-import { test, expect, type Page } from '@playwright/test';
-import { loadComponents } from './mount.ts';
+import { expect, type Page } from '@playwright/test';
+import { loadComponents, sharedPage } from './mount.ts';
+
+const test = sharedPage({ load: (page) => loadComponents(page, ['quality-select']) });
 
 test.beforeEach(async ({ page }) => {
-	await loadComponents(page, ['quality-select']);
 	await page.evaluate(() => {
 		window.testChanges = [];
 		window.testQuality = window.BS.components.qualitySelect({

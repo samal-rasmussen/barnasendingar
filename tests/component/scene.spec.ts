@@ -1,6 +1,6 @@
-import { test, expect, type Page } from '@playwright/test';
+import { expect, type Page } from '@playwright/test';
 import { pauseClock } from '../fixtures/clock.ts';
-import { loadComponents } from './mount.ts';
+import { loadComponents, sharedPage } from './mount.ts';
 
 declare global {
 	interface Window {
@@ -11,47 +11,59 @@ declare global {
 	}
 }
 
-// Observe real Pixi joints, without exposing scene internals on the player.
-test.beforeEach(async ({ page }) => {
-	await pauseClock(page);
-	await page.setViewportSize({ width: 960, height: 540 });
-	await loadComponents(page, ['scene']);
-	await page.evaluate(() => {
-		const scene = window.BS.scene;
-		const direct = scene.direct;
-		scene.direct = (stage, definition, story, timeline, total) => {
-			window.testStage = stage;
-			window.testStory = story;
-			return direct(stage, definition, story, timeline, total);
-		};
-		window.testParts = (name) => {
-			const parts: PIXI.Container[] = [];
-			function visit(node: PIXI.Container) {
-				if (node.name === name) parts.push(node);
-				for (const child of node.children) if (child instanceof PIXI.Container) visit(child);
-			}
-			visit(window.testStage.root);
-			return parts;
-		};
-		document.getElementById('root')!.setAttribute('style', 'position:fixed;height:100%');
-	});
+// PixiJS and the stories load once for the file. Observe real Pixi joints,
+// without exposing scene internals on the player.
+const test = sharedPage({
+	async load(page) {
+		await pauseClock(page);
+		await loadComponents(page, ['scene']);
+		await page.evaluate(() => {
+			const scene = window.BS.scene;
+			const direct = scene.direct;
+			scene.direct = (stage, definition, story, timeline, total) => {
+				window.testStage = stage;
+				window.testStory = story;
+				return direct(stage, definition, story, timeline, total);
+			};
+			window.testParts = (name) => {
+				const parts: PIXI.Container[] = [];
+				function visit(node: PIXI.Container) {
+					if (node.name === name) parts.push(node);
+					for (const child of node.children) if (child instanceof PIXI.Container) visit(child);
+				}
+				visit(window.testStage.root);
+				return parts;
+			};
+			document.getElementById('root')!.setAttribute('style', 'position:fixed;height:100%');
+		});
+	},
+	async reset(page) {
+		await page.setViewportSize({ width: 960, height: 540 });
+		await page.evaluate(() => window.testScene?.destroy());
+	}
 });
 
+// One canvas pixel per stage unit. The player's own 720p paints nearly twice
+// as many, and the joints these tests measure are the same at any size.
 const mount = (
 	page: Page,
 	scene: string,
 	total: number,
 	done = 0,
 	asleepMs = 0,
-	scenery?: Scenery
+	scenery?: Scenery,
+	height = 540
 ) =>
 	page.evaluate(
-		(options) => {
+		({ height, ...options }) => {
 			window.testScene?.destroy();
-			const trip = (window.testScene = window.BS.components.scene(options));
+			const trip = (window.testScene = window.BS.components.scene({
+				...options,
+				quality: { height, begin() {}, sample: () => height, finish() {} }
+			}));
 			document.getElementById('root')!.replaceChildren(trip.element);
 		},
-		{ scene, total, done, asleepMs, scenery }
+		{ scene, total, done, asleepMs, scenery, height }
 	);
 
 const seek = (page: Page, time: number) => page.evaluate((t) => window.testScene.seek(t), time);
@@ -305,7 +317,8 @@ test('the landscape has a quiet opening before each entrance and step', async ({
 });
 
 test('sky gradients use smoothing only when their rows need rescaling', async ({ page }) => {
-	await mount(page, 'puffin', 3);
+	// As when a slow device drops from the player's 720p.
+	await mount(page, 'puffin', 3, 0, 0, undefined, 720);
 	const modes = await page.evaluate(() => {
 		const stage = window.testStage;
 		const sky = window.testParts('sky')[0].children[0];
